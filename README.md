@@ -151,7 +151,7 @@ Notes that were in the vault before the setup are not changed. The hook checks t
 
 ## Profiles
 
-Everything specific to one SDD lives in `profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1. The plugin does not follow later changes to the skills automatically.
+Everything specific to one SDD lives in `profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1 and 1.3.2. The plugin does not follow later changes to the skills automatically.
 
 ## Development
 
