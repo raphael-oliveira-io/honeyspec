@@ -9,7 +9,7 @@
     {
       "name": "sdd-vault",
       "description": "Lays an Obsidian vault over a system of one or more repos developed with an SDD (Matt Pocock's skills), with notes validated by a hook.",
-      "version": "0.0.13",
+      "version": "0.0.14",
       "source": "./",
       "category": "productivity"
     }

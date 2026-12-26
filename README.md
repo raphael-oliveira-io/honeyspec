@@ -98,7 +98,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Specs and tickets are visible in Obsidian.** They move from the hidden `.scratch/` folder to `docs/specs/`, with names that are unique across the vault so wikilinks always resolve.
 - **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
-- **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves.
+- **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a one-line `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
 ## Requirements
 

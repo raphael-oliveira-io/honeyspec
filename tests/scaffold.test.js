@@ -64,6 +64,31 @@ test("a single-repo vault keeps _Hub as a plain folder and writes the vault rule
   assert.deepStrictEqual([read(repo, "CLAUDE.md"), read(repo, ".gitignore"), read(repo, "AGENTS.md"), read(repo, "_Hub", "Sys.md")], before);
 });
 
+test("a repo that has only AGENTS.md gets a CLAUDE.md that imports it, because the vault's CLAUDE.md would hide it", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "api"));
+  run("scaffold.js", ...hubArgs(vault));
+  const setUp = () => run("scaffold.js", "project", "--vault", vault, "--repo", "api", "--project", "api", "--feature", "f");
+  assert.strictEqual(setUp().status, 0);
+  assert.strictEqual(read(vault, "api", "CLAUDE.md"), "@AGENTS.md\n");
+  setUp();
+  assert.strictEqual(read(vault, "api", "CLAUDE.md"), "@AGENTS.md\n", "running it again changes nothing");
+
+  const repo = tmp();
+  fs.mkdirSync(path.join(repo, ".git"));
+  makeRepo(repo);
+  run("scaffold.js", ...hubArgs(repo));
+  assert.match(read(repo, "CLAUDE.md"), /^@AGENTS\.md\n\n<!-- sdd-vault:vault-begin -->/);
+});
+
+test("a repo with its own CLAUDE.md does not get an import of AGENTS.md", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "api"), "# Mine\n");
+  run("scaffold.js", ...hubArgs(vault));
+  run("scaffold.js", "project", "--vault", vault, "--repo", "api", "--project", "api", "--feature", "f");
+  assert.strictEqual(read(vault, "api", "CLAUDE.md"), "# Mine\n");
+});
+
 test("a single-repo vault refuses a second repo and points to the split", () => {
   const repo = tmp();
   fs.mkdirSync(path.join(repo, ".git"));

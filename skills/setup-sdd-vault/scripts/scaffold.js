@@ -84,6 +84,16 @@ function upsertBlock(file, block, report, begin = BEGIN, end_ = END) {
   (text ? report.updated : report.created).push(file);
 }
 
+// Claude Code reads a repo's AGENTS.md only while no CLAUDE.md sits in that folder or above it, and the vault adds
+// one. A repo that has only AGENTS.md therefore gets a CLAUDE.md that imports it, so its instructions keep loading.
+function keepAgentsLoaded(repoDir, report) {
+  const file = path.join(repoDir, "CLAUDE.md");
+  const has = (...p) => fs.existsSync(path.join(repoDir, ...p));
+  if (!has("AGENTS.md") || has("CLAUDE.md") || has(".claude", "CLAUDE.md")) return;
+  fs.writeFileSync(file, "@AGENTS.md\n");
+  report.created.push(`${file} (imports AGENTS.md)`);
+}
+
 // Appends the lines the file does not have yet, keeping the rest.
 function addLines(file, list, report) {
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
@@ -184,6 +194,7 @@ if (mode === "conventions") {
   const skip = singleRepo ? ["CLAUDE.md", path.join("_Hub", ".gitignore")].map((f) => path.join(TEMPLATES, "hub", f)) : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
   if (singleRepo) {
+    keepAgentsLoaded(vault, report);
     upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),
       report, VAULT_BEGIN, VAULT_END);
     addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);
@@ -222,6 +233,8 @@ if (mode === "conventions") {
     if (needs) { console.error(`--feature is required: ${fill(needs, vars)} does not exist yet and names the first feature.`); process.exit(1); }
   }
   copyTree(projectTemplates, repoDir, vars, report, a.feature ? [] : featureFiles(projectTemplates));
+
+  keepAgentsLoaded(repoDir, report);
 
   // A marked block at the end of each file the SDD's own setup wrote (append/<path>, and the config block's file).
   for (const b of profileBlocks(profile, repoDir, vars)) {
