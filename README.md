@@ -18,7 +18,7 @@
 
 ![Installing sdd-vault, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](assets/demo.webp)
 
-sdd-vault is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **Obsidian vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
+sdd-vault is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
 It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
@@ -104,7 +104,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 - Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-sdd-vault` and `/update-vault` check for it first and stop with instructions.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
-- Obsidian, to look at the result.
+- [Obsidian](https://obsidian.md), to look at the result.
 
 ## Set up a vault
 
