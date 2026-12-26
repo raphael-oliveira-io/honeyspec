@@ -17,6 +17,15 @@ function findVault(dir) {
   }
 }
 
+// The path with its symlinks resolved, also for a folder that does not exist yet. process.cwd() comes resolved on
+// macOS and Linux and a path the user passes does not, so two paths are only comparable after this.
+function realPath(p) {
+  p = path.resolve(p);
+  if (fs.existsSync(p)) return fs.realpathSync.native(p);
+  const parent = path.dirname(p);
+  return parent === p ? p : path.join(realPath(parent), path.basename(p));
+}
+
 function fill(text, vars) {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -76,4 +85,4 @@ function blockIn(file) {
   return start !== -1 && end > start ? text.slice(start + BEGIN.length, end).trim() : null;
 }
 
-module.exports = { BEGIN, END, findVault, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { BEGIN, END, findVault, realPath, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };

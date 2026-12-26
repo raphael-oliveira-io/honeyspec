@@ -31,7 +31,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, realPath, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
@@ -144,7 +144,7 @@ if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
 
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
-const fromCwd = path.relative(process.cwd(), vault);
+const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
 if (fromCwd.startsWith("..") || path.isAbsolute(fromCwd)) {
   console.error(`${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
     `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`);

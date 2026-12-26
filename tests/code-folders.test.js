@@ -71,3 +71,11 @@ test("in a single-repo vault _Hub and docs stay shown", () => {
   assert.match(css, /:not\(\[data-path="docs"\]\)/);
   assert.doesNotMatch(css, /"src"/);
 });
+
+test("a vault passed through a symlink is still the current folder", () => {
+  const vault = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-folders-")));
+  const link = vault + "-link";
+  fs.symlinkSync(vault, link, "junction");
+  const r = spawnSync(process.execPath, [SCRIPT, "list", "--vault", link, "--folder", "."], { encoding: "utf8", cwd: vault });
+  assert.strictEqual(r.status, 0, r.stderr);
+});
