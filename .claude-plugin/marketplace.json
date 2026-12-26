@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "sdd-vault",
+  "description": "An Obsidian vault over a system of one or more repos developed with an SDD. Independent project, not affiliated with Obsidian.",
+  "owner": {
+    "name": "Raphael Oliveira"
+  },
+  "plugins": [
+    {
+      "name": "sdd-vault",
+      "description": "Lays an Obsidian vault over a system of one or more repos developed with an SDD (Matt Pocock's skills), with notes validated by a hook.",
+      "version": "0.0.13",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

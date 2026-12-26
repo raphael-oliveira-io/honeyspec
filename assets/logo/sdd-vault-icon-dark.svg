@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="sdd-vault"><defs><linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="160" y1="32" x2="270.85" y2="96"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#4f9bff"/></linearGradient><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="270.85" y1="96" x2="270.85" y2="224"><stop stop-color="#4f9bff"/><stop offset="1" stop-color="#4f9bff"/></linearGradient><linearGradient id="g2" gradientUnits="userSpaceOnUse" x1="270.85" y1="224" x2="160" y2="288"><stop stop-color="#4f9bff"/><stop offset="1" stop-color="#34d399"/></linearGradient><linearGradient id="g3" gradientUnits="userSpaceOnUse" x1="160" y1="288" x2="49.15" y2="224"><stop stop-color="#34d399"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient><linearGradient id="g4" gradientUnits="userSpaceOnUse" x1="49.15" y1="224" x2="49.15" y2="96"><stop stop-color="#ff9a3c"/><stop offset="1" stop-color="#a78bfa"/></linearGradient><linearGradient id="g5" gradientUnits="userSpaceOnUse" x1="49.15" y1="96" x2="160" y2="32"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+<path d="M160,32L270.85,96" stroke="url(#g0)" stroke-width="9" stroke-linecap="round"/>
+<path d="M270.85,96L270.85,224" stroke="url(#g1)" stroke-width="9" stroke-linecap="round"/>
+<path d="M270.85,224L160,288" stroke="url(#g2)" stroke-width="9" stroke-linecap="round"/>
+<path d="M160,288L49.15,224" stroke="url(#g3)" stroke-width="9" stroke-linecap="round"/>
+<path d="M49.15,224L49.15,96" stroke="url(#g4)" stroke-width="9" stroke-linecap="round"/>
+<path d="M49.15,96L160,32" stroke="url(#g5)" stroke-width="9" stroke-linecap="round"/>
+<circle cx="160" cy="32" r="21" fill="#a78bfa"/>
+<circle cx="270.85" cy="96" r="21" fill="#4f9bff"/>
+<circle cx="270.85" cy="224" r="21" fill="#4f9bff"/>
+<circle cx="160" cy="288" r="21" fill="#34d399"/>
+<circle cx="49.15" cy="224" r="21" fill="#ff9a3c"/>
+<circle cx="49.15" cy="96" r="21" fill="#a78bfa"/>
+<path d="M108 164L146 202L216 122" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg>

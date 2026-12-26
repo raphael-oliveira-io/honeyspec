@@ -1,0 +1,9 @@
+{
+  "name": "sdd-vault",
+  "version": "0.0.13",
+  "description": "Lays an Obsidian vault over a system of one or more repos developed with an SDD (Matt Pocock's skills), with notes validated by a hook. Independent project, not affiliated with Obsidian.",
+  "author": {
+    "name": "Raphael Oliveira"
+  },
+  "license": "MIT"
+}

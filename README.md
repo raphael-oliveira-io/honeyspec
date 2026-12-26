@@ -1,0 +1,168 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/sdd-vault-logo-dark.png">
+    <img src="assets/logo/sdd-vault-logo-light.png" alt="sdd-vault" width="420">
+  </picture>
+</p>
+
+<p align="center">
+  <b>Your specs, tickets and decisions, linked in one Obsidian vault while Claude Code works.</b>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#set-up-a-vault">Set up a vault</a> ·
+  <a href="#the-hooks">The hooks</a>
+</p>
+
+![Installing sdd-vault, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](assets/demo.webp)
+
+sdd-vault is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **Obsidian vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
+
+It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skills).
+
+> [!NOTE]
+> Independent project, not affiliated with or endorsed by Obsidian. It only writes plain Markdown.
+
+## Install
+
+In Claude Code, install Matt Pocock's skills (skip the first line if you already have them) and then this plugin:
+
+```
+/plugin install mattpocock-skills@claude-plugins-official
+/plugin marketplace add RaphaeLogico/sdd-vault
+/plugin install sdd-vault@sdd-vault
+```
+
+Then [set up a vault](#set-up-a-vault). You also need Node.js: see [Requirements](#requirements).
+
+Install it for your user (the default), not only for the vault folder's project settings. Sessions usually run inside each repo, and Claude Code does not read a parent folder's `.claude/settings.json`, so a plugin enabled only there is off in those sessions: notes still follow the format (the repo's `docs/agents/` blocks and the vault's `CLAUDE.md` still load), but the hook does not check them and `/setup-sdd-vault` is not available. Outside a vault the plugin does nothing.
+
+## How it works
+
+You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. Click an image to see it full size.
+
+### 1. Set up the vault
+
+`/setup-sdd-vault` creates the Hub, the project note and a first brief, and tells the skills to write in the vault format. Open the folder in Obsidian and every repo is there, starting from one entry note.
+
+![Terminal: setup-sdd-vault lists the notes it created. Obsidian: the Market hub note, with both repos in the file explorer](assets/screenshots/setup.webp)
+
+### 2. Turn an idea into a brief
+
+`/grill-with-docs` asks about your idea until it is clear. Your answers are written into the brief, and new terms and decisions go to the glossary and the ADRs, which are linked notes too.
+
+![Terminal: Claude asks numbered questions about the idea. Obsidian: the brief with the answers from the grilling](assets/screenshots/brief.webp)
+
+### 3. Write the spec
+
+`/to-spec` turns the brief into a spec. It lands in `docs/specs/<feature>/`, with properties Obsidian can read and links back to the project and the brief.
+
+![Terminal: Claude writes price-list - spec.md. Obsidian: the same spec with its properties and links](assets/screenshots/spec.webp)
+
+### 4. Split it into tickets
+
+`/to-tickets` creates one note per ticket. `blocked-by` links each ticket to the ones it waits for, including tickets in another repo.
+
+![Terminal: a table with three tickets and what blocks each one. Obsidian: the third ticket, linked to the ticket that blocks it](assets/screenshots/tickets.webp)
+
+### 5. Implement, and watch the notes keep up
+
+`/implement` builds one ticket. When it is done, its requirements are ticked, its status changes to `done` and the spec's checklist is updated to match. The hook tells the agent if the ticket and the spec disagree.
+
+![Terminal: Claude reports that the ticket is done. Obsidian: the same ticket with every requirement ticked](assets/screenshots/implement.webp)
+
+### 6. See the whole system in one graph
+
+Both repos, their specs, their tickets and the decision they share, in Obsidian's own graph view.
+
+![Obsidian graph with the notes of both repos linked to each other](assets/screenshots/graph.webp)
+
+<sub>The colors are graph groups set by hand in Obsidian for this example. The plugin does not set them.</sub>
+
+## What you get
+
+```
+<vault>/                       ← open this folder in Obsidian
+├── CLAUDE.md                  ← points every session below it at the conventions
+├── _Hub/                      ← entry note, architecture, system glossary, cross-project ADRs, Note-Conventions
+├── collector/                 ← one git repo per project, already set up with the SDD
+│   ├── GLOSSARY.md, docs/adr/
+│   └── docs/
+│       ├── collector.md       ← project note
+│       └── specs/<feature>/   ← brief, spec, issues/
+└── app/
+```
+
+- **Specs and tickets are visible in Obsidian.** They move from the hidden `.scratch/` folder to `docs/specs/`, with names that are unique across the vault so wikilinks always resolve.
+- **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
+- **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
+- **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves.
+
+## Requirements
+
+- Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-sdd-vault` and `/update-vault` check for it first and stop with instructions.
+- [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
+- Obsidian, to look at the result.
+
+## Set up a vault
+
+Set up each repo with the SDD first, then run the vault setup from the vault folder:
+
+**One repo** (the repo itself is the vault):
+
+1. In the repo, run `/setup-matt-pocock-skills`.
+2. In the same folder, run `/setup-sdd-vault`.
+
+**Several repos** (a parent folder holds them and is the vault):
+
+1. Inside the parent folder, create the repo folder and run `git init -b main` in it.
+2. Open Claude Code **inside the repo** and run `/setup-matt-pocock-skills`.
+3. Open Claude Code **in the parent folder** and run `/setup-sdd-vault`.
+
+Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-sdd-vault` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-sdd-vault` again afterwards to put the blocks back.
+
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/sdd-vault:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. It never runs the SDD's own setup.
+
+`/setup-sdd-vault` works in three steps and stops when one does not pass:
+
+1. **Select the SDD.** On the first run you pick a profile; later runs read it from the vault.
+2. **Check the SDD is configured in this repo.** If something is missing, it prints the exact steps and stops. It never runs the SDD's skills for you.
+3. **Apply the Obsidian adaptation.** The first run creates the Hub. Every run adds the project note and a first brief, registers the repo in the Hub, and appends the marked blocks.
+
+With a single repo, the repo itself becomes the vault: `_Hub/` is a folder inside it and nothing moves. When a second repo comes along, the skill walks you through moving both under a parent folder.
+
+The setup asks whether Obsidian's file explorer should hide each repo's code folders (`src/`, `tests/`…), shows you which ones, and lets you keep some shown. A CSS snippet does it, so the files are not touched. Ask Claude to show or hide them again any time.
+
+Run it once per repo. Running it again gives the same result, and it never overwrites a note that already exists.
+
+Then follow your usual cycle from inside the repo: `/grill-with-docs` on the brief, `/to-spec`, `/to-tickets`, `/implement`.
+
+## The hooks
+
+When Claude writes or edits a note in the vault with its Write or Edit tool, the hook checks it: frontmatter, the `Back to` line, wikilinks instead of relative links, unique file names, that some note links to it, and that a ticket's status matches the spec's checklist. It tells the agent what to fix and does not block. Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md` to make problems blocking.
+
+A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
+
+They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
+
+Notes that were in the vault before the setup are not changed. The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
+
+## Profiles
+
+Everything specific to one SDD lives in `profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1. The plugin does not follow later changes to the skills automatically.
+
+## Development
+
+```
+npm test                          # hook and script tests
+claude plugin validate .
+claude --plugin-dir .             # try the plugin without installing it
+```
+
+The terms used in this repo are in [GLOSSARY.md](GLOSSARY.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md).

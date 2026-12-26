@@ -1,0 +1,174 @@
+// Runs the scaffold as the skill does, in a vault that holds several repos and in a single-repo vault.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+const SCRIPTS = path.join(__dirname, "..", "skills", "setup-sdd-vault", "scripts");
+const ROOT = path.join(__dirname, "..");
+
+function run(script, ...argv) {
+  // Like the skill, run from the vault folder (the session's folder).
+  const cwd = argv[argv.indexOf("--vault") + 1];
+  return spawnSync(process.execPath, [path.join(SCRIPTS, script), ...argv], { encoding: "utf8", cwd });
+}
+
+// A repo as Matt Pocock's setup leaves it: docs/agents/ and the "## Agent skills" block in AGENTS.md.
+function makeRepo(dir, claudeMd) {
+  fs.mkdirSync(path.join(dir, "docs", "agents"), { recursive: true });
+  for (const f of fs.readdirSync(path.join(ROOT, "docs", "agents")))
+    fs.copyFileSync(path.join(ROOT, "docs", "agents", f), path.join(dir, "docs", "agents", f));
+  fs.copyFileSync(path.join(ROOT, "AGENTS.md"), path.join(dir, "AGENTS.md"));
+  if (claudeMd) fs.writeFileSync(path.join(dir, "CLAUDE.md"), claudeMd);
+}
+
+const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-scaffold-"));
+const hubArgs = (vault) => ["hub", "--vault", vault, "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY"];
+
+test("a vault of several repos gets its own CLAUDE.md and a _Hub .gitignore", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  assert.strictEqual(run("scaffold.js", ...hubArgs(vault)).status, 0);
+  assert.match(read(vault, "CLAUDE.md"), /@_Hub\/Note-Conventions\.md/);
+  assert.ok(fs.existsSync(path.join(vault, "_Hub", ".gitignore")));
+  const r = run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f");
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(read(vault, "_Hub", "Sys.md"), /\| \[\[repo-a\]\] \|.*`repo-a\/`/);
+});
+
+test("a single-repo vault keeps _Hub as a plain folder and writes the vault rules into the repo", () => {
+  const repo = tmp();
+  fs.mkdirSync(path.join(repo, ".git"));
+  fs.writeFileSync(path.join(repo, ".gitignore"), "node_modules/\n");
+  makeRepo(repo, "# App\n\nOwn notes.\n");
+  assert.strictEqual(run("scaffold.js", ...hubArgs(repo)).status, 0);
+  const claude = read(repo, "CLAUDE.md");
+  assert.match(claude, /^# App\n\nOwn notes\.\n/);
+  assert.match(claude, /<!-- sdd-vault:vault-begin -->[\s\S]*@_Hub\/Note-Conventions\.md[\s\S]*<!-- sdd-vault:vault-end -->/);
+  assert.ok(!fs.existsSync(path.join(repo, "_Hub", ".gitignore")));
+  assert.strictEqual(read(repo, ".gitignore"), "node_modules/\n.obsidian/workspace*.json\n.trash/\n");
+
+  const r = run("scaffold.js", "project", "--vault", repo, "--repo", "App", "--project", "app", "--feature", "f", "--folder", ".");
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(read(repo, "_Hub", "Sys.md"), /\| \[\[App\]\] \|.*`\.\/`/);
+  assert.ok(fs.existsSync(path.join(repo, "docs", "App.md")));
+  assert.match(read(repo, "AGENTS.md"), /<!-- sdd-vault:begin -->/);
+
+  // Running both again changes nothing.
+  const before = [read(repo, "CLAUDE.md"), read(repo, ".gitignore"), read(repo, "AGENTS.md"), read(repo, "_Hub", "Sys.md")];
+  run("scaffold.js", ...hubArgs(repo));
+  run("scaffold.js", "project", "--vault", repo, "--repo", "App", "--project", "app", "--feature", "f", "--folder", ".");
+  assert.deepStrictEqual([read(repo, "CLAUDE.md"), read(repo, ".gitignore"), read(repo, "AGENTS.md"), read(repo, "_Hub", "Sys.md")], before);
+});
+
+test("a single-repo vault refuses a second repo and points to the split", () => {
+  const repo = tmp();
+  fs.mkdirSync(path.join(repo, ".git"));
+  makeRepo(repo);
+  run("scaffold.js", ...hubArgs(repo));
+  const r = run("scaffold.js", "project", "--vault", repo, "--repo", "Other", "--project", "o", "--feature", "f");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /single-repo vault[\s\S]*Growing to several repos/);
+  assert.ok(!fs.existsSync(path.join(repo, "Other")));
+});
+
+test("a project note named like the entry note is refused", () => {
+  const repo = tmp();
+  fs.mkdirSync(path.join(repo, ".git"));
+  makeRepo(repo);
+  run("scaffold.js", ...hubArgs(repo));
+  const r = run("scaffold.js", "project", "--vault", repo, "--repo", "sys", "--project", "s", "--feature", "f", "--folder", ".");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /like the Hub's entry note/);
+});
+
+test("a vault above the current folder is refused, so nothing is written outside the session's folder", () => {
+  const parent = tmp();
+  const repo = path.join(parent, "repo-a");
+  makeRepo(repo);
+  const r = spawnSync(process.execPath, [path.join(SCRIPTS, "scaffold.js"), ...hubArgs(parent)], { encoding: "utf8", cwd: repo });
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /outside the current folder/);
+  assert.deepStrictEqual(fs.readdirSync(parent), ["repo-a"]);
+});
+
+test("the conventions mode rewrites only the profile section of Note-Conventions", () => {
+  const vault = tmp();
+  run("scaffold.js", ...hubArgs(vault));
+  const file = path.join(vault, "_Hub", "Note-Conventions.md");
+  const fresh = read(file);
+  // An older plugin wrote other words in the profile section, and the user added a note of their own.
+  const old = fresh.replace(/(<!-- sdd-vault:profile:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:profile:end -->)/, "$1Old profile rules.$2") +
+    "\n## My own rule\n\nKeep this.\n";
+  fs.writeFileSync(file, old);
+
+  const r = run("scaffold.js", "conventions", "--vault", vault);
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  const now = read(file);
+  assert.doesNotMatch(now, /Old profile rules/);
+  assert.strictEqual(now, fresh + "\n## My own rule\n\nKeep this.\n");
+
+  // Running it again changes nothing.
+  run("scaffold.js", "conventions", "--vault", vault);
+  assert.strictEqual(read(file), now);
+});
+
+test("the conventions mode keeps the glossary name the vault was set up with", () => {
+  const vault = tmp();
+  run("scaffold.js", "hub", "--vault", vault, "--sdd", "mattpocock", "--system", "Sys", "--glossary", "CONTEXT");
+  const file = path.join(vault, "_Hub", "Note-Conventions.md");
+  const fresh = read(file);
+  fs.writeFileSync(file, fresh.replace(/(<!-- sdd-vault:profile:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:profile:end -->)/, "$1CONTEXT.md, old words.$2"));
+  run("scaffold.js", "conventions", "--vault", vault);
+  assert.strictEqual(read(file), fresh);
+});
+
+test("the project mode replaces an old block in place and leaves the rest of the file as it was", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  const project = ["project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f"];
+  run("scaffold.js", ...project);
+  const file = path.join(vault, "repo-a", "docs", "agents", "domain.md");
+  const fresh = read(file);
+  fs.writeFileSync(file, fresh.replace(/(<!-- sdd-vault:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:end -->)/, "$1Old block.$2"));
+  run("scaffold.js", ...project);
+  assert.strictEqual(read(file), fresh);
+});
+
+test("the conventions mode leaves an up-to-date note with CRLF line endings untouched", () => {
+  const vault = tmp();
+  run("scaffold.js", ...hubArgs(vault));
+  const file = path.join(vault, "_Hub", "Note-Conventions.md");
+  const crlf = read(file).replace(/\r?\n/g, "\r\n");
+  fs.writeFileSync(file, crlf);
+  run("scaffold.js", "conventions", "--vault", vault);
+  assert.strictEqual(read(file), crlf);
+});
+
+test("the project mode without --feature puts blocks back without creating a brief", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f");
+  const file = path.join(vault, "repo-a", "docs", "agents", "domain.md");
+  const fresh = read(file);
+  fs.writeFileSync(file, fresh.replace(/\n*<!-- sdd-vault:begin -->[\s\S]*<!-- sdd-vault:end -->\n?/, "\n"));
+  const r = run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a");
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.strictEqual(read(file), fresh);
+  assert.deepStrictEqual(fs.readdirSync(path.join(vault, "repo-a", "docs", "specs")), ["f"]);
+});
+
+test("the project mode without --feature refuses a new repo, whose project note names the first feature", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  const r = run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /--feature is required/);
+  assert.ok(!fs.existsSync(path.join(vault, "repo-a", "docs", "repo-a.md")));
+});

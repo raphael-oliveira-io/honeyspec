@@ -1,0 +1,41 @@
+{
+  "id": "mattpocock",
+  "name": "Matt Pocock (mattpocock/skills)",
+  "validation": {
+    "skills": {
+      "required": ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"],
+      "dir": ".claude/skills",
+      "installDir": ".agents/skills",
+      "plugin": "mattpocock-skills"
+    },
+    "files": ["docs/agents/issue-tracker.md", "docs/agents/domain.md"],
+    "configBlock": {
+      "files": ["CLAUDE.md", "AGENTS.md"],
+      "heading": "## Agent skills"
+    },
+    "steps": {
+      "install": "Install Matt Pocock's skills: `npx skills add mattpocock/skills` in this repo, then copy .agents/skills/ to .claude/skills/ (or install the mattpocock-skills plugin).",
+      "copy": "Copy .agents/skills/ to .claude/skills/ in this repo (Claude Code does not read .agents/).",
+      "configure": "Open a Claude Code session inside this repo and run `/setup-matt-pocock-skills`"
+    },
+    "glossary": {
+      "readFrom": "docs/agents/domain.md",
+      "names": ["GLOSSARY", "CONTEXT"],
+      "default": "GLOSSARY"
+    }
+  },
+  "fields": {
+    "spec": ["feature", "status"],
+    "brief": ["feature", "status"],
+    "map": ["feature", "status"],
+    "ticket": ["feature", "status", "blocked-by"],
+    "adr": ["status"]
+  },
+  "rules": {
+    "ignore": ["docs/agents/"],
+    "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],
+    "ticket-progress": {
+      "ticketsDir": "issues"
+    }
+  }
+}

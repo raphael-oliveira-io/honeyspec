@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+// Claude Code PostToolUse hook (Write|Edit): checks a note against the vault's Note-Conventions.
+//
+// Only acts inside an opt-in vault: an ancestor folder with `.obsidian/` AND `_Hub/Note-Conventions.md`.
+// Anywhere else it exits 0 and prints nothing.
+//
+// Core rules hold for every SDD. The SDD's profile (named by `sdd:` in Note-Conventions' frontmatter)
+// adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
+// the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
+//
+// Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
+// the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
+// By hand: `node check-obsidian-note.js <note.md>` prints the same and exits 1 when there is a problem.
+
+const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { loadProfile } = require("./profile");
+const { findVault } = require("./vault");
+const { driftWarning } = require("./vault-status");
+
+const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
+const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scratch", ".trash", "bin", "obj", "node_modules", "templates"]);
+const REQUIRED = ["note-type", "project", "tags", "created"];
+
+function frontmatter(text) {
+  const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!fm) return null;
+  const keys = new Map();
+  for (const line of fm[1].split("\n")) {
+    const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
+    if (m) keys.set(m[1], m[2].trim());
+  }
+  return keys;
+}
+
+const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
+const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
+
+// Vault-relative, lower-case, forward-slash paths that the checks skip.
+function makeIgnored(vault, profileIgnore) {
+  let filters = [];
+  try {
+    const app = JSON.parse(fs.readFileSync(path.join(vault, ".obsidian", "app.json"), "utf8"));
+    filters = (app.userIgnoreFilters || []).map((f) => f.replace(/\\/g, "/").toLowerCase());
+  } catch {}
+  const subpaths = profileIgnore.map((p) => p.toLowerCase());
+  return (relLower) => {
+    if (IGNORED_NAMES.has(path.posix.basename(relLower))) return true;
+    if (relLower.split("/").slice(0, -1).some((s) => IGNORED_DIRS.has(s))) return true;
+    if (subpaths.some((p) => relLower.includes(p))) return true;
+    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || relLower.includes("/" + f) : relLower === f));
+  };
+}
+
+// Every checked note in the vault, as vault-relative paths.
+function vaultNotes(vault, ignored) {
+  const out = [];
+  (function walk(rel) {
+    for (const e of fs.readdirSync(path.join(vault, rel), { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) { if (!IGNORED_DIRS.has(e.name.toLowerCase())) walk(r); }
+      else if (e.name.toLowerCase().endsWith(".md") && !ignored(r.toLowerCase())) out.push(r);
+    }
+  })("");
+  return out;
+}
+
+// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`.
+function wikilinkTargets(text) {
+  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].trim().replace(/\.md$/i, "").toLowerCase());
+}
+
+// Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope.
+function check(filePath) {
+  if (!filePath || !filePath.toLowerCase().endsWith(".md")) return null;
+  const vault = findVault(path.dirname(path.resolve(filePath)));
+  if (!vault) return null;
+
+  const conventions = frontmatter(readNote(path.join(vault, "_Hub", "Note-Conventions.md"))) || new Map();
+  const sdd = conventions.get("sdd");
+  const profile = sdd ? loadProfile(sdd) : null;
+  const rules = profile?.rules || {};
+  const ignored = makeIgnored(vault, rules.ignore || []);
+
+  const rel = path.relative(vault, path.resolve(filePath)).replace(/\\/g, "/");
+  if (ignored(rel.toLowerCase())) return null;
+
+  let text;
+  try { text = readNote(filePath); } catch { return null; }
+
+  const problems = [];
+  const error = (t) => problems.push({ level: "error", text: t });
+  const warning = (t) => problems.push({ level: "warning", text: t });
+
+  if (!profile) {
+    const marker = path.join(os.tmpdir(), `sdd-vault-${Buffer.from(vault).toString("hex").slice(-40)}.notice`);
+    if (!fs.existsSync(marker)) {
+      try { fs.writeFileSync(marker, ""); } catch {}
+      warning(sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
+        : "Note-Conventions has no sdd: field; only core rules are checked.");
+    }
+  }
+
+  // 1. Frontmatter
+  const keys = frontmatter(text);
+  let noteType = "";
+  let tags = "";
+  if (!keys) {
+    error("Missing YAML frontmatter at the top of the file (between '---' lines).");
+  } else {
+    noteType = (keys.get("note-type") || "").split(/\s/)[0];
+    tags = keys.get("tags") || "";
+    const needed = [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+    const missing = needed.filter((k) => !keys.has(k));
+    if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
+    const created = keys.get("created");
+    if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
+  }
+
+  // 2. Links. The entry note (note-type hub + tag moc) is the root and goes back to nothing.
+  const isRootMoc = noteType === "hub" && /\bmoc\b/.test(tags);
+  if (!isRootMoc && !/^Back to \[\[.+?\]\]/m.test(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
+  const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
+  const relMdLinks = [...prose.matchAll(/\]\((?!https?:)([^)]+\.md)(#[^)]*)?\)/g)].map((m) => m[1]);
+  if (relMdLinks.length) error(`Relative markdown links between notes (use wikilinks [[...]]): ${relMdLinks.slice(0, 5).join(", ")}.`);
+
+  // 3. Unique names, and 4. linked from somewhere. Both read the whole vault.
+  const name = path.posix.basename(rel).replace(/\.md$/i, "");
+  const nameLower = name.toLowerCase();
+  const exempt = new Set((rules["unique-name-exceptions"] || []).map((n) => n.toLowerCase()));
+  const notes = vaultNotes(vault, ignored);
+  if (!exempt.has(nameLower)) {
+    const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
+    if (twins.length) error(`Another note has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.`);
+  }
+  if (!isRootMoc) {
+    const relNoExt = rel.replace(/\.md$/i, "").toLowerCase();
+    const linked = notes.some((n) => {
+      if (n === rel) return false;
+      let other;
+      try { other = readNote(path.join(vault, n)); } catch { return false; }
+      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : !exempt.has(nameLower) && t === nameLower));
+    });
+    if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
+  }
+
+  // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
+  const tp = rules["ticket-progress"];
+  if (tp && noteType === "ticket" && keys?.get("status")) {
+    for (const t of ticketProgress(filePath, keys, tp.ticketsDir || "issues")) warning(t);
+  }
+
+  return { vault, rel, problems, block: conventions.get("hook-mode") === "block" };
+}
+
+function ticketProgress(filePath, keys, ticketsDirName) {
+  const ticketsDir = path.dirname(path.resolve(filePath));
+  if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
+  const featureDir = path.dirname(ticketsDir);
+  const feature = unquote(keys.get("feature")) || path.basename(featureDir);
+  const specName = `${feature} - spec`;
+  let spec;
+  try { spec = readNote(path.join(featureDir, `${specName}.md`)); } catch { return []; }
+
+  const status = unquote(keys.get("status"));
+  const name = path.basename(filePath).replace(/\.md$/i, "");
+  const fix = `Update the checklist in [[${specName}]] in the same change (and the "**Status:** … → **next: NN**" line).`;
+
+  const section = spec.match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+  if (!section) return [`The spec [[${specName}]] has no "## Tickets" section with the ticket checklist. ${fix}`];
+
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*[-*] \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
+  if (!line) return [`The ticket [[${name}]] is not in the "## Tickets" checklist of [[${specName}]]. ${fix}`];
+
+  const out = [];
+  const checked = /^\s*[-*] \[[xX]\]/.test(line);
+  if (status === "done" && !checked) out.push(`[[${name}]] has status: done, but its item in the spec is [ ] (should be [x]).`);
+  if (status !== "done" && status !== "wontfix" && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
+  const shown = (line.match(/\]\][^`\n]*`([^`]+)`/) || [])[1];
+  if (shown !== status) out.push(`[[${name}]] has status: ${status}, but the spec shows ${shown ? `\`${shown}\`` : "no status"}.`);
+  return out.length ? [...out, fix] : [];
+}
+
+function main() {
+  const byHand = Boolean(process.argv[2]);
+  let filePath = process.argv[2], sessionId;
+  if (!byHand) {
+    try {
+      const input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
+      filePath = input?.tool_input?.file_path || input?.tool_response?.filePath;
+      sessionId = input?.session_id;
+    } catch { return 0; }
+  }
+  if (!filePath) return 0;
+  const result = check(filePath);
+  const drift = byHand ? "" : driftOnce(filePath, sessionId);
+  if ((!result || !result.problems.length) && !drift) return 0;
+
+  let msg = "", hasError = false, title = "sdd-vault: this repo is out of the vault format";
+  if (result && result.problems.length) {
+    const { vault, rel, problems } = result;
+    hasError = problems.some((p) => p.level === "error");
+    const lines = problems.map((p) => `- ${p.level === "error" ? "" : "(warning) "}${p.text}`).join("\n");
+    const head = hasError
+      ? `Note does not follow ${path.join(vault, "_Hub", "Note-Conventions.md")}: ${rel}`
+      : `Note check (${rel}):`;
+    msg = `${head}\n${lines}${hasError ? "\nFix the note now." : ""}\n`;
+    title = hasError ? `Note ${path.basename(rel)} does not follow the vault conventions` : `Note check: ${path.basename(rel)}`;
+  }
+
+  if (byHand) { process.stdout.write(msg); return 1; }
+  // Drift is never an error: it only rides along when a format error blocks.
+  if (result?.block && hasError) { process.stderr.write(msg + (drift ? `\n(not blocking) ${drift}\n` : "")); return 2; }
+  process.stdout.write(JSON.stringify({
+    systemMessage: title,
+    hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: msg + (drift ? `${msg ? "\n" : ""}${drift}\n` : "") },
+  }));
+  return 0;
+}
+
+// The vault-format warning for the repo that holds file, once per repo per session (a marker in the temp folder),
+// or "". Never throws: a hook that fails here must not hide the note check.
+function driftOnce(file, session) {
+  try {
+    const warning = driftWarning(path.dirname(path.resolve(file)));
+    if (!warning) return "";
+    const key = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
+    const marker = path.join(os.tmpdir(), `sdd-vault-drift-${key}`);
+    if (fs.existsSync(marker)) return "";
+    fs.writeFileSync(marker, "");
+    return warning;
+  } catch { return ""; }
+}
+
+if (require.main === module) process.exit(main());
+
+module.exports = { check };

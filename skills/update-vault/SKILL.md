@@ -1,0 +1,61 @@
+---
+name: update-vault
+description: Brings every repo of an sdd-vault Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, and registers repos added to the vault later. Use when the sdd-vault warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
+---
+
+# Update every repo of the vault
+
+The setup skill (`setup-sdd-vault`) sets up one repo at a time. This skill checks the whole vault and fixes what drifted. It never runs the SDD's own skills, and it never writes outside the folder this session runs in.
+
+Scripts are in the `setup-sdd-vault` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-sdd-vault/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
+
+## 0. Check Node
+
+Run `node --version` first. If the command is not found or the major version is below 22, create and change nothing: tell the user the plugin's scripts and note-checking hook need Node.js 22 or later (https://nodejs.org), and to run `/sdd-vault:update-vault` again in a new session after installing it. Then stop.
+
+## 1. Check where the session runs
+
+The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/Note-Conventions.md`.
+
+- If this folder is not a vault but a folder above it is, the session runs inside one of the vault's repos. Create nothing. Tell the user to open a session in the vault folder (the one with `_Hub/`) and run `/sdd-vault:update-vault` there, and stop.
+- If no folder is a vault, there is nothing to update: point to `/sdd-vault:setup-sdd-vault`, and stop.
+
+## 2. Read the vault status
+
+```
+node <scripts>/vault-status.js --vault . --json
+```
+
+It returns one entry per repo: `folder` (relative to the vault, `.` in a single-repo vault), `repo` (the project note's name), `project` (its slug, when the repo has a project note), `states`, `blocks` and `steps`.
+
+## 3. Show the plan
+
+One line per repo, from its states:
+
+- `up-to-date`: nothing to do.
+- `missing-blocks`: put the vault blocks back (name the files in `blocks`).
+- `outdated-blocks`: update the vault blocks to the installed plugin's text (name the files).
+- `not-registered` with a `project`: register the repo in the Hub.
+- `not-registered` without a `project` (a repo added to the vault later): set it up as a new project.
+- `no-sdd`: leave the repo alone and show its `steps`. They run in a session inside that repo; then run this skill again.
+
+Add one line for the Hub: the profile section of Note-Conventions is refreshed if the installed plugin changed it.
+
+If every repo is up to date, say so, run the Hub step below (it changes nothing when the section is current), and stop.
+
+For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature, and a one-line description. Then ask whether to hide its code folders: run `node <scripts>/code-folders.js list --vault . --folder <folder>` and show the lists, as the setup does. Repos already in the vault keep their code-folder choice: do not ask.
+
+Then ask **once** to apply the whole plan. A multiple-choice question needs two real options (apply, or stop).
+
+## 4. Apply
+
+- Hub: `node <scripts>/scaffold.js conventions --vault .`
+- Every repo with `missing-blocks`, `outdated-blocks` or `not-registered` and a `project`:
+  `node <scripts>/scaffold.js project --vault . --repo <repo> --project <project> --folder <folder>` (no `--feature`: nothing new is created, blocks are rewritten in place and the repo is registered if it was not).
+- Every new project:
+  `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `code-folders.js hide …` if the user chose to hide its code folders.
+- If the scaffold prints "To do by hand", do those edits.
+
+## 5. Check and report
+
+Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date`. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step: fill in the brief, then `/grill-with-docs` on it from a session inside that repo.

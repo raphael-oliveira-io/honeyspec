@@ -1,0 +1,7 @@
+{
+  "userIgnoreFilters": ["bin/", "obj/", "node_modules/", "LICENSE"],
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": false
+}

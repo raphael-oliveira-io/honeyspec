@@ -1,0 +1,23 @@
+---
+note-type: project
+project: {{PROJECT}}
+created: {{DATE}}
+tags: [project, {{PROJECT}}]
+---
+# {{REPO}}
+
+Back to [[{{SYSTEM}}]] · [[Architecture]]
+
+{{PROJECT_DESCRIPTION}}
+
+## Specs
+| Feature | Stage | Note |
+|---|---|---|
+| {{FEATURE}} | brief → **next: `/grill-with-docs`** | [[{{FEATURE}} - brief]] |
+
+## Decisions
+
+## Domain
+- Project glossary: `{{GLOSSARY}}.md`, written during the grilling
+- Project decisions: `docs/adr/`
+- System glossary: [[System Glossary]]

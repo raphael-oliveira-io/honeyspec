@@ -1,0 +1,134 @@
+---
+name: setup-sdd-vault
+description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (v0.1 supports Matt Pocock's skills), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide code folders in the vault's file explorer, or asks how the structure works.
+---
+
+# Set up an Obsidian vault on top of an SDD
+
+A **system** made of one or more **projects** (repos), where:
+
+- The folder holding every repo is an **Obsidian vault**. With a single repo, the repo itself is the vault (see [One repo](#one-repo)). Notes from all projects link to each other with wikilinks and show up in one graph.
+- **`_Hub/`** (its own repo, or a plain folder of the repo in a single-repo vault) holds the system view: the entry note, the architecture, the shared glossary (`System Glossary.md`), cross-project ADRs and **`Note-Conventions.md`**, the writing rules for every note.
+- Each **project** is a repo already set up with the SDD. This setup only changes **how the SDD's files are written** (folder, file names, frontmatter, links) so Obsidian can show them. It never changes what a skill does, and never edits or copies the SDD's skills.
+- The plugin's **hook** checks every note written inside the vault and tells the agent what to fix.
+- Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in the plugin: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
+
+With the Matt Pocock profile, a vault looks like this:
+
+```
+<vault>/                       ← open as a vault in Obsidian
+├── .obsidian/app.json         ← ignored folders (bin, obj, data…)
+├── CLAUDE.md                  ← imports _Hub/Note-Conventions.md in every session below it
+├── _Hub/                      ← git repo: entry note, Architecture, System Glossary, Local Setup, adr/, Note-Conventions
+└── <Repo>/                    ← one git repo per project, set up with the SDD
+    ├── CLAUDE.md or AGENTS.md ← the SDD's "Agent skills" block + a short vault block
+    ├── GLOSSARY.md, docs/adr/ ← written by the grilling
+    └── docs/
+        ├── <Repo>.md          ← project note
+        ├── agents/            ← the SDD's config, plus an "Obsidian format" block
+        └── specs/<feature>/   ← brief, spec, map, issues/
+```
+
+### One repo
+
+A system with one repo does not need a parent folder: the repo is the vault. `_Hub/` is a plain folder committed with the repo (never a nested git repo), the vault rules go into the repo's own `CLAUDE.md` as a marked block, and Obsidian's per-user files are added to the repo's `.gitignore`. The scaffold sees this on its own: a vault folder that is a git repo is a single-repo vault.
+
+```
+<Repo>/                        ← the repo, opened as a vault in Obsidian
+├── .obsidian/app.json
+├── CLAUDE.md                  ← the repo's own, plus a block that imports _Hub/Note-Conventions.md
+├── _Hub/                      ← plain folder: entry note, Architecture, System Glossary, Local Setup, Note-Conventions
+└── docs/<Repo>.md, docs/specs/…
+```
+
+The entry note is named after the system and the project note after the repo, so they need different names (for example system `Marvim`, repo `MarvimCompras`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
+
+Scripts are in this skill's `scripts/` folder; run them with `node`. Node.js 22 or later must be on the PATH.
+
+## Check Node first
+
+Before anything else, before the layout question and before any script, run `node --version`.
+
+- It prints `v22.x.x` or higher: go on, and say nothing about it.
+- The command is not found, or the major version is below 22: **stop**. Create and change nothing. Tell the user that the plugin's scripts and its note-checking hook need Node.js 22 or later, give the version you found (or that none was found), point them to https://nodejs.org to install it, and ask them to run `/setup-sdd-vault` again in a new session, so the PATH is read again. Without Node the hook that validates notes does not run either.
+
+## Where the session runs
+
+The vault is always the folder this session runs in. Never create, move or change anything above it or beside it.
+
+- **One repo:** the session runs in the repo, and the repo is the vault. If the folder is not a git repo yet, offer `git init -b main` there.
+- **Several repos:** the session runs in the parent folder that holds the repos (or will hold them). Confirm with the user that this folder is the system's folder. If the session runs inside a project repo (the folder is a git repo) and the user wants several repos, create nothing: tell them to open a session in the folder that holds the repos and run the setup there, or to pick the one-repo layout.
+- Pass `--vault .` to the scripts. They refuse a vault outside the current folder.
+
+**Ask the layout first, on its own** (on the first run, right after step 1 picks the SDD): one multiple-choice question, before any name or description. Never decide the layout for the user from what the folder looks like; say what you see as context for the question. First look at the folder:
+
+1. Run `check-sdd.js --sdd <profile id> --repo .` on the session folder, and list its subfolders that are git repos (`<folder>/.git` exists).
+2. Ask: is this folder the parent folder that holds the system's repos (several repos), or is it the repo itself, which then is the vault (one repo)? Add what you saw, for example "this folder is not a git repo and holds one repo, `api`".
+3. Then follow the answer:
+   - **Several repos**, and the session folder is a git repo or holds the SDD's config itself: create nothing; this folder is a project, so the session must run in the folder above. Give the order below.
+   - **Several repos**, and no subfolder is a repo set up with the SDD yet: give the order below and stop.
+   - **One repo**, and the session folder holds other repos: create nothing; tell the user to open the session inside the repo that will be the vault.
+   - **One repo**, and the session folder is not a git repo yet: offer `git init -b main` here before going on.
+   - Otherwise go on to the names.
+
+The order for several repos, for each repo: create the repo folder inside the vault folder and run `git init -b main` in it; open a session **inside the repo** and run the SDD's own setup there (step 2 prints it); then open a session **in the vault folder** and run `/setup-sdd-vault`. For one repo: run the SDD's own setup in the repo, then `/setup-sdd-vault` in the same folder.
+
+## The three steps
+
+Run once per repo. Confirm the names with the user before creating anything: the layout (one repo, where the repo is the vault, or several repos under a parent folder; on the first run only; see [Where the session runs](#where-the-session-runs)), the system name (first run only), the repo folder, the project slug and the first feature. Ask the layout as a neutral question and mark neither option as recommended: only the user knows whether more repos are coming, and both layouts are equally supported. A multiple-choice question needs at least two real options: ask every setup question, names and descriptions included, as a multiple-choice card, **one card at a time**, waiting for the answer before the next (later suggestions depend on earlier answers). Each card offers 2 to 4 real suggestions worked out from the folder and the answers so far: for a name, the folder's name and variants of it (PascalCase, kebab-case, a shorter form); for a slug, kebab-case forms of the name; for the first feature, names drawn from the repo's README or code, plus a generic one such as `first-feature`; for a description, one or two drafted from the README or the code, plus "Fill in later" (leaves a placeholder for the user to edit). The tool adds "Other" for typing a custom answer, so do not add it yourself. Never ask these questions in plain text, and never offer a card with a single option: if only one suggestion fits, add a variant of it. Only move to the next step when the current one passes.
+
+### 1. Select the SDD
+
+- If `<vault>/_Hub/Note-Conventions.md` exists, read `sdd:` from its frontmatter: the vault already has an SDD. Use it and skip the question. One SDD per vault.
+- Otherwise list the profiles with `node <skill>/scripts/profile.js` (one `<id>  <name>` per line). If there is only one, use it without asking and say which it is. With two or more, let the user pick one. Either way, say that other SDDs do not have a profile yet; there is no "other" option.
+
+### 2. Check that the SDD is configured in this repo
+
+```
+node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir>
+```
+
+- Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-sdd-vault` again.
+- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
+
+### 3. Apply the Obsidian adaptation
+
+First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
+
+1. First run in this vault only (no `_Hub/` yet):
+   `node <skill>/scripts/scaffold.js hub --vault . --sdd <profile id> --system <Name> --description "<1–2 sentences>" --glossary <value from step 2> --ignore "<data and build folders, comma-separated>"`
+   then, when the vault holds several repos, `git init -b main` in `<vault>/_Hub`. In a single-repo vault `_Hub/` stays a folder of the repo: never run `git init` there. The template already ignores `bin/`, `obj/` and `node_modules/`; ask the user which other folders hold data or build output (for example `data/`, `dist/`).
+2. Every run:
+   `node <skill>/scripts/scaffold.js project --vault . --repo <RepoName> --project <slug> --feature <feature-slug> --description "<1–2 sentences>"`
+   - In a single-repo vault, pass `--folder .`: the repo is the vault. The scaffold refuses any other repo there, and a `--repo` named like the entry note.
+   - If the repo is not directly under the vault (for example `<vault>/services/collector`), add `--folder <path relative to the vault>`. `--repo` stays the name of the project note.
+   - It reads the SDD from the vault, creates the profile's project files, registers the project in the entry note's Projects table and in Architecture, and writes the profile's marked blocks at the end of files the SDD's own setup wrote. Nothing else in those files changes. Running it again leaves the same result.
+   - Notes that already existed are never overwritten. If it prints "To do by hand" (for example the vault's own entry note has no `## Projects` section), do those edits, keeping the note's own structure.
+3. Ask whether Obsidian's file explorer should hide this repo's code folders. First run `node <skill>/scripts/code-folders.js list --vault . --folder <repo path relative to the vault, or . in a single-repo vault>` and show the user its lists: the folders that would be hidden and the ones that stay shown (`docs/`, `_Hub/` in a single-repo vault, and folders that hold notes). Ask as a neutral question, and let the user name folders from the hidden list to keep shown. Then:
+   - hide: `node <skill>/scripts/code-folders.js hide --vault . --folder <path> [--keep "<folders to keep shown>"]`
+   - show: do nothing.
+   Say that nothing on disk moves (a CSS snippet only changes what the explorer draws), that code folders added later are hidden too, and that it can be changed any time (see [Code folders in the file explorer](#code-folders-in-the-file-explorer)).
+4. If the repo already had code, write `docs/<Repo> - current state.md` with the same frontmatter as the project note but `note-type: note` and `tags: [note, <slug>]`, and `Back to [[<Repo>]]` below the title: what the code does today and its known problems. Link it from the project note.
+5. Run the validator on every note created or changed, in the Hub and in the repo: `node <skill>/scripts/check-obsidian-note.js "<note.md>"`, one note per call. No output means the note passes; otherwise fix what it reports.
+6. Tell the user the next step that `adaptation.md` gives.
+
+## Code folders in the file explorer
+
+The user can change this any time, for any repo in the vault, without running the setup again. Run `code-folders.js list` first and show what it prints, then:
+
+- **Hide** code folders, or change which stay shown: `node <skill>/scripts/code-folders.js hide --vault . --folder <path> [--keep "<folders>"]`. Running it again replaces the repo's rule.
+- **Show** every folder again: `node <skill>/scripts/code-folders.js show --vault . --folder <path>`.
+
+The rules live in `.obsidian/snippets/sdd-vault.css`, one per repo, and the script switches the snippet on in `.obsidian/appearance.json` while any repo hides folders. Obsidian picks the change up on its own; if not, the user can reload it. The user can also switch the whole snippet off in Settings → Appearance → CSS snippets.
+
+## Growing to several repos
+
+A single-repo vault holds no other repo, and the scaffold refuses one. To add a second repo, the user splits the vault first. Moving a folder fails while a session runs inside it, so give the user these steps rather than doing them from a session opened in the repo:
+
+1. Create a parent folder for the system and move the repo into it.
+2. Move `_Hub/` and `.obsidian/` from the repo to the parent folder.
+3. In the repo, delete the block between `<!-- sdd-vault:vault-begin -->` and `<!-- sdd-vault:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
+4. Run `git init -b main` in the moved `_Hub/` and commit its notes.
+5. In a session opened in the parent folder, run `/setup-sdd-vault` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its code folders hidden, run `code-folders.js show --folder .` and then `code-folders.js hide --folder <repo folder>` in the parent folder: the old rule was written for a single-repo vault.
+
+Wikilinks use only file names, so no note needs to change.

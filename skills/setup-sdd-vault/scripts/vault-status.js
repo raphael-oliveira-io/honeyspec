@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// Vault status: which repos the vault holds and whether each one is in the vault format.
+// The session-start warning, the note hook and the update-vault skill read it.
+//
+// Usage: node vault-status.js --vault <dir> [--json]
+//   Prints one line per repo (or a JSON array with --json). Outside an sdd-vault vault it prints nothing.
+//
+// A repo's states:
+//   up-to-date       the SDD is configured, every profile block is there with the installed profile's text,
+//                    and the entry note links the repo's project note
+//   missing-blocks   some profile block is absent
+//   outdated-blocks  every block is there but some differ from the installed profile's text
+//   not-registered   the repo has no project note, or the entry note does not link it
+//   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
+// A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
+
+const fs = require("fs");
+const path = require("path");
+const { loadProfile, vaultSdd } = require("./profile");
+const { checkSdd } = require("./check-sdd");
+const { findVault, detectGlossary, entryNote, profileBlocks, blockIn } = require("./vault");
+
+// The project note in a repo's docs/ folder: { name, project } from its file name and `project:` field.
+function projectNote(repoDir) {
+  const docs = path.join(repoDir, "docs");
+  if (!fs.existsSync(docs)) return undefined;
+  for (const f of fs.readdirSync(docs)) {
+    if (!/\.md$/.test(f)) continue;
+    const text = fs.readFileSync(path.join(docs, f), "utf8");
+    if (!/^note-type:\s*project\s*$/m.test(text)) continue;
+    return { name: f.replace(/\.md$/, ""), project: text.match(/^project:\s*(.+?)\s*$/m)?.[1] };
+  }
+  return undefined;
+}
+
+// The vault's repos as folders relative to the vault: "." in a single-repo vault, otherwise the git repos
+// directly under the vault (except _Hub) plus the folders in the entry note's Projects table.
+function vaultRepos(vault, entry) {
+  if (fs.existsSync(path.join(vault, ".git"))) return ["."];
+  const folders = new Set(fs.readdirSync(vault, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== "_Hub" && fs.existsSync(path.join(vault, e.name, ".git")))
+    .map((e) => e.name));
+  if (entry) {
+    const text = fs.readFileSync(path.join(vault, "_Hub", entry), "utf8");
+    for (const m of text.matchAll(/^\|\s*\[\[[^\]]+\]\].*`([^`]+)`\s*\|\s*$/gm)) {
+      const folder = m[1].replace(/\/+$/, "") || ".";
+      if (folder !== "." && fs.existsSync(path.join(vault, folder))) folders.add(folder);
+    }
+  }
+  return [...folders].sort();
+}
+
+// [{ folder, repo, project, states, blocks, steps }] for every repo of the vault, or [] outside an sdd-vault vault.
+function vaultStatus(vault) {
+  vault = path.resolve(vault);
+  const sdd = vaultSdd(vault);
+  const profile = sdd && loadProfile(sdd);
+  if (!profile || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
+  const entry = entryNote(vault);
+  const entryText = entry ? fs.readFileSync(path.join(vault, "_Hub", entry), "utf8") : "";
+
+  return vaultRepos(vault, entry).map((folder) => {
+    const repoDir = path.join(vault, folder);
+    const note = projectNote(repoDir);
+    const repo = note?.name || path.basename(repoDir);
+    const sddCheck = checkSdd(profile, repoDir);
+    if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], steps: sddCheck.steps };
+
+    const vars = {
+      HUB: path.relative(repoDir, path.join(vault, "_Hub")).split(path.sep).join("/"),
+      SYSTEM: entry?.replace(/\.md$/, ""),
+      REPO: note?.name,
+      PROJECT: note?.project,
+      GLOSSARY: detectGlossary(repoDir, profile.validation.glossary),
+    };
+    const missing = [], outdated = [];
+    for (const b of profileBlocks(profile, repoDir, vars)) {
+      const rel = (f) => path.relative(repoDir, f).split(path.sep).join("/");
+      if (b.missing) { missing.push(rel(b.missing)); continue; }
+      const found = blockIn(b.file);
+      if (found === null) missing.push(rel(b.file));
+      // Without a project note the repo's own values are unknown, so the text cannot be compared.
+      else if (note && found !== b.text.replace(/\r\n/g, "\n").trim()) outdated.push(rel(b.file));
+    }
+    const states = [];
+    if (missing.length) states.push("missing-blocks");
+    else if (outdated.length) states.push("outdated-blocks");
+    if (!note || !entryText.includes(`[[${note.name}]]`)) states.push("not-registered");
+    if (!states.length) states.push("up-to-date");
+    return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, steps: [] };
+  });
+}
+
+const DESCRIBE = {
+  "missing-blocks": "the vault blocks are missing",
+  "outdated-blocks": "the vault blocks are outdated",
+  "not-registered": "it is not registered in the Hub",
+};
+
+// One repo's problem in words, or "" when it is up to date.
+function describe(s) {
+  if (s.states.includes("up-to-date")) return "";
+  if (s.states.includes("no-sdd")) return `${s.repo} does not have the SDD set up yet: ${s.steps.join(" ")}`;
+  const what = s.states.map((st) => DESCRIBE[st]).join(" and ");
+  return `${s.repo} is not in the vault format: ${what}${s.blocks.length ? ` (${s.blocks.join(", ")})` : ""}.`;
+}
+
+// The warning for a session or a write in dir, or "" when there is nothing to say. Inside a repo it covers that
+// repo; in the vault folder of a vault with several repos, one line per repo that needs attention.
+function driftWarning(dir) {
+  const vault = findVault(dir);
+  if (!vault) return "";
+  const status = vaultStatus(vault);
+  const single = fs.existsSync(path.join(vault, ".git"));
+  const action = single
+    ? "Tell the user, and to run /sdd-vault:update-vault here to fix it."
+    : `Tell the user, and to open a session in the vault folder (${vault}) and run /sdd-vault:update-vault to fix it.`;
+  const here = path.resolve(dir);
+  const inside = (s) => {
+    const rel = path.relative(path.join(vault, s.folder), here);
+    return !rel.startsWith("..") && !path.isAbsolute(rel);
+  };
+  const repo = single ? status[0] : status.filter((s) => s.folder !== "." && inside(s)).sort((a, b) => b.folder.length - a.folder.length)[0];
+  if (repo) {
+    const text = describe(repo);
+    if (!text) return "";
+    return repo.states.includes("no-sdd") ? `sdd-vault: ${text}` : `sdd-vault: ${text} ${action}`;
+  }
+  if (here !== vault) return "";
+  const lines = status.map(describe).filter(Boolean);
+  if (!lines.length) return "";
+  return `sdd-vault: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
+    `Tell the user, and to run /sdd-vault:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
+}
+
+function main() {
+  const i = process.argv.indexOf("--vault");
+  if (i === -1) { console.error("Usage: vault-status.js --vault <dir> [--json]"); return 1; }
+  const status = vaultStatus(process.argv[i + 1]);
+  if (process.argv.includes("--json")) { console.log(JSON.stringify(status, null, 2)); return 0; }
+  for (const s of status) {
+    const detail = s.states.includes("no-sdd") ? `: ${s.steps.join(" ")}` : s.blocks.length ? ` (${s.blocks.join(", ")})` : "";
+    console.log(`${s.repo} (${s.folder === "." ? "this repo" : s.folder + "/"}): ${s.states.join(", ")}${detail}`);
+  }
+  return 0;
+}
+
+if (require.main === module) process.exit(main());
+
+module.exports = { vaultStatus, driftWarning };

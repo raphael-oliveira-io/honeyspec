@@ -1,0 +1,247 @@
+#!/usr/bin/env node
+// Applies the sdd-vault templates. Never overwrites a file; running it twice gives the same result.
+//
+// Usage:
+//   node scaffold.js hub     --vault <dir> --sdd <profile id> --system <Name> [--description "<text>"] [--glossary <name>]
+//   node scaffold.js project --vault <dir> --repo <RepoName> --project <slug> [--feature <slug>]
+//                            [--description "<text>"] [--folder <repo path relative to the vault>]
+//   node scaffold.js conventions --vault <dir>
+//   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
+//   The project mode reads the SDD from `sdd:` in _Hub/Note-Conventions.md unless --sdd is given.
+//
+// The hub mode writes the core templates (templates/hub/) with the profile's conventions.md and workflow.md
+// filled in. The project mode copies the profile's templates/project/, registers the repo in the entry
+// note's Projects table and in Architecture, and appends a marked block to files the SDD's own setup wrote:
+// each file under the profile's append/ goes to the same path in the repo, and config-block.md goes to the
+// file that holds the profile's config block heading. A block is replaced in place on later runs; the rest
+// of the file is never touched.
+//
+// The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
+// markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
+//
+// The project repo is <vault>/<RepoName>, or <vault>/<folder> when it is nested
+// (for example --repo Collector --folder services/collector). <RepoName> is always the name of the
+// project note, and the paths to the Hub in the generated files are computed from the folder.
+//
+// Single-repo vault: when <vault> is itself a git repo, the repo is the vault. The hub mode then leaves
+// _Hub a plain folder of that repo, writes the vault rules as a marked block in the repo's CLAUDE.md
+// instead of a separate CLAUDE.md, and adds Obsidian's per-user files to the repo's .gitignore. The
+// project mode takes --folder . and refuses any other repo until the vault is split (see SKILL.md).
+
+const fs = require("fs");
+const path = require("path");
+const { loadProfile, vaultSdd } = require("./profile");
+const { BEGIN, END, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+
+const TEMPLATES = path.join(__dirname, "..", "templates");
+// The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
+const VAULT_BEGIN = "<!-- sdd-vault:vault-begin -->";
+const VAULT_END = "<!-- sdd-vault:vault-end -->";
+// The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
+const PROFILE_BEGIN = "<!-- sdd-vault:profile:begin -->";
+const PROFILE_END = "<!-- sdd-vault:profile:end -->";
+const OBSIDIAN_GITIGNORE = [".obsidian/workspace*.json", ".trash/"];
+
+function args(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
+    else out._.push(argv[i]);
+  }
+  return out;
+}
+
+function copyTree(srcDir, destDir, vars, report, skip = []) {
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const src = path.join(srcDir, entry.name);
+    const dest = path.join(destDir, fill(entry.name, vars));
+    if (skip.includes(src)) continue;
+    if (entry.isDirectory()) {
+      fs.mkdirSync(dest, { recursive: true });
+      copyTree(src, dest, vars, report, skip);
+    } else if (fs.existsSync(dest)) {
+      report.skipped.push(dest);
+    } else {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.writeFileSync(dest, fill(fs.readFileSync(src, "utf8"), vars));
+      report.created.push(dest);
+    }
+  }
+}
+
+// Writes the block between the sdd-vault markers at the end of the file, or replaces it if it is already there.
+// A missing file is created holding only the block.
+function upsertBlock(file, block, report, begin = BEGIN, end_ = END) {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const wrapped = `${begin}\n${block.trim()}\n${end_}`;
+  const start = text.indexOf(begin);
+  const end = text.indexOf(end_);
+  let next;
+  if (start !== -1 && end > start) next = text.slice(0, start) + wrapped + text.slice(end + end_.length);
+  else next = (text.trim() ? text.replace(/\s*$/, "") + "\n\n" : "") + wrapped + "\n";
+  if (next === text) { report.skipped.push(file + " (block up to date)"); return; }
+  fs.writeFileSync(file, next);
+  (text ? report.updated : report.created).push(file);
+}
+
+// Appends the lines the file does not have yet, keeping the rest.
+function addLines(file, list, report) {
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const have = new Set(text.split(/\r?\n/).map((l) => l.trim()));
+  const added = list.filter((l) => !have.has(l));
+  if (!added.length) return;
+  fs.writeFileSync(file, (text.trim() ? text.replace(/\s*$/, "") + "\n" : "") + added.join("\n") + "\n");
+  report.updated.push(`${file} (added: ${added.join(", ")})`);
+}
+
+// Adds folders to Obsidian's ignore list (.obsidian/app.json → userIgnoreFilters), keeping what is there.
+function addIgnores(vault, list, report) {
+  const file = path.join(vault, ".obsidian", "app.json");
+  let app = {};
+  try { app = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+  const current = app.userIgnoreFilters || [];
+  const added = list.filter((f) => !current.includes(f));
+  if (!added.length) return;
+  app.userIgnoreFilters = [...current, ...added];
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(app, null, 2) + "\n");
+  report.updated.push(`${file} (ignored: ${added.join(", ")})`);
+}
+
+// Inserts `line` as the last line of the block that follows `## <heading>` and whose lines match `belongs`,
+// unless the note already links to the repo.
+function registerIn(file, heading, line, repo, belongs, report) {
+  if (!fs.existsSync(file)) return;
+  const text = fs.readFileSync(file, "utf8");
+  if (text.includes(`[[${repo}]]`)) { report.skipped.push(`${file} (already lists [[${repo}]])`); return; }
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
+  if (start === -1) { report.manual.push(`Link [[${repo}]] from ${file} by hand (it has no "## ${heading}" section).`); return; }
+  let at = start + 1;
+  for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) if (belongs(lines[i])) at = i + 1;
+  if (at === start + 1) { lines.splice(at, 0, ""); at++; }
+  lines.splice(at, 0, line);
+  fs.writeFileSync(file, lines.join("\n"));
+  report.updated.push(`${file} (registered [[${repo}]])`);
+}
+
+const a = args(process.argv.slice(2));
+const mode = a._[0];
+if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
+  console.error("Usage: scaffold.js hub|project|conventions --vault <dir> ... (see the header of this script)");
+  process.exit(1);
+}
+
+const vault = path.resolve(a.vault);
+// The vault is the folder the session runs in, or one inside it: never write above the session's folder.
+const fromCwd = path.relative(process.cwd(), vault);
+if (fromCwd.startsWith("..") || path.isAbsolute(fromCwd)) {
+  console.error(`${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
+    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`);
+  process.exit(1);
+}
+const singleRepo = fs.existsSync(path.join(vault, ".git"));
+const sdd = a.sdd || vaultSdd(vault);
+const profile = sdd && loadProfile(sdd);
+if (!profile) { console.error(sdd ? `No profile '${sdd}'.` : "--sdd is required (no sdd: in _Hub/Note-Conventions.md yet)."); process.exit(1); }
+const read = (f) => fs.readFileSync(path.join(profile.dir, f), "utf8");
+
+const vars = {
+  DATE: new Date().toISOString().slice(0, 10),
+  SDD: profile.id,
+  SYSTEM: a.system,
+  SYSTEM_DESCRIPTION: a.description || "<Describe the system in 1–2 sentences.>",
+  GLOSSARY: a.glossary || profile.validation.glossary.default,
+  REPO: a.repo,
+  PROJECT: a.project,
+  FEATURE: a.feature,
+  PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
+};
+const report = { created: [], updated: [], skipped: [], missing: [], manual: [] };
+
+if (mode === "conventions") {
+  const file = path.join(vault, "_Hub", "Note-Conventions.md");
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const start = text.indexOf(PROFILE_BEGIN);
+  const end = text.indexOf(PROFILE_END);
+  if (start === -1 || end < start) { console.error(`No profile section (${PROFILE_BEGIN} … ${PROFILE_END}) in ${file}.`); process.exit(1); }
+  const g = profile.validation.glossary;
+  const current = text.slice(start, end);
+  vars.GLOSSARY = g.names.find((n) => current.includes(`${n}.md`)) || g.default;
+  vars.SYSTEM = (entryNote(vault) || "").replace(/\.md$/, "") || a.system;
+  // Keep the note's own line endings (git may check it out with CRLF), so an up-to-date section stays untouched.
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const section = fill(read("conventions.md"), vars).replace(/\r\n/g, "\n").trimEnd().replace(/\n/g, eol);
+  const next = text.slice(0, start + PROFILE_BEGIN.length) + eol + section + eol + text.slice(end);
+  if (next === text) report.skipped.push(`${file} (profile section up to date)`);
+  else { fs.writeFileSync(file, next); report.updated.push(`${file} (profile section)`); }
+} else if (mode === "hub") {
+  if (!a.system) { console.error("--system is required"); process.exit(1); }
+  vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
+  vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
+  fs.mkdirSync(vault, { recursive: true });
+  // A single-repo vault has no CLAUDE.md of its own and no _Hub repo to ignore files in: the repo's files do it.
+  const skip = singleRepo ? ["CLAUDE.md", path.join("_Hub", ".gitignore")].map((f) => path.join(TEMPLATES, "hub", f)) : [];
+  copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
+  if (singleRepo) {
+    upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),
+      report, VAULT_BEGIN, VAULT_END);
+    addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);
+  }
+} else {
+  for (const k of ["repo", "project"]) if (!a[k]) { console.error(`--${k} is required`); process.exit(1); }
+  const hubDir = path.join(vault, "_Hub");
+  const hubMoc = entryNote(vault);
+  if (!hubMoc) { console.error("No _Hub entry note found (tagged moc, or linked from Note-Conventions). Run the 'hub' mode first."); process.exit(1); }
+  vars.SYSTEM = a.system || hubMoc.replace(/\.md$/, "");
+  if (a.repo.toLowerCase() === hubMoc.replace(/\.md$/, "").toLowerCase()) {
+    console.error(`The project note would be named ${a.repo}.md, like the Hub's entry note, and Obsidian links by file name. ` +
+      `Pick another --repo name (for example the repo's own name if the system is named after it).`);
+    process.exit(1);
+  }
+  const repoDir = path.join(vault, a.folder || a.repo);
+  if (singleRepo && repoDir !== vault) {
+    console.error(`${vault} is a single-repo vault: the repo is the vault, so no other repo fits in it. ` +
+      `To add ${a.repo}, first split it into a vault that holds several repos (see "Growing to several repos" in SKILL.md). ` +
+      `To set up this repo itself, pass --folder .`);
+    process.exit(1);
+  }
+  vars.HUB = path.relative(repoDir, hubDir).split(path.sep).join("/");
+  vars.GLOSSARY = a.glossary || detectGlossary(repoDir, profile.validation.glossary);
+  fs.mkdirSync(repoDir, { recursive: true });
+  // Without --feature (update-vault on a repo already set up) no feature files are created.
+  const projectTemplates = path.join(profile.dir, "templates", "project");
+  const featureFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return e.name.includes("{{FEATURE}}") ? [p] : e.isDirectory() ? featureFiles(p) : [];
+  });
+  if (!a.feature) {
+    // A note still to be created that names the feature (the project note of a new repo) needs --feature.
+    const needs = walk(projectTemplates).find((rel) => !rel.includes("{{FEATURE}}") &&
+      !fs.existsSync(path.join(repoDir, fill(rel, vars))) && fs.readFileSync(path.join(projectTemplates, rel), "utf8").includes("{{FEATURE}}"));
+    if (needs) { console.error(`--feature is required: ${fill(needs, vars)} does not exist yet and names the first feature.`); process.exit(1); }
+  }
+  copyTree(projectTemplates, repoDir, vars, report, a.feature ? [] : featureFiles(projectTemplates));
+
+  // A marked block at the end of each file the SDD's own setup wrote (append/<path>, and the config block's file).
+  for (const b of profileBlocks(profile, repoDir, vars)) {
+    if (b.missing) report.missing.push(b.missing);
+    else upsertBlock(b.file, b.text, report);
+  }
+
+  const folder = path.relative(vault, repoDir).split(path.sep).join("/") || ".";
+  const role = a.description || "";
+  registerIn(path.join(hubDir, hubMoc), "Projects", `| [[${a.repo}]] | ${role} | set up | \`${folder}/\` |`, a.repo, (l) => l.startsWith("|"), report);
+  registerIn(path.join(hubDir, "Architecture.md"), "Projects", `- [[${a.repo}]]: ${role}`, a.repo, (l) => l.startsWith("- "), report);
+}
+
+if (a.ignore) addIgnores(vault, a.ignore.split(",").map((f) => f.trim()).filter(Boolean), report);
+
+console.log(`Created (${report.created.length}):\n  ` + report.created.join("\n  "));
+if (report.updated.length) console.log(`Obsidian block written (${report.updated.length}):\n  ` + report.updated.join("\n  "));
+if (report.skipped.length) console.log(`Already there, left untouched (${report.skipped.length}):\n  ` + report.skipped.join("\n  "));
+if (report.manual.length) console.log(`To do by hand (${report.manual.length}):\n  ` + report.manual.join("\n  "));
+if (report.missing.length) {
+  console.log(`Missing, written by the SDD's own setup (${report.missing.length}):\n  ` + report.missing.join("\n  "));
+  process.exit(2);
+}

@@ -1,0 +1,29 @@
+{
+  "description": "Warns at session start when a vault repo is out of the vault format, and validates notes written inside opt-in vaults (.obsidian/ + _Hub/Note-Conventions.md)",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/check-obsidian-note.js\"",
+            "timeout": 10,
+            "statusMessage": "Validating vault note..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/session-start.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
