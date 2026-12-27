@@ -2,7 +2,7 @@
 // Builds the Gemini CLI extension from this repo: dist/gemini-extension/ and dist/honeyspec-gemini.tar.gz.
 //
 // Gemini CLI reads its hooks only from hooks/hooks.json, which in this repo holds the Claude Code hooks, so the
-// extension is a separate folder: the same skills and profiles, a gemini-extension.json and Gemini's own hooks.
+// extension is a separate folder: the same skills (profiles included), a gemini-extension.json and Gemini's own hooks.
 // The release workflow attaches the archive to each GitHub release, and `gemini extensions install
 // https://github.com/RaphaeLogico/honeyspec` installs a release's single asset before it would clone the repo.
 //
@@ -35,7 +35,7 @@ function build(out) {
   const dir = path.join(out, "gemini-extension");
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, "hooks"), { recursive: true });
-  for (const p of ["skills", "profiles", "LICENSE", "CREDITS.md"]) fs.cpSync(path.join(ROOT, p), path.join(dir, p), { recursive: true });
+  for (const p of ["skills", "LICENSE", "CREDITS.md"]) fs.cpSync(path.join(ROOT, p), path.join(dir, p), { recursive: true });
   const manifest = { name: plugin.name, version: plugin.version, description: plugin.description };
   fs.writeFileSync(path.join(dir, "gemini-extension.json"), JSON.stringify(manifest, null, 2) + "\n");
   fs.writeFileSync(path.join(dir, "hooks", "hooks.json"), JSON.stringify(HOOKS, null, 2) + "\n");

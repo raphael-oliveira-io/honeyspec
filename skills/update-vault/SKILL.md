@@ -7,7 +7,7 @@ description: Brings every repo of a honeyspec Obsidian vault back to the vault f
 
 The setup skill (`setup-honeyspec`) sets up one repo at a time. This skill checks the whole vault and fixes what drifted. It never runs the SDD's own skills, and it never writes outside the folder this session runs in.
 
-Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-honeyspec/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
+Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder (`../setup-honeyspec/scripts/` from here, in a plugin and in an `npx skills` install alike). Below it is `<scripts>`. Run them with `node`, from the session's folder.
 
 ## 0. Check Node
 

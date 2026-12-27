@@ -18,7 +18,7 @@ test("the Gemini extension carries the skills, the profiles and Gemini's own hoo
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, "gemini-extension.json"), "utf8"));
   assert.strictEqual(manifest.name, plugin.name);
   assert.strictEqual(manifest.version, plugin.version);
-  for (const f of ["skills/setup-honeyspec/SKILL.md", "skills/update-vault/SKILL.md", "profiles/mattpocock/profile.json"])
+  for (const f of ["skills/setup-honeyspec/SKILL.md", "skills/update-vault/SKILL.md", "skills/setup-honeyspec/profiles/mattpocock/profile.json"])
     assert.ok(fs.existsSync(path.join(dir, f)), f);
 
   // Only events Gemini CLI knows, and every command runs a script that is in the extension.

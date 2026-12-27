@@ -53,6 +53,18 @@ Then [set up a vault](#set-up-a-vault). You also need Node.js: see [Requirements
 
 Install it for your user (the default), not only for the vault folder's project settings. Sessions usually run inside each repo, and Claude Code does not read a parent folder's `.claude/settings.json`, so a plugin enabled only there is off in those sessions: notes still follow the format (the repo's `docs/agents/` blocks and the vault's `CLAUDE.md` still load), but the hook does not check them and `/setup-honeyspec` is not available. Outside a vault the plugin does nothing.
 
+### Other agents
+
+Honeyspec also installs straight from GitHub in other agents. Install Matt Pocock's skills there too (`npx skills add mattpocock/skills` in each repo), then:
+
+| Agent | Install | Note check |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex) | `codex plugin marketplace add RaphaeLogico/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks with `/hooks` |
+| [Gemini CLI](https://geminicli.com) | `gemini extensions install https://github.com/RaphaeLogico/honeyspec` | Yes |
+| Any agent that reads `SKILL.md` (OpenCode, Cursor, Copilot and others) | `npx skills add RaphaeLogico/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
+
+Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault). Gemini CLI reads `GEMINI.md` by default: point it at the files the skills use by setting `"context": { "fileName": ["AGENTS.md", "GEMINI.md"] }` in `.gemini/settings.json`. Claude Code is the agent Honeyspec is tested on most; on the others it is newer.
+
 ### Coming from sdd-vault
 
 This plugin was called sdd-vault up to version 0.1.2. Remove the old one, then install Honeyspec with the commands above:
@@ -129,7 +141,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 ## Requirements
 
-- Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
+- Claude Code (or one of the [other agents](#other-agents)) and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
 - [Obsidian](https://obsidian.md) 1.9 or later, to look at the result. The Tickets, Specs and ADRs views need Bases, which arrived in 1.9, and their grouping needs 1.10. Before 1.9 the views do not show and the rest works as usual.
 
@@ -197,7 +209,7 @@ Notes that were in the vault before the setup stay as they are until you [conver
 
 ## Profiles
 
-Everything specific to one SDD lives in `profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1 and 1.3.2. The plugin does not follow later changes to the skills automatically.
+Everything specific to one SDD lives in `skills/setup-honeyspec/profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1 and 1.3.2. The plugin does not follow later changes to the skills automatically.
 
 ## Development
 

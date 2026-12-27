@@ -11,7 +11,7 @@ A **system** made of one or more **projects** (repos), where:
 - **`_Hub/`** (its own repo, or a plain folder of the repo in a single-repo vault) holds the system view: the entry note, the architecture, the shared glossary (`System Glossary.md`), cross-project ADRs and **`Note-Conventions.md`**, the writing rules for every note.
 - Each **project** is a repo already set up with the SDD. This setup only changes **how the SDD's files are written** (folder, file names, frontmatter, links) so Obsidian can show them. It never changes what a skill does, and never edits or copies the SDD's skills.
 - The plugin's **hook** checks every note written inside the vault and tells the agent what to fix.
-- Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in the plugin: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
+- Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in this skill's folder: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
 
 With the Matt Pocock profile, a vault looks like this:
 
@@ -96,7 +96,7 @@ Pass `--agent claude` when you are Claude Code and `--agent other` in any other 
 
 ### 3. Apply the Obsidian adaptation
 
-First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
+First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
 
 1. First run in this vault only (no `_Hub/` yet):
    `node <skill>/scripts/scaffold.js hub --vault . --sdd <profile id> --system <Name> --description "<1–2 sentences>" --glossary <value from step 2> --ignore "<data and build folders, comma-separated>"`
