@@ -16,7 +16,7 @@
   <a href="#the-hooks">The hooks</a>
 </p>
 
-![Installing Honeyspec, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/RaphaeLogico/honeyspec-example/main/assets/demo.webp)
+![Installing Honeyspec, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/raphael-oliveira-io/honeyspec-example/main/assets/demo.webp)
 
 Honeyspec is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
@@ -27,13 +27,26 @@ It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skill
 
 ## Install
 
-In Claude Code, install Matt Pocock's skills (skip the first line if you already have them) and then this plugin:
+In your terminal, install Matt Pocock's skills (skip the first line if you already have them) and then this plugin:
 
 ```
-/plugin install mattpocock-skills@claude-plugins-official
-/plugin marketplace add RaphaeLogico/honeyspec
+claude plugin install mattpocock-skills@claude-plugins-official
+claude plugin install honeyspec --marketplace raphael-oliveira-io/honeyspec
+```
+
+Already inside Claude Code? You can type `/plugin install raphael-oliveira-io/honeyspec` by hand instead. Do not paste that one: pasted, it fails with "Marketplace not found".
+
+<details>
+<summary>On an older Claude Code</summary>
+
+The terminal command needs Claude Code 2.1.292 or later, and the one inside Claude Code needs 2.1.337. On an older version, run these inside Claude Code, one at a time:
+
+```
+/plugin marketplace add raphael-oliveira-io/honeyspec
 /plugin install honeyspec@honeyspec
 ```
+
+</details>
 
 Then [set up a vault](#set-up-a-vault). You also need Node.js: see [Requirements](#requirements).
 
@@ -52,7 +65,7 @@ Then open Claude Code in each vault folder and run `/honeyspec:update-vault`. It
 
 ## How it works
 
-You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. The finished vault is in [honeyspec-example](https://github.com/RaphaeLogico/honeyspec-example), ready to open in Obsidian. Click an image to see it full size.
+You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. The finished vault is in [honeyspec-example](https://github.com/raphael-oliveira-io/honeyspec-example), ready to open in Obsidian. Click an image to see it full size.
 
 ### 1. Set up the vault
 
