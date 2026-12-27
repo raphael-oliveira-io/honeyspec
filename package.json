@@ -3,7 +3,8 @@
   "private": true,
   "description": "Development scripts for the Honeyspec Claude Code plugin. The plugin itself needs no install.",
   "scripts": {
-    "test": "node --test \"tests/*.test.js\""
+    "test": "node --test \"tests/*.test.js\"",
+    "build:gemini": "node tools/gemini-extension.js"
   },
   "engines": {
     "node": ">=22"

@@ -2,3 +2,6 @@
 /sandbox/
 .obsidian/workspace*.json
 .trash/
+
+# Built by tools/gemini-extension.js
+/dist/

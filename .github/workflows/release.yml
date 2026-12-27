@@ -1,0 +1,30 @@
+name: Release
+
+# Pushing a tag such as v0.3.0 creates the GitHub release, with the Gemini CLI extension as its only asset.
+# `gemini extensions install https://github.com/RaphaeLogico/honeyspec` installs that asset. Claude Code and
+# Codex install from the repo itself, so they do not need a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The tag matches the plugin version
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+      - run: npm test
+      - run: node tools/gemini-extension.js
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/honeyspec-gemini.tar.gz --title "$GITHUB_REF_NAME" --generate-notes
