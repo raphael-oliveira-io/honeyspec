@@ -7,7 +7,7 @@ const path = require("node:path");
 const { node, makeRepo } = require("./vault-helpers");
 
 const check = (repo, ...argv) => node(repo, "check-sdd.js", "--sdd", "mattpocock", "--repo", ".", ...argv);
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-check-"));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-check-"));
 
 test("a repo with the skills in it is configured, without asking about plugins", () => {
   const repo = tmp();

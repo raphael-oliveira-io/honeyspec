@@ -1,11 +1,11 @@
 # Matt Pocock profile: adaptation (step 3)
 
-What `/setup-sdd-vault` does to a repo that already runs Matt Pocock's skills. Read this before step 3. The scaffold does the file work; this note says what it writes and what is left to the agent.
+What `/setup-honeyspec` does to a repo that already runs Matt Pocock's skills. Read this before step 3. The scaffold does the file work; this note says what it writes and what is left to the agent.
 
 ## What the scaffold writes
 
 - **Project note** `docs/<Repo>.md` and the first brief `docs/specs/<feature>/<feature> - brief.md`, from `templates/project/`.
-- **An "Obsidian format" block** at the end of `docs/agents/issue-tracker.md` and `docs/agents/domain.md` (from `append/docs/agents/`), and a short "Obsidian vault" block at the end of the `CLAUDE.md` or `AGENTS.md` that holds `## Agent skills` (from `config-block.md`). The blocks sit between `<!-- sdd-vault:begin -->` and `<!-- sdd-vault:end -->` and are replaced in place on later runs. `triage-labels.md` gets no block: the label strings need no change.
+- **An "Obsidian format" block** at the end of `docs/agents/issue-tracker.md` and `docs/agents/domain.md` (from `append/docs/agents/`), and a short "Obsidian vault" block at the end of the `CLAUDE.md` or `AGENTS.md` that holds `## Agent skills` (from `config-block.md`). The blocks sit between `<!-- honeyspec:begin -->` and `<!-- honeyspec:end -->` and are replaced in place on later runs. `triage-labels.md` gets no block: the label strings need no change.
 - **A `CLAUDE.md` that imports `AGENTS.md`** (`@AGENTS.md`), only in a repo that has an `AGENTS.md` and no `CLAUDE.md`. Claude Code skips `AGENTS.md` when a `CLAUDE.md` sits in that folder or above it, and the vault adds one.
 - **Section 6 of `_Hub/Note-Conventions.md`** from `conventions.md`, and the workflow of the entry note from `workflow.md` (first run in a vault only).
 

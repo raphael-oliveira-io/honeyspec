@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/sdd-vault-logo-dark.png">
-    <img src="assets/logo/sdd-vault-logo-light.png" alt="sdd-vault" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/honeyspec-logo-dark.png">
+    <img src="assets/logo/honeyspec-logo-light.png" alt="Honeyspec" width="420">
   </picture>
 </p>
 
@@ -16,9 +16,9 @@
   <a href="#the-hooks">The hooks</a>
 </p>
 
-![Installing sdd-vault, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/RaphaeLogico/sdd-vault-example/main/assets/demo.webp)
+![Installing Honeyspec, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/RaphaeLogico/honeyspec-example/main/assets/demo.webp)
 
-sdd-vault is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
+Honeyspec is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
 It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
@@ -31,23 +31,34 @@ In Claude Code, install Matt Pocock's skills (skip the first line if you already
 
 ```
 /plugin install mattpocock-skills@claude-plugins-official
-/plugin marketplace add RaphaeLogico/sdd-vault
-/plugin install sdd-vault@sdd-vault
+/plugin marketplace add RaphaeLogico/honeyspec
+/plugin install honeyspec@honeyspec
 ```
 
 Then [set up a vault](#set-up-a-vault). You also need Node.js: see [Requirements](#requirements).
 
-Install it for your user (the default), not only for the vault folder's project settings. Sessions usually run inside each repo, and Claude Code does not read a parent folder's `.claude/settings.json`, so a plugin enabled only there is off in those sessions: notes still follow the format (the repo's `docs/agents/` blocks and the vault's `CLAUDE.md` still load), but the hook does not check them and `/setup-sdd-vault` is not available. Outside a vault the plugin does nothing.
+Install it for your user (the default), not only for the vault folder's project settings. Sessions usually run inside each repo, and Claude Code does not read a parent folder's `.claude/settings.json`, so a plugin enabled only there is off in those sessions: notes still follow the format (the repo's `docs/agents/` blocks and the vault's `CLAUDE.md` still load), but the hook does not check them and `/setup-honeyspec` is not available. Outside a vault the plugin does nothing.
+
+### Coming from sdd-vault
+
+This plugin was called sdd-vault up to version 0.1.2. Remove the old one, then install Honeyspec with the commands above:
+
+```
+/plugin uninstall sdd-vault@sdd-vault
+/plugin marketplace remove sdd-vault
+```
+
+Then open Claude Code in each vault folder and run `/honeyspec:update-vault`. It renames the old markers and the CSS snippet; your notes stay as they are.
 
 ## How it works
 
-You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. The finished vault is in [sdd-vault-example](https://github.com/RaphaeLogico/sdd-vault-example), ready to open in Obsidian. Click an image to see it full size.
+You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. The finished vault is in [honeyspec-example](https://github.com/RaphaeLogico/honeyspec-example), ready to open in Obsidian. Click an image to see it full size.
 
 ### 1. Set up the vault
 
-`/setup-sdd-vault` creates the Hub, the project note and a first brief, and tells the skills to write in the vault format. Open the folder in Obsidian and every repo is there, starting from one entry note.
+`/setup-honeyspec` creates the Hub, the project note and a first brief, and tells the skills to write in the vault format. Open the folder in Obsidian and every repo is there, starting from one entry note.
 
-![Terminal: setup-sdd-vault lists the notes it created. Obsidian: the Market hub note, with both repos in the file explorer](assets/screenshots/setup.webp)
+![Terminal: setup-honeyspec lists the notes it created. Obsidian: the Market hub note, with both repos in the file explorer](assets/screenshots/setup.webp)
 
 ### 2. Turn an idea into a brief
 
@@ -102,7 +113,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 ## Requirements
 
-- Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-sdd-vault` and `/update-vault` check for it first and stop with instructions.
+- Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
 - [Obsidian](https://obsidian.md), to look at the result.
 
@@ -113,19 +124,19 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 **One repo** (the repo itself is the vault):
 
 1. In the repo, run `/setup-matt-pocock-skills`.
-2. In the same folder, run `/setup-sdd-vault`.
+2. In the same folder, run `/setup-honeyspec`.
 
 **Several repos** (a parent folder holds them and is the vault):
 
 1. Inside the parent folder, create the repo folder and run `git init -b main` in it.
 2. Open Claude Code **inside the repo** and run `/setup-matt-pocock-skills`.
-3. Open Claude Code **in the parent folder** and run `/setup-sdd-vault`.
+3. Open Claude Code **in the parent folder** and run `/setup-honeyspec`.
 
-Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-sdd-vault` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-sdd-vault` again afterwards to put the blocks back.
+Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-honeyspec` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-honeyspec` again afterwards to put the blocks back.
 
-You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/sdd-vault:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. It never runs the SDD's own setup.
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. It never runs the SDD's own setup.
 
-`/setup-sdd-vault` works in three steps and stops when one does not pass:
+`/setup-honeyspec` works in three steps and stops when one does not pass:
 
 1. **Select the SDD.** On the first run you pick a profile; later runs read it from the vault.
 2. **Check the SDD is configured in this repo.** If something is missing, it prints the exact steps and stops. It never runs the SDD's skills for you.

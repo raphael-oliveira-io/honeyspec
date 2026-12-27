@@ -3,7 +3,7 @@
 // The session-start warning, the note hook and the update-vault skill read it.
 //
 // Usage: node vault-status.js --vault <dir> [--json]
-//   Prints one line per repo (or a JSON array with --json). Outside an sdd-vault vault it prints nothing.
+//   Prints one line per repo (or a JSON array with --json). Outside a honeyspec vault it prints nothing.
 //
 // A repo's states:
 //   up-to-date       the SDD is configured, every profile block is there with the installed profile's text,
@@ -60,7 +60,7 @@ function vaultRepos(vault, entry) {
   return [...folders].sort();
 }
 
-// [{ folder, repo, project, states, blocks, steps }] for every repo of the vault, or [] outside an sdd-vault vault.
+// [{ folder, repo, project, states, blocks, steps }] for every repo of the vault, or [] outside a honeyspec vault.
 function vaultStatus(vault) {
   vault = path.resolve(vault);
   const sdd = vaultSdd(vault);
@@ -89,7 +89,10 @@ function vaultStatus(vault) {
       const rel = (f) => path.relative(repoDir, f).split(path.sep).join("/");
       if (b.missing) { missing.push(rel(b.missing)); continue; }
       const found = blockIn(b.file);
-      if (found === null) missing.push(rel(b.file));
+      // A block under the plugin's old name is there, but the update has to rename its markers.
+      const oldName = found === null && fs.existsSync(b.file) && fs.readFileSync(b.file, "utf8").includes("<!-- sdd-vault:begin -->");
+      if (oldName) outdated.push(rel(b.file));
+      else if (found === null) missing.push(rel(b.file));
       // Without a project note the repo's own values are unknown, so the text cannot be compared.
       else if (note && found !== b.text.replace(/\r\n/g, "\n").trim()) outdated.push(rel(b.file));
     }
@@ -124,8 +127,8 @@ function driftWarning(dir) {
   const status = vaultStatus(vault);
   const single = fs.existsSync(path.join(vault, ".git"));
   const action = single
-    ? "Tell the user, and to run /sdd-vault:update-vault here to fix it."
-    : `Tell the user, and to open a session in the vault folder (${vault}) and run /sdd-vault:update-vault to fix it.`;
+    ? "Tell the user, and to run /honeyspec:update-vault here to fix it."
+    : `Tell the user, and to open a session in the vault folder (${vault}) and run /honeyspec:update-vault to fix it.`;
   const here = path.resolve(dir);
   const inside = (s) => {
     const rel = path.relative(path.join(vault, s.folder), here);
@@ -135,13 +138,13 @@ function driftWarning(dir) {
   if (repo) {
     const text = describe(repo);
     if (!text) return "";
-    return repo.states.includes("no-sdd") ? `sdd-vault: ${text}` : `sdd-vault: ${text} ${action}`;
+    return repo.states.includes("no-sdd") ? `honeyspec: ${text}` : `honeyspec: ${text} ${action}`;
   }
   if (here !== vault) return "";
   const lines = status.map(describe).filter(Boolean);
   if (!lines.length) return "";
-  return `sdd-vault: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
-    `Tell the user, and to run /sdd-vault:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
+  return `honeyspec: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
+    `Tell the user, and to run /honeyspec:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
 }
 
 function main() {
@@ -158,4 +161,4 @@ function main() {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { vaultStatus, driftWarning };
+module.exports = { vaultStatus, vaultRepos, driftWarning };

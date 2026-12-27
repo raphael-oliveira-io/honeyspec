@@ -6,7 +6,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
-const SCRIPTS = path.join(ROOT, "skills", "setup-sdd-vault", "scripts");
+const SCRIPTS = path.join(ROOT, "skills", "setup-honeyspec", "scripts");
 const SKILLS = ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"];
 
 function node(cwd, script, ...argv) {
@@ -28,7 +28,7 @@ function makeRepo(dir) {
 
 // A vault of several repos, each set up by the scaffold.
 function makeVault(...repos) {
-  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-status-"));
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-status-"));
   node(vault, "scaffold.js", "hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY");
   for (const r of repos) {
     makeRepo(path.join(vault, r));

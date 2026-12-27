@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const HOOK = path.join(__dirname, "..", "skills", "setup-sdd-vault", "scripts", "check-obsidian-note.js");
+const HOOK = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "check-obsidian-note.js");
 const DAY = "2026-10-27";
 
 function note(type, extra, body) {
@@ -15,7 +15,7 @@ function note(type, extra, body) {
 
 // A small valid vault: entry note → project note → spec → one ticket, plus a glossary per repo.
 function makeVault(conventionsExtra = "sdd: mattpocock\n") {
-  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-test-"));
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-test-"));
   const files = {
     ".obsidian/app.json": "{}",
     "_Hub/Note-Conventions.md": `---\nnote-type: hub\nproject: system\n${conventionsExtra}tags: [hub]\ncreated: ${DAY}\n---\n# Note-Conventions\n\nBack to [[Sys]]\n`,
@@ -55,7 +55,7 @@ test("every note of a valid vault passes in silence", () => {
 });
 
 test("a note outside an opt-in vault is ignored", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-out-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
   assert.deepStrictEqual(hook(write(dir, "x.md", "no frontmatter")), { code: 0, context: "", stderr: "" });
 });
 

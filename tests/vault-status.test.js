@@ -22,9 +22,9 @@ test("a vault just set up by the scaffold is up to date", () => {
   assert.deepStrictEqual(s.web.states, ["up-to-date"]);
 });
 
-// Drops the sdd-vault block from a file, as the SDD's own setup does when it rewrites the file.
+// Drops the honeyspec block from a file, as the SDD's own setup does when it rewrites the file.
 function dropBlock(file) {
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- sdd-vault:begin -->[\s\S]*<!-- sdd-vault:end -->\n?/, "\n"));
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- honeyspec:begin -->[\s\S]*<!-- honeyspec:end -->\n?/, "\n"));
 }
 
 test("a repo whose SDD setup rewrote a config file is missing blocks, and names the file", () => {
@@ -69,7 +69,7 @@ test("a repo without the SDD's own setup reports the steps to run", () => {
 });
 
 test("a nested repo listed in the Projects table is checked", () => {
-  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-status-"));
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-status-"));
   node(vault, "scaffold.js", "hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY");
   makeRepo(path.join(vault, "services", "collector"));
   node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "Collector", "--project", "col", "--feature", "f", "--folder", "services/collector");
@@ -80,7 +80,7 @@ test("a nested repo listed in the Projects table is checked", () => {
 });
 
 test("a single-repo vault reports its one repo", () => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-status-"));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-status-"));
   makeRepo(repo);
   node(repo, "scaffold.js", "hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY");
   node(repo, "scaffold.js", "project", "--vault", ".", "--repo", "App", "--project", "app", "--feature", "f", "--folder", ".");
@@ -90,7 +90,7 @@ test("a single-repo vault reports its one repo", () => {
 });
 
 test("a folder outside any vault reports nothing", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-status-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-status-"));
   makeRepo(path.join(dir, "api"));
   const r = node(dir, "vault-status.js", "--vault", ".");
   assert.strictEqual(r.status, 0);

@@ -6,14 +6,14 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const SCRIPT = path.join(__dirname, "..", "skills", "setup-sdd-vault", "scripts", "code-folders.js");
+const SCRIPT = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "code-folders.js");
 // Like the skill, run from the vault folder (the session's folder).
 const run = (...argv) => spawnSync(process.execPath, [SCRIPT, ...argv], { encoding: "utf8", cwd: argv[argv.indexOf("--vault") + 1] });
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
 const enabled = (vault) => JSON.parse(read(vault, ".obsidian", "appearance.json")).enabledCssSnippets;
 
 function makeVault() {
-  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-folders-"));
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-"));
   for (const d of ["repo-a/docs", "repo-a/src/billing", "repo-a/test", "repo-a/scripts", "repo-b/docs", "repo-b/lib"])
     fs.mkdirSync(path.join(vault, d), { recursive: true });
   fs.writeFileSync(path.join(vault, "repo-a", "src", "billing", "CONTEXT.md"), "# billing\n");
@@ -35,18 +35,18 @@ test("hide writes one rule per repo and switches the snippet on; --keep keeps fo
   const vault = makeVault();
   assert.strictEqual(run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "scripts").status, 0);
   assert.strictEqual(run("hide", "--vault", vault, "--folder", "repo-b").status, 0);
-  const css = read(vault, ".obsidian", "snippets", "sdd-vault.css");
+  const css = read(vault, ".obsidian", "snippets", "honeyspec.css");
   assert.match(css, /\[data-path\^="repo-a\/"\]:not\(\[data-path="repo-a\/docs"\]\)/);
   assert.match(css, /:not\(\[data-path="repo-a\/scripts"\]\)/);
   assert.doesNotMatch(css, /repo-a\/test"/);
   assert.match(css, /\[data-path\^="repo-b\/"\]/);
-  assert.deepStrictEqual(enabled(vault), ["sdd-vault"]);
+  assert.deepStrictEqual(enabled(vault), ["honeyspec"]);
   assert.match(run("list", "--vault", vault, "--folder", "repo-a").stdout, /Now: code folders are hidden/);
 
   // Hiding again with another list replaces the rule instead of adding one.
   run("hide", "--vault", vault, "--folder", "repo-a");
-  const again = read(vault, ".obsidian", "snippets", "sdd-vault.css");
-  assert.strictEqual(again.split("sdd-vault:begin repo-a").length, 2);
+  const again = read(vault, ".obsidian", "snippets", "honeyspec.css");
+  assert.strictEqual(again.split("honeyspec:begin repo-a").length, 2);
   assert.doesNotMatch(again, /repo-a\/scripts"/);
 });
 
@@ -55,25 +55,25 @@ test("show removes the repo's rule, and switches the snippet off once no repo hi
   run("hide", "--vault", vault, "--folder", "repo-a");
   run("hide", "--vault", vault, "--folder", "repo-b");
   run("show", "--vault", vault, "--folder", "repo-a");
-  assert.doesNotMatch(read(vault, ".obsidian", "snippets", "sdd-vault.css"), /repo-a/);
-  assert.deepStrictEqual(enabled(vault), ["sdd-vault"]);
+  assert.doesNotMatch(read(vault, ".obsidian", "snippets", "honeyspec.css"), /repo-a/);
+  assert.deepStrictEqual(enabled(vault), ["honeyspec"]);
   run("show", "--vault", vault, "--folder", "repo-b");
   assert.deepStrictEqual(enabled(vault), []);
   assert.match(run("show", "--vault", vault, "--folder", "repo-b").stdout, /already shown/);
 });
 
 test("in a single-repo vault _Hub and docs stay shown", () => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-folders-"));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-"));
   for (const d of ["_Hub", "docs", "src"]) fs.mkdirSync(path.join(repo, d));
   run("hide", "--vault", repo, "--folder", ".");
-  const css = read(repo, ".obsidian", "snippets", "sdd-vault.css");
+  const css = read(repo, ".obsidian", "snippets", "honeyspec.css");
   assert.match(css, /\.nav-folder:not\(\.mod-root\):has\(> \.nav-folder-title:not\(\[data-path="_Hub"\]\)/);
   assert.match(css, /:not\(\[data-path="docs"\]\)/);
   assert.doesNotMatch(css, /"src"/);
 });
 
 test("a vault passed through a symlink is still the current folder", () => {
-  const vault = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-folders-")));
+  const vault = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-")));
   const link = vault + "-link";
   fs.symlinkSync(vault, link, "junction");
   const r = spawnSync(process.execPath, [SCRIPT, "list", "--vault", link, "--folder", "."], { encoding: "utf8", cwd: vault });

@@ -1,4 +1,4 @@
-# sdd-vault
+# Honeyspec
 
 A Claude Code plugin that lays an Obsidian vault over a system of one or more repos developed with an SDD, so specs, tickets and decisions from every repo are readable and linked in one graph without changing how the SDD's skills work.
 

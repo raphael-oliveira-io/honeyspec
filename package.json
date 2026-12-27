@@ -1,7 +1,7 @@
 {
-  "name": "sdd-vault",
+  "name": "honeyspec",
   "private": true,
-  "description": "Development scripts for the sdd-vault Claude Code plugin. The plugin itself needs no install.",
+  "description": "Development scripts for the Honeyspec Claude Code plugin. The plugin itself needs no install.",
   "scripts": {
     "test": "node --test \"tests/*.test.js\""
   },

@@ -14,7 +14,7 @@ function main() {
   try { warning = driftWarning(cwd); } catch { return 0; }
   if (!warning) return 0;
   process.stdout.write(JSON.stringify({
-    systemMessage: "sdd-vault: some repos are out of the vault format",
+    systemMessage: "honeyspec: some repos are out of the vault format",
     hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: warning },
   }));
   return 0;

@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const SCRIPTS = path.join(__dirname, "..", "skills", "setup-sdd-vault", "scripts");
+const SCRIPTS = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts");
 const ROOT = path.join(__dirname, "..");
 
 function run(script, ...argv) {
@@ -25,7 +25,7 @@ function makeRepo(dir, claudeMd) {
 }
 
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-scaffold-"));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-scaffold-"));
 const hubArgs = (vault) => ["hub", "--vault", vault, "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY"];
 
 test("a vault of several repos gets its own CLAUDE.md and a _Hub .gitignore", () => {
@@ -47,7 +47,7 @@ test("a single-repo vault keeps _Hub as a plain folder and writes the vault rule
   assert.strictEqual(run("scaffold.js", ...hubArgs(repo)).status, 0);
   const claude = read(repo, "CLAUDE.md");
   assert.match(claude, /^# App\n\nOwn notes\.\n/);
-  assert.match(claude, /<!-- sdd-vault:vault-begin -->[\s\S]*@_Hub\/Note-Conventions\.md[\s\S]*<!-- sdd-vault:vault-end -->/);
+  assert.match(claude, /<!-- honeyspec:vault-begin -->[\s\S]*@_Hub\/Note-Conventions\.md[\s\S]*<!-- honeyspec:vault-end -->/);
   assert.ok(!fs.existsSync(path.join(repo, "_Hub", ".gitignore")));
   assert.strictEqual(read(repo, ".gitignore"), "node_modules/\n.obsidian/workspace*.json\n.trash/\n");
 
@@ -55,7 +55,7 @@ test("a single-repo vault keeps _Hub as a plain folder and writes the vault rule
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
   assert.match(read(repo, "_Hub", "Sys.md"), /\| \[\[App\]\] \|.*`\.\/`/);
   assert.ok(fs.existsSync(path.join(repo, "docs", "App.md")));
-  assert.match(read(repo, "AGENTS.md"), /<!-- sdd-vault:begin -->/);
+  assert.match(read(repo, "AGENTS.md"), /<!-- honeyspec:begin -->/);
 
   // Running both again changes nothing.
   const before = [read(repo, "CLAUDE.md"), read(repo, ".gitignore"), read(repo, "AGENTS.md"), read(repo, "_Hub", "Sys.md")];
@@ -78,7 +78,7 @@ test("a repo that has only AGENTS.md gets a CLAUDE.md that imports it, because t
   fs.mkdirSync(path.join(repo, ".git"));
   makeRepo(repo);
   run("scaffold.js", ...hubArgs(repo));
-  assert.match(read(repo, "CLAUDE.md"), /^@AGENTS\.md\n\n<!-- sdd-vault:vault-begin -->/);
+  assert.match(read(repo, "CLAUDE.md"), /^@AGENTS\.md\n\n<!-- honeyspec:vault-begin -->/);
 });
 
 test("a repo with its own CLAUDE.md does not get an import of AGENTS.md", () => {
@@ -126,7 +126,7 @@ test("the conventions mode rewrites only the profile section of Note-Conventions
   const file = path.join(vault, "_Hub", "Note-Conventions.md");
   const fresh = read(file);
   // An older plugin wrote other words in the profile section, and the user added a note of their own.
-  const old = fresh.replace(/(<!-- sdd-vault:profile:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:profile:end -->)/, "$1Old profile rules.$2") +
+  const old = fresh.replace(/(<!-- honeyspec:profile:begin -->\n)[\s\S]*?(\n<!-- honeyspec:profile:end -->)/, "$1Old profile rules.$2") +
     "\n## My own rule\n\nKeep this.\n";
   fs.writeFileSync(file, old);
 
@@ -146,7 +146,7 @@ test("the conventions mode keeps the glossary name the vault was set up with", (
   run("scaffold.js", "hub", "--vault", vault, "--sdd", "mattpocock", "--system", "Sys", "--glossary", "CONTEXT");
   const file = path.join(vault, "_Hub", "Note-Conventions.md");
   const fresh = read(file);
-  fs.writeFileSync(file, fresh.replace(/(<!-- sdd-vault:profile:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:profile:end -->)/, "$1CONTEXT.md, old words.$2"));
+  fs.writeFileSync(file, fresh.replace(/(<!-- honeyspec:profile:begin -->\n)[\s\S]*?(\n<!-- honeyspec:profile:end -->)/, "$1CONTEXT.md, old words.$2"));
   run("scaffold.js", "conventions", "--vault", vault);
   assert.strictEqual(read(file), fresh);
 });
@@ -159,7 +159,7 @@ test("the project mode replaces an old block in place and leaves the rest of the
   run("scaffold.js", ...project);
   const file = path.join(vault, "repo-a", "docs", "agents", "domain.md");
   const fresh = read(file);
-  fs.writeFileSync(file, fresh.replace(/(<!-- sdd-vault:begin -->\n)[\s\S]*?(\n<!-- sdd-vault:end -->)/, "$1Old block.$2"));
+  fs.writeFileSync(file, fresh.replace(/(<!-- honeyspec:begin -->\n)[\s\S]*?(\n<!-- honeyspec:end -->)/, "$1Old block.$2"));
   run("scaffold.js", ...project);
   assert.strictEqual(read(file), fresh);
 });
@@ -181,7 +181,7 @@ test("the project mode without --feature puts blocks back without creating a bri
   run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f");
   const file = path.join(vault, "repo-a", "docs", "agents", "domain.md");
   const fresh = read(file);
-  fs.writeFileSync(file, fresh.replace(/\n*<!-- sdd-vault:begin -->[\s\S]*<!-- sdd-vault:end -->\n?/, "\n"));
+  fs.writeFileSync(file, fresh.replace(/\n*<!-- honeyspec:begin -->[\s\S]*<!-- honeyspec:end -->\n?/, "\n"));
   const r = run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a");
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
   assert.strictEqual(read(file), fresh);

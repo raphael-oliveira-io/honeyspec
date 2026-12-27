@@ -9,7 +9,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/check-obsidian-note.js"
+              "${CLAUDE_PLUGIN_ROOT}/skills/setup-honeyspec/scripts/check-obsidian-note.js"
             ],
             "timeout": 10,
             "statusMessage": "Validating vault note..."
@@ -24,7 +24,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/session-start.js"
+              "${CLAUDE_PLUGIN_ROOT}/skills/setup-honeyspec/scripts/session-start.js"
             ],
             "timeout": 10
           }

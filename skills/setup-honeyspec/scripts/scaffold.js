@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Applies the sdd-vault templates. Never overwrites a file; running it twice gives the same result.
+// Applies the honeyspec templates. Never overwrites a file; running it twice gives the same result.
 //
 // Usage:
 //   node scaffold.js hub     --vault <dir> --sdd <profile id> --system <Name> [--description "<text>"] [--glossary <name>]
@@ -19,6 +19,8 @@
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
 //
+// Every mode first renames what an older version of the plugin wrote under its old name (see migrate.js).
+//
 // The project repo is <vault>/<RepoName>, or <vault>/<folder> when it is nested
 // (for example --repo Collector --folder services/collector). <RepoName> is always the name of the
 // project note, and the paths to the Hub in the generated files are computed from the folder.
@@ -32,14 +34,15 @@ const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
 const { BEGIN, END, realPath, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { migrateVault } = require("./migrate");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
-const VAULT_BEGIN = "<!-- sdd-vault:vault-begin -->";
-const VAULT_END = "<!-- sdd-vault:vault-end -->";
+const VAULT_BEGIN = "<!-- honeyspec:vault-begin -->";
+const VAULT_END = "<!-- honeyspec:vault-end -->";
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
-const PROFILE_BEGIN = "<!-- sdd-vault:profile:begin -->";
-const PROFILE_END = "<!-- sdd-vault:profile:end -->";
+const PROFILE_BEGIN = "<!-- honeyspec:profile:begin -->";
+const PROFILE_END = "<!-- honeyspec:profile:end -->";
 const OBSIDIAN_GITIGNORE = [".obsidian/workspace*.json", ".trash/"];
 
 function args(argv) {
@@ -69,7 +72,7 @@ function copyTree(srcDir, destDir, vars, report, skip = []) {
   }
 }
 
-// Writes the block between the sdd-vault markers at the end of the file, or replaces it if it is already there.
+// Writes the block between the honeyspec markers at the end of the file, or replaces it if it is already there.
 // A missing file is created holding only the block.
 function upsertBlock(file, block, report, begin = BEGIN, end_ = END) {
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
@@ -168,6 +171,8 @@ const vars = {
   PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
 };
 const report = { created: [], updated: [], skipped: [], missing: [], manual: [] };
+
+for (const file of migrateVault(vault)) report.updated.push(`${file} (sdd-vault renamed to honeyspec)`);
 
 if (mode === "conventions") {
   const file = path.join(vault, "_Hub", "Note-Conventions.md");

@@ -95,7 +95,7 @@ function check(filePath) {
   const warning = (t) => problems.push({ level: "warning", text: t });
 
   if (!profile) {
-    const marker = path.join(os.tmpdir(), `sdd-vault-${Buffer.from(vault).toString("hex").slice(-40)}.notice`);
+    const marker = path.join(os.tmpdir(), `honeyspec-${Buffer.from(vault).toString("hex").slice(-40)}.notice`);
     if (!fs.existsSync(marker)) {
       try { fs.writeFileSync(marker, ""); } catch {}
       warning(sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
@@ -199,7 +199,7 @@ function main() {
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
   if ((!result || !result.problems.length) && !drift) return 0;
 
-  let msg = "", hasError = false, title = "sdd-vault: this repo is out of the vault format";
+  let msg = "", hasError = false, title = "honeyspec: this repo is out of the vault format";
   if (result && result.problems.length) {
     const { vault, rel, problems } = result;
     hasError = problems.some((p) => p.level === "error");
@@ -228,7 +228,7 @@ function driftOnce(file, session) {
     const warning = driftWarning(path.dirname(path.resolve(file)));
     if (!warning) return "";
     const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `sdd-vault-drift-${id}`);
+    const marker = path.join(os.tmpdir(), `honeyspec-drift-${id}`);
     if (fs.existsSync(marker)) return "";
     fs.writeFileSync(marker, "");
     return warning;

@@ -17,7 +17,7 @@ function sessionStart(cwd) {
 }
 
 function dropBlock(file) {
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- sdd-vault:begin -->[\s\S]*<!-- sdd-vault:end -->\n?/, "\n"));
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- honeyspec:begin -->[\s\S]*<!-- honeyspec:end -->\n?/, "\n"));
 }
 
 test("a session inside a drifted repo is told what is wrong and to run update-vault from the vault folder", () => {
@@ -28,7 +28,7 @@ test("a session inside a drifted repo is told what is wrong and to run update-va
   assert.match(context, /api/);
   assert.match(context, /docs\/agents\/domain\.md/);
   assert.match(context, /open a session in the vault folder/i);
-  assert.match(context, /\/sdd-vault:update-vault/);
+  assert.match(context, /\/honeyspec:update-vault/);
   assert.doesNotMatch(context, /web/, "only this repo is reported");
 });
 
@@ -50,18 +50,18 @@ test("a session in the vault folder lists one line per repo that needs attention
   assert.strictEqual(lines.length, 2, context);
   assert.match(context, /- api/);
   assert.match(context, /- new/);
-  assert.match(context, /\/sdd-vault:update-vault/);
+  assert.match(context, /\/honeyspec:update-vault/);
 });
 
 test("in a single-repo vault the warning says to run update-vault here", () => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-vault-session-"));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-session-"));
   makeRepo(repo);
   const run = (...argv) => spawnSync(process.execPath, [path.join(SCRIPTS, "scaffold.js"), ...argv], { cwd: repo });
   run("hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY");
   run("project", "--vault", ".", "--repo", "App", "--project", "app", "--feature", "f", "--folder", ".");
   dropBlock(path.join(repo, "docs", "agents", "domain.md"));
   const { context } = sessionStart(path.join(repo, "docs"));
-  assert.match(context, /run \/sdd-vault:update-vault here/i);
+  assert.match(context, /run \/honeyspec:update-vault here/i);
 });
 
 test("an up-to-date vault and a folder outside any vault get no message", () => {

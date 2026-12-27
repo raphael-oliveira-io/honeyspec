@@ -1,24 +1,24 @@
 ---
 name: update-vault
-description: Brings every repo of an sdd-vault Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, and registers repos added to the vault later. Use when the sdd-vault warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
+description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, and registers repos added to the vault later. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
 ---
 
 # Update every repo of the vault
 
-The setup skill (`setup-sdd-vault`) sets up one repo at a time. This skill checks the whole vault and fixes what drifted. It never runs the SDD's own skills, and it never writes outside the folder this session runs in.
+The setup skill (`setup-honeyspec`) sets up one repo at a time. This skill checks the whole vault and fixes what drifted. It never runs the SDD's own skills, and it never writes outside the folder this session runs in.
 
-Scripts are in the `setup-sdd-vault` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-sdd-vault/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
+Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-honeyspec/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
 
 ## 0. Check Node
 
-Run `node --version` first. If the command is not found or the major version is below 22, create and change nothing: tell the user the plugin's scripts and note-checking hook need Node.js 22 or later (https://nodejs.org), and to run `/sdd-vault:update-vault` again in a new session after installing it. Then stop.
+Run `node --version` first. If the command is not found or the major version is below 22, create and change nothing: tell the user the plugin's scripts and note-checking hook need Node.js 22 or later (https://nodejs.org), and to run `/honeyspec:update-vault` again in a new session after installing it. Then stop.
 
 ## 1. Check where the session runs
 
 The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/Note-Conventions.md`.
 
-- If this folder is not a vault but a folder above it is, the session runs inside one of the vault's repos. Create nothing. Tell the user to open a session in the vault folder (the one with `_Hub/`) and run `/sdd-vault:update-vault` there, and stop.
-- If no folder is a vault, there is nothing to update: point to `/sdd-vault:setup-sdd-vault`, and stop.
+- If this folder is not a vault but a folder above it is, the session runs inside one of the vault's repos. Create nothing. Tell the user to open a session in the vault folder (the one with `_Hub/`) and run `/honeyspec:update-vault` there, and stop.
+- If no folder is a vault, there is nothing to update: point to `/honeyspec:setup-honeyspec`, and stop.
 
 ## 2. Read the vault status
 
@@ -40,6 +40,8 @@ One line per repo, from its states:
 - `no-sdd`: leave the repo alone and show its `steps`. They run in a session inside that repo; then run this skill again.
 
 Add one line for the Hub: the profile section of Note-Conventions is refreshed if the installed plugin changed it.
+
+A vault made when the plugin was called sdd-vault (up to 0.1.2) shows `outdated-blocks` in every repo. Say in the plan that the old name in the block markers, Note-Conventions and the code-folder CSS snippet becomes honeyspec; the Hub command below does it for the whole vault.
 
 If every repo is up to date, say so, run the Hub step below (it changes nothing when the section is current), and stop.
 

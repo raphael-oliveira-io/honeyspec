@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Shows or hides a repo's code folders in Obsidian's file explorer. Nothing on disk moves: a CSS snippet,
-// .obsidian/snippets/sdd-vault.css, holds one rule per repo, and the snippet is switched on in
+// .obsidian/snippets/honeyspec.css, holds one rule per repo, and the snippet is switched on in
 // .obsidian/appearance.json while any repo has its folders hidden.
 //
 // Usage:
@@ -15,8 +15,9 @@
 const fs = require("fs");
 const path = require("path");
 const { realPath } = require("./vault");
+const { migrateVault } = require("./migrate");
 
-const SNIPPET = "sdd-vault";
+const SNIPPET = "honeyspec";
 const SKIP_SCAN = new Set(["node_modules", "bin", "obj"]);
 const NOT_NOTES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md"]);
 
@@ -80,11 +81,16 @@ if (!fs.existsSync(repoDir)) { console.error(`No folder ${repoDir}.`); process.e
 const single = rel === ".";
 const keep = (a.keep || "").split(",").map((f) => f.trim().replace(/\/+$/, "")).filter(Boolean);
 
+// "list" changes nothing, so a vault still under the plugin's old name is renamed only by the commands that write.
+if (cmd !== "list") migrateVault(vault);
+
 const file = path.join(vault, ".obsidian", "snippets", `${SNIPPET}.css`);
 const appearance = path.join(vault, ".obsidian", "appearance.json");
-const begin = `/* sdd-vault:begin ${rel} */`;
-const end = `/* sdd-vault:end ${rel} */`;
-const css = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+const begin = `/* honeyspec:begin ${rel} */`;
+const end = `/* honeyspec:end ${rel} */`;
+const oldFile = path.join(vault, ".obsidian", "snippets", "sdd-vault.css");
+const css = fs.existsSync(file) ? fs.readFileSync(file, "utf8")
+  : fs.existsSync(oldFile) ? fs.readFileSync(oldFile, "utf8").replaceAll("/* sdd-vault:", "/* honeyspec:") : "";
 const at = css.indexOf(begin);
 const blockEnd = at === -1 ? -1 : css.indexOf(end, at);
 
@@ -105,8 +111,8 @@ if (cmd === "list") {
 } else if (cmd === "hide") {
   const { shown, hidden } = plan(repoDir, single, keep);
   const block = `${begin}\n${rule(rel, shown)}\n${end}`;
-  const header = "/* Written by sdd-vault: hides code folders from Obsidian's file explorer. The folders themselves are not changed.\n" +
-    "   Change it with the setup-sdd-vault skill, or turn it off in Settings → Appearance → CSS snippets. */\n";
+  const header = "/* Written by honeyspec: hides code folders from Obsidian's file explorer. The folders themselves are not changed.\n" +
+    "   Change it with the setup-honeyspec skill, or turn it off in Settings → Appearance → CSS snippets. */\n";
   const next = at !== -1 && blockEnd !== -1
     ? css.slice(0, at) + block + css.slice(blockEnd + end.length)
     : (css.trim() ? css.replace(/\s*$/, "") + "\n\n" : header + "\n") + block + "\n";
@@ -119,6 +125,6 @@ if (cmd === "list") {
   if (at === -1 || blockEnd === -1) { console.log(`Every folder of ${single ? "this repo" : rel} is already shown.`); process.exit(0); }
   const next = (css.slice(0, at).replace(/\s*$/, "") + "\n" + css.slice(blockEnd + end.length).replace(/^\s*/, "\n")).replace(/\n{3,}/g, "\n\n");
   fs.writeFileSync(file, next);
-  if (!next.includes("/* sdd-vault:begin ")) setEnabled(false);
+  if (!next.includes("/* honeyspec:begin ")) setEnabled(false);
   console.log(`Every folder of ${single ? "this repo" : rel} is shown again.`);
 }

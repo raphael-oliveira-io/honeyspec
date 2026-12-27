@@ -1,5 +1,5 @@
 ---
-name: setup-sdd-vault
+name: setup-honeyspec
 description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (v0.1 supports Matt Pocock's skills), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide code folders in the vault's file explorer, or asks how the structure works.
 ---
 
@@ -50,7 +50,7 @@ Scripts are in this skill's `scripts/` folder; run them with `node`. Node.js 22 
 Before anything else, before the layout question and before any script, run `node --version`.
 
 - It prints `v22.x.x` or higher: go on, and say nothing about it.
-- The command is not found, or the major version is below 22: **stop**. Create and change nothing. Tell the user that the plugin's scripts and its note-checking hook need Node.js 22 or later, give the version you found (or that none was found), point them to https://nodejs.org to install it, and ask them to run `/setup-sdd-vault` again in a new session, so the PATH is read again. Without Node the hook that validates notes does not run either.
+- The command is not found, or the major version is below 22: **stop**. Create and change nothing. Tell the user that the plugin's scripts and its note-checking hook need Node.js 22 or later, give the version you found (or that none was found), point them to https://nodejs.org to install it, and ask them to run `/setup-honeyspec` again in a new session, so the PATH is read again. Without Node the hook that validates notes does not run either.
 
 ## Where the session runs
 
@@ -71,7 +71,7 @@ The vault is always the folder this session runs in. Never create, move or chang
    - **One repo**, and the session folder is not a git repo yet: offer `git init -b main` here before going on.
    - Otherwise go on to the names.
 
-The order for several repos, for each repo: create the repo folder inside the vault folder and run `git init -b main` in it; open a session **inside the repo** and run the SDD's own setup there (step 2 prints it); then open a session **in the vault folder** and run `/setup-sdd-vault`. For one repo: run the SDD's own setup in the repo, then `/setup-sdd-vault` in the same folder.
+The order for several repos, for each repo: create the repo folder inside the vault folder and run `git init -b main` in it; open a session **inside the repo** and run the SDD's own setup there (step 2 prints it); then open a session **in the vault folder** and run `/setup-honeyspec`. For one repo: run the SDD's own setup in the repo, then `/setup-honeyspec` in the same folder.
 
 ## The three steps
 
@@ -89,7 +89,7 @@ node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir>
 ```
 
 - Exit 2: the skills are not in the repo, so they may come from a plugin. Do what the output says: look at the skills available in this session and run the check again with `--skills-loaded yes` or `--skills-loaded no`.
-- Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-sdd-vault` again.
+- Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
 - Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
 
 ### 3. Apply the Obsidian adaptation
@@ -120,7 +120,7 @@ The user can change this any time, for any repo in the vault, without running th
 - **Hide** code folders, or change which stay shown: `node <skill>/scripts/code-folders.js hide --vault . --folder <path> [--keep "<folders>"]`. Running it again replaces the repo's rule.
 - **Show** every folder again: `node <skill>/scripts/code-folders.js show --vault . --folder <path>`.
 
-The rules live in `.obsidian/snippets/sdd-vault.css`, one per repo, and the script switches the snippet on in `.obsidian/appearance.json` while any repo hides folders. Obsidian picks the change up on its own; if not, the user can reload it. The user can also switch the whole snippet off in Settings → Appearance → CSS snippets.
+The rules live in `.obsidian/snippets/honeyspec.css`, one per repo, and the script switches the snippet on in `.obsidian/appearance.json` while any repo hides folders. Obsidian picks the change up on its own; if not, the user can reload it. The user can also switch the whole snippet off in Settings → Appearance → CSS snippets.
 
 ## Growing to several repos
 
@@ -128,8 +128,8 @@ A single-repo vault holds no other repo, and the scaffold refuses one. To add a 
 
 1. Create a parent folder for the system and move the repo into it.
 2. Move `_Hub/` and `.obsidian/` from the repo to the parent folder.
-3. In the repo, delete the block between `<!-- sdd-vault:vault-begin -->` and `<!-- sdd-vault:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
+3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
 4. Run `git init -b main` in the moved `_Hub/` and commit its notes.
-5. In a session opened in the parent folder, run `/setup-sdd-vault` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its code folders hidden, run `code-folders.js show --folder .` and then `code-folders.js hide --folder <repo folder>` in the parent folder: the old rule was written for a single-repo vault.
+5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its code folders hidden, run `code-folders.js show --folder .` and then `code-folders.js hide --folder <repo folder>` in the parent folder: the old rule was written for a single-repo vault.
 
 Wikilinks use only file names, so no note needs to change.

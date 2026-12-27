@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Step 2 of /setup-sdd-vault: is the SDD configured in this repo, as its profile's `validation` describes?
+// Step 2 of /setup-honeyspec: is the SDD configured in this repo, as its profile's `validation` describes?
 // Checks file existence only, never versions, and runs nothing: it prints the missing steps. It reads only the repo.
 //
 // Usage: node check-sdd.js --sdd <profile id> --repo <dir> [--skills-loaded yes|no]
@@ -62,7 +62,7 @@ function main() {
     return 2;
   }
   if (!r.ok) {
-    console.log(`${profile.name} is not configured in ${repo}. Do these steps, then run /setup-sdd-vault again:`);
+    console.log(`${profile.name} is not configured in ${repo}. Do these steps, then run /setup-honeyspec again:`);
     r.steps.forEach((s, n) => console.log(`  ${n + 1}. ${s}`));
     return 1;
   }

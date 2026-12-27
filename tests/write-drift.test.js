@@ -25,7 +25,7 @@ function write(file, text) {
 }
 
 function dropBlock(file) {
-  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- sdd-vault:begin -->[\s\S]*<!-- sdd-vault:end -->\n?/, "\n"));
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\n*<!-- honeyspec:begin -->[\s\S]*<!-- honeyspec:end -->\n?/, "\n"));
 }
 
 // A vault whose api repo lost its issue-tracker block, as after rerunning the SDD's own setup.
@@ -40,7 +40,7 @@ test("a write under .scratch/ in a drifted repo warns about the repo", () => {
   const { context, status } = afterWrite(write(path.join(vault, "api", ".scratch", "f", "spec.md"), "# spec\n"), newSession());
   assert.strictEqual(status, 0);
   assert.match(context, /api is not in the vault format/);
-  assert.match(context, /\/sdd-vault:update-vault/);
+  assert.match(context, /\/honeyspec:update-vault/);
 });
 
 test("the warning comes once per repo per session, and again in a new session", () => {

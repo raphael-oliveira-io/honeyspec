@@ -16,7 +16,7 @@ These rules only change **how a file is written**, so Obsidian can link and show
 The vault is the folder that holds `_Hub/`. Obsidian resolves wikilinks by **file name** across the whole vault.
 
 > [!note] Automatic validation
-> The `sdd-vault` plugin's hook checks every note written or edited inside a vault that has `.obsidian/` and `_Hub/Note-Conventions.md`, and tells the agent what to fix. It only warns; add `hook-mode: block` to this note's frontmatter to make problems blocking.
+> The `honeyspec` plugin's hook checks every note written or edited inside a vault that has `.obsidian/` and `_Hub/Note-Conventions.md`, and tells the agent what to fix. It only warns; add `hook-mode: block` to this note's frontmatter to make problems blocking.
 
 ## 1. Required frontmatter
 Every note starts with YAML:
@@ -50,6 +50,6 @@ Every new note is linked from its parent note. A note that nothing links to is a
 - Domain terms follow [[System Glossary]] and the project glossary.
 - Never write secrets (keys, passwords, connection strings with passwords).
 
-<!-- sdd-vault:profile:begin -->
+<!-- honeyspec:profile:begin -->
 {{SDD_CONVENTIONS}}
-<!-- sdd-vault:profile:end -->
+<!-- honeyspec:profile:end -->

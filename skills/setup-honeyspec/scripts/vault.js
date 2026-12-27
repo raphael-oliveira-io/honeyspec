@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 
-const BEGIN = "<!-- sdd-vault:begin -->";
-const END = "<!-- sdd-vault:end -->";
+const BEGIN = "<!-- honeyspec:begin -->";
+const END = "<!-- honeyspec:end -->";
 
 // The opt-in vault that holds dir: the nearest folder, dir itself or above, with .obsidian/ and _Hub/Note-Conventions.md.
 function findVault(dir) {
@@ -77,7 +77,7 @@ function profileBlocks(profile, repoDir, vars) {
   return out;
 }
 
-// The text between the sdd-vault markers in a file, as written there (line endings normalized), or null.
+// The text between the honeyspec markers in a file, as written there (line endings normalized), or null.
 function blockIn(file) {
   const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   const start = text.indexOf(BEGIN);
@@ -85,4 +85,9 @@ function blockIn(file) {
   return start !== -1 && end > start ? text.slice(start + BEGIN.length, end).trim() : null;
 }
 
-module.exports = { BEGIN, END, findVault, realPath, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+// Text with the markers of the plugin's old name, sdd-vault, turned into today's (see migrate.js).
+function renameMarkers(text) {
+  return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
+}
+
+module.exports = { renameMarkers, BEGIN, END, findVault, realPath, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };
