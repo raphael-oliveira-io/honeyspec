@@ -4,7 +4,7 @@
 // Gemini CLI reads its hooks only from hooks/hooks.json, which in this repo holds the Claude Code hooks, so the
 // extension is a separate folder: the same skills (profiles included), a gemini-extension.json and Gemini's own hooks.
 // The release workflow attaches the archive to each GitHub release, and `gemini extensions install
-// https://github.com/RaphaeLogico/honeyspec` installs a release's single asset before it would clone the repo.
+// https://github.com/raphael-oliveira-io/honeyspec` installs a release's single asset before it would clone the repo.
 //
 // Usage: node tools/gemini-extension.js [--out <dir>]   (default: dist/ in the repo)
 

@@ -59,9 +59,9 @@ Honeyspec also installs straight from GitHub in other agents. Install Matt Pococ
 
 | Agent | Install | Note check |
 | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex) | `codex plugin marketplace add RaphaeLogico/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks with `/hooks` |
-| [Gemini CLI](https://geminicli.com) | `gemini extensions install https://github.com/RaphaeLogico/honeyspec` | Yes |
-| Any agent that reads `SKILL.md` (OpenCode, Cursor, Copilot and others) | `npx skills add RaphaeLogico/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
+| [Codex](https://developers.openai.com/codex) | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks with `/hooks` |
+| [Gemini CLI](https://geminicli.com) | `gemini extensions install https://github.com/raphael-oliveira-io/honeyspec` | Yes |
+| Any agent that reads `SKILL.md` (OpenCode, Cursor, Copilot and others) | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault). Gemini CLI reads `GEMINI.md` by default: point it at the files the skills use by setting `"context": { "fileName": ["AGENTS.md", "GEMINI.md"] }` in `.gemini/settings.json`. Claude Code is the agent Honeyspec is tested on most; on the others it is newer.
 

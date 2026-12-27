@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag such as v0.3.0 creates the GitHub release, with the Gemini CLI extension as its only asset.
-# `gemini extensions install https://github.com/RaphaeLogico/honeyspec` installs that asset. Claude Code and
+# `gemini extensions install https://github.com/raphael-oliveira-io/honeyspec` installs that asset. Claude Code and
 # Codex install from the repo itself, so they do not need a release.
 on:
   push:
