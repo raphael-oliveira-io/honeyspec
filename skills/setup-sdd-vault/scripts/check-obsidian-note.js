@@ -27,12 +27,12 @@ const REQUIRED = ["note-type", "project", "tags", "created"];
 function frontmatter(text) {
   const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
   if (!fm) return null;
-  const keys = new Map();
+  const props = new Map();
   for (const line of fm[1].split("\n")) {
     const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    if (m) keys.set(m[1], m[2].trim());
+    if (m) props.set(m[1], m[2].trim());
   }
-  return keys;
+  return props;
 }
 
 const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
@@ -104,18 +104,18 @@ function check(filePath) {
   }
 
   // 1. Frontmatter
-  const keys = frontmatter(text);
+  const props = frontmatter(text);
   let noteType = "";
   let tags = "";
-  if (!keys) {
+  if (!props) {
     error("Missing YAML frontmatter at the top of the file (between '---' lines).");
   } else {
-    noteType = (keys.get("note-type") || "").split(/\s/)[0];
-    tags = keys.get("tags") || "";
+    noteType = (props.get("note-type") || "").split(/\s/)[0];
+    tags = props.get("tags") || "";
     const needed = [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
-    const missing = needed.filter((k) => !keys.has(k));
+    const missing = needed.filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
-    const created = keys.get("created");
+    const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
   }
 
@@ -148,23 +148,23 @@ function check(filePath) {
 
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
-  if (tp && noteType === "ticket" && keys?.get("status")) {
-    for (const t of ticketProgress(filePath, keys, tp.ticketsDir || "issues")) warning(t);
+  if (tp && noteType === "ticket" && props?.get("status")) {
+    for (const t of ticketProgress(filePath, props, tp.ticketsDir || "issues")) warning(t);
   }
 
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block" };
 }
 
-function ticketProgress(filePath, keys, ticketsDirName) {
+function ticketProgress(filePath, props, ticketsDirName) {
   const ticketsDir = path.dirname(path.resolve(filePath));
   if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
   const featureDir = path.dirname(ticketsDir);
-  const feature = unquote(keys.get("feature")) || path.basename(featureDir);
+  const feature = unquote(props.get("feature")) || path.basename(featureDir);
   const specName = `${feature} - spec`;
   let spec;
   try { spec = readNote(path.join(featureDir, `${specName}.md`)); } catch { return []; }
 
-  const status = unquote(keys.get("status"));
+  const status = unquote(props.get("status"));
   const name = path.basename(filePath).replace(/\.md$/i, "");
   const fix = `Update the checklist in [[${specName}]] in the same change (and the "**Status:** … → **next: NN**" line).`;
 
@@ -227,8 +227,8 @@ function driftOnce(file, session) {
   try {
     const warning = driftWarning(path.dirname(path.resolve(file)));
     if (!warning) return "";
-    const key = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `sdd-vault-drift-${key}`);
+    const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
+    const marker = path.join(os.tmpdir(), `sdd-vault-drift-${id}`);
     if (fs.existsSync(marker)) return "";
     fs.writeFileSync(marker, "");
     return warning;

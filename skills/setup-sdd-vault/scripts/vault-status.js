@@ -33,6 +33,16 @@ function projectNote(repoDir) {
   return undefined;
 }
 
+// The folder in a row of the Projects table, which starts with the project's link and ends with the folder as code:
+// | [[api]] | ... | `api/` |. Any other line gives "".
+function tableFolder(line) {
+  const row = line.trim();
+  if (!row.startsWith("|") || !row.slice(1).trim().startsWith("[[")) return "";
+  const parts = row.split("`");
+  if (parts.length < 3 || parts.at(-1).trim() !== "|") return "";
+  return parts.at(-2).replace(/\/+$/, "") || ".";
+}
+
 // The vault's repos as folders relative to the vault: "." in a single-repo vault, otherwise the git repos
 // directly under the vault (except _Hub) plus the folders in the entry note's Projects table.
 function vaultRepos(vault, entry) {
@@ -42,9 +52,9 @@ function vaultRepos(vault, entry) {
     .map((e) => e.name));
   if (entry) {
     const text = fs.readFileSync(path.join(vault, "_Hub", entry), "utf8");
-    for (const m of text.matchAll(/^\|\s*\[\[[^\]]+\]\].*`([^`]+)`\s*\|\s*$/gm)) {
-      const folder = m[1].replace(/\/+$/, "") || ".";
-      if (folder !== "." && fs.existsSync(path.join(vault, folder))) folders.add(folder);
+    for (const line of text.split("\n")) {
+      const folder = tableFolder(line);
+      if (folder && folder !== "." && fs.existsSync(path.join(vault, folder))) folders.add(folder);
     }
   }
   return [...folders].sort();
