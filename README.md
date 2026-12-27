@@ -16,7 +16,7 @@
   <a href="#the-hooks">The hooks</a>
 </p>
 
-![Installing sdd-vault, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](assets/demo.webp)
+![Installing sdd-vault, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/RaphaeLogico/sdd-vault-example/main/assets/demo.webp)
 
 sdd-vault is a [Claude Code](https://claude.com/claude-code) plugin that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 

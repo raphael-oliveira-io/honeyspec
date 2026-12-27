@@ -7,7 +7,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/check-obsidian-note.js\"",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/check-obsidian-note.js"
+            ],
             "timeout": 10,
             "statusMessage": "Validating vault note..."
           }
@@ -19,7 +22,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/session-start.js\"",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/skills/setup-sdd-vault/scripts/session-start.js"
+            ],
             "timeout": 10
           }
         ]

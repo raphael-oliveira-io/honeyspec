@@ -83,5 +83,5 @@ test("hook-mode: block does not make drift block the session", () => {
 
 test("the plugin registers the hook on SessionStart", () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "hooks", "hooks.json"), "utf8")).hooks;
-  assert.ok(hooks.SessionStart.some((h) => h.hooks.some((c) => /session-start\.js/.test(c.command))));
+  assert.ok(hooks.SessionStart.some((h) => h.hooks.some((c) => c.args.some((x) => /session-start\.js$/.test(x)))));
 });

@@ -63,7 +63,8 @@ function vaultStatus(vault) {
     const repoDir = path.join(vault, folder);
     const note = projectNote(repoDir);
     const repo = note?.name || path.basename(repoDir);
-    const sddCheck = checkSdd(profile, repoDir);
+    // Whether the SDD's setup ran in the repo. This also runs in a hook, where nobody can say which plugins are on.
+    const sddCheck = checkSdd(profile, repoDir, "yes");
     if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], steps: sddCheck.steps };
 
     const vars = {
