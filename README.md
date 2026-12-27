@@ -41,7 +41,7 @@ Install it for your user (the default), not only for the vault folder's project 
 
 ## How it works
 
-You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. Click an image to see it full size.
+You keep using the same skills, from inside each repo. What changes is where their notes go and how they connect. The example below is a small system with two repos: `prices` publishes supermarket prices and `shopping` compares them. The finished vault is in [sdd-vault-example](https://github.com/RaphaeLogico/sdd-vault-example), ready to open in Obsidian. Click an image to see it full size.
 
 ### 1. Set up the vault
 
