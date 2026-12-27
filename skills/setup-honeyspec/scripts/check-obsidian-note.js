@@ -192,20 +192,12 @@ function ticketProgress(filePath, props, rule) {
   return out.length ? [...out, fix] : [];
 }
 
-function main() {
-  const byHand = Boolean(process.argv[2]);
-  let filePath = process.argv[2], sessionId;
-  if (!byHand) {
-    try {
-      const input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
-      filePath = input?.tool_input?.file_path || input?.tool_response?.filePath;
-      sessionId = input?.session_id;
-    } catch { return 0; }
-  }
-  if (!filePath) return 0;
+// What a note check tells the agent about one written file: { msg, title, hasError, block, drift }, or null
+// when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
+function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
-  if ((!result || !result.problems.length) && !drift) return 0;
+  if ((!result || !result.problems.length) && !drift) return null;
 
   let msg = "", hasError = false, title = "honeyspec: this repo is out of the vault format";
   if (result && result.problems.length) {
@@ -218,15 +210,45 @@ function main() {
     msg = `${head}\n${lines}${hasError ? "\nFix the note now." : ""}\n`;
     title = hasError ? `Note ${path.basename(rel)} does not follow the vault conventions` : `Note check: ${path.basename(rel)}`;
   }
+  return { msg, title, hasError, block: Boolean(result?.block), drift };
+}
 
-  if (byHand) { process.stdout.write(msg); return 1; }
+// The hook's answer for the reviews of the files one tool call wrote: { code, stdout, stderr }. A format error in a
+// vault with `hook-mode: block` exits 2 with the problems on stderr; anything else goes back as context with exit 0.
+// eventName is the agent's name for the event (PostToolUse in Claude Code and Codex, AfterTool in Gemini CLI).
+function hookReply(reviews, eventName) {
+  const all = reviews.filter(Boolean);
+  if (!all.length) return { code: 0, stdout: "", stderr: "" };
+  const msg = all.map((r) => r.msg).filter(Boolean).join("\n");
+  const drift = all.map((r) => r.drift).filter(Boolean).join("\n");
   // Drift is never an error: it only rides along when a format error blocks.
-  if (result?.block && hasError) { process.stderr.write(msg + (drift ? `\n(not blocking) ${drift}\n` : "")); return 2; }
-  process.stdout.write(JSON.stringify({
+  if (all.some((r) => r.block && r.hasError)) return { code: 2, stdout: "", stderr: msg + (drift ? `\n(not blocking) ${drift}\n` : "") };
+  const title = all.length === 1 ? all[0].title : `Note check: ${all.length} notes`;
+  const stdout = JSON.stringify({
     systemMessage: title,
-    hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: msg + (drift ? `${msg ? "\n" : ""}${drift}\n` : "") },
-  }));
-  return 0;
+    hookSpecificOutput: { hookEventName: eventName, additionalContext: msg + (drift ? `${msg ? "\n" : ""}${drift}\n` : "") },
+  });
+  return { code: 0, stdout, stderr: "" };
+}
+
+function main() {
+  const byHand = Boolean(process.argv[2]);
+  let filePath = process.argv[2], sessionId;
+  if (!byHand) {
+    try {
+      const input = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
+      filePath = input?.tool_input?.file_path || input?.tool_response?.filePath;
+      sessionId = input?.session_id;
+    } catch { return 0; }
+  }
+  if (!filePath) return 0;
+  const r = review(filePath, sessionId, byHand);
+  if (!r) return 0;
+  if (byHand) { process.stdout.write(r.msg); return 1; }
+  const reply = hookReply([r], "PostToolUse");
+  if (reply.stderr) process.stderr.write(reply.stderr);
+  if (reply.stdout) process.stdout.write(reply.stdout);
+  return reply.code;
 }
 
 // The vault-format warning for the repo that holds file, once per repo per session (a marker in the temp folder),
@@ -245,4 +267,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences, review, hookReply };

@@ -62,7 +62,7 @@ The vault is always the folder this session runs in. Never create, move or chang
 
 **Ask the layout first, on its own** (on the first run, right after step 1 picks the SDD): one multiple-choice question, before any name or description. Never decide the layout for the user from what the folder looks like; say what you see as context for the question. First look at the folder:
 
-1. Run `check-sdd.js --sdd <profile id> --repo .` on the session folder (its exit codes are in [step 2](#2-check-that-the-sdd-is-configured-in-this-repo)), and list its subfolders that are git repos (`<folder>/.git` exists).
+1. Run `check-sdd.js --sdd <profile id> --repo . --agent <claude|other>` on the session folder (its exit codes are in [step 2](#2-check-that-the-sdd-is-configured-in-this-repo)), and list its subfolders that are git repos (`<folder>/.git` exists).
 2. Ask: is this folder the parent folder that holds the system's repos (several repos), or is it the repo itself, which then is the vault (one repo)? Add what you saw, for example "this folder is not a git repo and holds one repo, `api`".
 3. Then follow the answer:
    - **Several repos**, and the session folder is a git repo or holds the SDD's config itself: create nothing; this folder is a project, so the session must run in the folder above. Give the order below.
@@ -85,8 +85,10 @@ Run once per repo. Confirm the names with the user before creating anything: the
 ### 2. Check that the SDD is configured in this repo
 
 ```
-node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir>
+node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir> --agent <claude|other>
 ```
+
+Pass `--agent claude` when you are Claude Code and `--agent other` in any other agent (Codex, Gemini CLI, OpenCode and so on): Claude Code reads skills only from `.claude/skills/`, other agents also from `.agents/skills/` and their own folders. Use the same `--agent` wherever this skill runs `check-sdd.js`.
 
 - Exit 2: the skills are not in the repo, so they may come from a plugin. Do what the output says: look at the skills available in this session and run the check again with `--skills-loaded yes` or `--skills-loaded no`.
 - Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.

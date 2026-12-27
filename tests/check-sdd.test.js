@@ -36,3 +36,26 @@ test("skills from a plugin do not hide a repo where the SDD's setup has not run"
   assert.match(r.stdout, /setup-matt-pocock-skills/);
   assert.doesNotMatch(r.stdout, /Install Matt Pocock's skills/);
 });
+
+test("for another agent, skills only in .agents/skills/ count as configured, with no copy step", () => {
+  const repo = tmp();
+  makeRepo(repo);
+  fs.renameSync(path.join(repo, ".claude"), path.join(repo, ".agents"));
+  const other = check(repo, "--agent", "other");
+  assert.strictEqual(other.status, 0, other.stdout + other.stderr);
+  assert.match(other.stdout, /skills in \.agents\/skills\//);
+  // Claude Code does not read .agents/, so there the copy step stays.
+  const claude = check(repo, "--skills-loaded", "no");
+  assert.strictEqual(claude.status, 1);
+  assert.match(claude.stdout, /Copy \.agents\/skills\/ to \.claude\/skills\//);
+});
+
+test("for another agent with no skills anywhere, the install step leaves out the Claude copy", () => {
+  const repo = tmp();
+  makeRepo(repo);
+  fs.rmSync(path.join(repo, ".claude"), { recursive: true });
+  const r = check(repo, "--agent", "other", "--skills-loaded", "no");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /npx skills add mattpocock\/skills/);
+  assert.doesNotMatch(r.stdout, /\.claude\/skills/);
+});

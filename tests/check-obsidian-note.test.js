@@ -177,3 +177,61 @@ test("by hand it takes a path and exits 1 on a problem", () => {
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /Missing YAML frontmatter/);
 });
+
+// hook.js: the same check for Codex (apply_patch, paths in the patch) and Gemini CLI (write_file|replace).
+const AGENT_HOOK = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "hook.js");
+
+function agentHook(event, input) {
+  const r = spawnSync(process.execPath, [AGENT_HOOK, event], { input: JSON.stringify(input), encoding: "utf8" });
+  const out = r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : {};
+  return { code: r.status, event: out.hookEventName, context: out.additionalContext || "", stderr: r.stderr };
+}
+
+test("Gemini CLI: a write_file of a bad note gets the problems back as AfterTool context", () => {
+  const vault = makeVault();
+  const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  const r = agentHook("AfterTool", { hook_event_name: "AfterTool", tool_name: "write_file", cwd: vault, tool_input: { file_path: file } });
+  assert.strictEqual(r.code, 0);
+  assert.strictEqual(r.event, "AfterTool");
+  assert.match(r.context, /Missing YAML frontmatter/);
+});
+
+test("Codex: every note in an apply_patch is checked, with paths relative to the session folder", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  write(vault, "repo-a/docs/worse.md", "# Worse\n");
+  const patch = "*** Begin Patch\n*** Add File: repo-a/docs/bad.md\n+# Bad\n*** Update File: repo-a/docs/worse.md\n@@\n-x\n+# Worse\n" +
+    "*** Update File: repo-a/GLOSSARY.md\n@@\n-a\n+a\n*** End Patch\n";
+  const r = agentHook("PostToolUse", { hook_event_name: "PostToolUse", tool_name: "apply_patch", cwd: vault, tool_input: { command: patch } });
+  assert.strictEqual(r.code, 0);
+  assert.strictEqual(r.event, "PostToolUse");
+  assert.match(r.context, /bad\.md/);
+  assert.match(r.context, /worse\.md/);
+  assert.doesNotMatch(r.context, /GLOSSARY/);
+});
+
+test("Codex: a valid patch, a deleted note or a file outside a vault says nothing", () => {
+  const vault = makeVault();
+  const ok = "*** Begin Patch\n*** Update File: repo-a/GLOSSARY.md\n@@\n-a\n+a\n*** Delete File: repo-a/docs/gone.md\n*** End Patch\n";
+  assert.deepStrictEqual(agentHook("PostToolUse", { cwd: vault, tool_input: { command: ok } }), { code: 0, event: undefined, context: "", stderr: "" });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
+  write(dir, "x.md", "no frontmatter");
+  const out = "*** Begin Patch\n*** Add File: x.md\n+no frontmatter\n*** End Patch\n";
+  assert.strictEqual(agentHook("PostToolUse", { cwd: dir, tool_input: { command: out } }).context, "");
+});
+
+test("a moved note is checked at its new path", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/new.md", "# New\n");
+  const patch = "*** Begin Patch\n*** Update File: repo-a/docs/old.md\n*** Move to: repo-a/docs/new.md\n@@\n-a\n+# New\n*** End Patch\n";
+  const r = agentHook("PostToolUse", { cwd: vault, tool_input: { command: patch } });
+  assert.match(r.context, /new\.md/);
+});
+
+test("hook-mode: block exits 2 for the other agents too", () => {
+  const vault = makeVault("sdd: mattpocock\nhook-mode: block\n");
+  const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  const r = agentHook("AfterTool", { cwd: vault, tool_input: { file_path: file } });
+  assert.strictEqual(r.code, 2);
+  assert.match(r.stderr, /Missing YAML frontmatter/);
+});
