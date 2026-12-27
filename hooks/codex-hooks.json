@@ -1,0 +1,29 @@
+{
+  "description": "Codex hooks for Honeyspec (Claude Code uses hooks.json). Same checks as in Claude Code: a warning at session start when a vault repo is out of the vault format, and a check of every note an apply_patch writes inside an opt-in vault.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/skills/setup-honeyspec/scripts/hook.js\" PostToolUse",
+            "timeout": 10,
+            "statusMessage": "Validating vault note..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/skills/setup-honeyspec/scripts/session-start.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
