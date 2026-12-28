@@ -3,7 +3,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { linesOf, fenced, maskCode } = require("./convert-text");
+const { linesOf, fenced, maskLines } = require("./convert-text");
 const { noteName } = require("./convert-blockers");
 
 const { posix } = path;
@@ -35,10 +35,10 @@ function linkResolver(moves, notes) {
 // The text with replace(link, target) in place of each wikilink outside code.
 function mapWikilinks(text, replace) {
   const lines = linesOf(text);
-  const code = fenced(lines);
+  const code = fenced(lines), maskedLines = maskLines(lines, code);
   return lines.map((line, i) => {
     if (code[i] || !line.includes("[[")) return line;
-    const masked = maskCode(line);
+    const masked = maskedLines[i];
     let out = "", at = 0;
     for (const m of masked.matchAll(WIKILINK)) {
       out += line.slice(at, m.index) + replace(m[0], m[1]);

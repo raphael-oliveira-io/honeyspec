@@ -25,15 +25,23 @@ const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scrat
 const REQUIRED = ["note-type", "project", "tags", "created"];
 
 function frontmatter(text) {
-  const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
+  const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
   if (!fm) return null;
   const props = new Map();
+  let last;
   for (const line of fm[1].split("\n")) {
     const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    if (m) props.set(m[1], m[2].trim());
+    const item = line.match(/^\s*-\s+(.*)$/);
+    // A comment ends a value that is not in quotes or brackets.
+    if (m) props.set(last = m[1], (/^["'[{]/.test(m[2]) ? m[2] : m[2].replace(/(^|\s)#.*$/, "")).trim());
+    // A list with one item per line reads as "a, b".
+    else if (item && last) props.set(last, [props.get(last), item[1].trim()].filter(Boolean).join(", "));
   }
   return props;
 }
+
+// What a status means, in lower case: "done" for "**done**", "Done." and "done (PR 12)". With more words it is the whole text.
+const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[.!]?[*_`]*$|\s*\()/)?.[1] || status).toLowerCase();
 
 const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
@@ -188,7 +196,7 @@ function ticketProgress(filePath, props, rule) {
 
   const out = [];
   const checked = /^\s*(?:[-*+]|\d+[.)]) \[[xX]\]/.test(line);
-  const done = (rule.done || []).includes(status.toLowerCase()), closed = (rule.closed || []).includes(status.toLowerCase());
+  const done = (rule.done || []).includes(statusWord(status)), closed = (rule.closed || []).includes(statusWord(status));
   if (done && !checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [ ] (should be [x]).`);
   if (!done && !closed && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
   const shown = (line.match(/\]\][^`\n]*`([^`]+)`/) || [])[1];
@@ -249,4 +257,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord };

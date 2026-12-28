@@ -71,6 +71,7 @@ node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id>
 `<id>` is the `id` of the plan the user confirmed. Pass the answers exactly as in that plan, and leave `--answers` out when there were none.
 
 - If it says the project changed since the plan, go back to step 2 and ask again. Never apply a plan the user has not seen.
+- If it refuses for another reason, such as a file edited after the plan, nothing was changed. Show each refusal with every file it names, say what the user can do about it, and stop, as in step 2.
 - If it says writing failed halfway, show its whole output, with the commands that undo it, and stop. Run them only if the user asks.
 
 ## 6. Report

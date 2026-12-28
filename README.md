@@ -177,7 +177,7 @@ Specs, tickets, maps, ADRs and a glossary written before the setup are not in th
 It shows a plan with every file, its new name, date and status, asks once, and then converts them. Nothing converts by itself: the setup and `/honeyspec:update-vault` only tell you when they find such files.
 
 - **What changes:** each file moves to its place in the vault with its new name, frontmatter, `Back to` line and wikilinks. A spec's ticket checklist is created or corrected, the project note lists what was converted, and links to an old name in the project's notes and the Hub are updated. A script does the rewriting, so the rest of your text stays as it is.
-- **What stays:** files it does not recognize, and any it could not convert without changing your text, stay where they are, and the plan lists them. Other projects, your README and your code are never changed: the plan lists the old paths they mention, with the new ones.
+- **What stays:** files in the old folders that it does not recognize, and any it could not convert without changing your text, stay where they are, and the plan lists them. Other projects, your README and your code are never changed: the plan lists the old paths they mention, with the new ones.
 - **Git is the backup.** No copy of the originals is kept, so it refuses to start while a file it would change is not in git or has uncommitted changes. If `.scratch/` is in your `.gitignore`, commit those files first.
 - **You commit.** The result is left uncommitted for you to review.
 

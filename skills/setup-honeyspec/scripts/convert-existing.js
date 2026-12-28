@@ -16,7 +16,7 @@
 // needs the same answers. An item with no answer keeps its line in the text.
 //
 // With --counts, plan prints only one line per project that has something to convert, with how many files of each kind,
-// for every project of the vault or the one given.
+// for every project of the vault or the one given. It exits 1 when the one given cannot be planned, and says why.
 //
 // "apply" computes the plan again and carries it out, only when its id is still the one given: the files are moved and
 // rewritten, each kind gets its line in the project note, and the note check runs on every result. Nothing is
@@ -369,7 +369,7 @@ function convertAll(files, there, links, { allNotes, repoDir, layout, profile, v
 function noteState(file, blockers) {
   const text = readNote(file);
   const props = frontmatter(text) || new Map();
-  const line = convertText({ text: text.replace(/^---\n[\s\S]*?\n---\n/, ""), fields: ["blocked-by"], values: {}, back: "", blockers, link: () => null });
+  const line = convertText({ text: text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, ""), fields: ["blocked-by"], values: {}, back: "", blockers, link: () => null });
   return {
     status: (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2"),
     blockers: blockerLinks(props),
@@ -579,10 +579,12 @@ function printPlan(p) {
 function printCounts(vault, folder) {
   for (const f of folder ? [folder] : vaultStatus(vault).map((p) => p.folder)) {
     const p = conversionPlan(vault, f);
+    if (p.failed && folder) { console.error(p.refusals.join("\n")); return 1; }
     if (p.failed || !p.convert.length) continue;
     const types = [...new Set(p.convert.map((c) => c.type))];
     console.log(`${title(p)}: ${types.map((t) => `${t} ${p.convert.filter((c) => c.type === t).length}`).join(", ")}`);
   }
+  return 0;
 }
 
 function applyPlan(vault, folder, id, answers, json) {
@@ -627,9 +629,9 @@ function main(argv) {
   const json = argv.includes("--json");
   const outside = outsideCwd(vault);
   if (counts) {
-    if (outside) console.error(outside);
-    else printCounts(vault, folder);
-    return outside ? 1 : 0;
+    if (!outside) return printCounts(vault, folder);
+    console.error(outside);
+    return 1;
   }
   if (mode === "apply" && !outside) return applyPlan(vault, folder, id, answers, json);
   const { writes, failed, ...p } = outside ? emptyPlan(folder, outside) : conversionPlan(vault, folder, answers);

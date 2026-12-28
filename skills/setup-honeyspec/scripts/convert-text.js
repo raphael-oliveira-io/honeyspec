@@ -2,7 +2,7 @@
 // status and blocker lines move to the frontmatter, links to other converted files become wikilinks, and the
 // frontmatter and the `Back to` line are added. checkText then compares both texts apart from that list.
 
-const { frontmatter, hasBackLine } = require("./check-obsidian-note");
+const { frontmatter, hasBackLine, statusWord } = require("./check-obsidian-note");
 
 const linesOf = (text) => text.match(/[^\n]*\n|[^\n]+$/g) || [];
 const bare = (line) => line.replace(/\r?\n$/, "");
@@ -17,7 +17,7 @@ const WIKILINK = /\[\[([^\]|#\\]+)(?:#[^\]|\\]*)?(?:\\?\|([^\]]*))?\]\]/g;
 
 // The text as { bom, head, close, body }: head is the frontmatter's opening line and fields, close its last line.
 function split(text) {
-  const m = text.match(/^(\uFEFF?)(---\r?\n[\s\S]*?\r?\n)(---\r?\n)/);
+  const m = text.match(/^(\uFEFF?)(---\r?\n[\s\S]*?\r?\n)(---(?:\r?\n|$))/);
   // Two rules with prose between them are not frontmatter.
   const isYaml = m && m[2].split(/\r?\n/).slice(1).every((l) => /^(?:\s.*|#.*|-\s.*|[^\s:][^:]*:(?:\s.*)?)?$/.test(l));
   if (isYaml) return { bom: m[1], head: m[2], close: m[3], body: text.slice(m[0].length) };
@@ -25,10 +25,13 @@ function split(text) {
   return { bom, head: "", close: "", body: text.slice(bom.length) };
 }
 
-// For each line, whether it is part of a code block: fenced, also inside a list item or a quote, or indented.
+// For each line, whether it is part of a code block (fenced, also inside a list item or a quote, or indented) or of a
+// comment over several lines.
 function fenced(lines) {
-  let fence = null, inList = false, before = "blank";
-  return lines.map((line) => {
+  // lists: where the text of each list item the line is in starts, from the outer one in.
+  let fence = null, comment = false, lists = [], before = "blank";
+  return lines.map((line, i) => {
+    if (comment) { comment = !line.includes("-->"); return true; }
     const mark = line.match(/^(?:[\s>]|[-*+]\s|\d+[.)]\s)*(`{3,}|~{3,})(.*)/);
     if (fence) {
       if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && blank(mark[2])) fence = null;
@@ -39,9 +42,13 @@ function fenced(lines) {
       before = "text";
       return true;
     }
+    if (/^ {0,3}<!--/.test(line) && !line.includes("-->") && lines.slice(i + 1).some((l) => l.includes("-->"))) return (comment = true);
     if (blank(line)) { before = before === "code" ? "code" : "blank"; return false; }
-    if (!inList && before !== "text" && /^(?: {4}|\t)/.test(line)) { before = "code"; return true; }
-    inList = /^\s*(?:[-*+]|\d+[.)])\s/.test(line) || (inList && (/^\s/.test(line) || before === "text"));
+    const indent = line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+    const item = line.match(/^\s*((?:[-*+]|\d+[.)])\s+)/);
+    if (before !== "text" || item) lists = lists.filter((at) => at <= indent);
+    if (before !== "text" && !(item && lists.length) && indent >= (lists.at(-1) || 0) + 4) { before = "code"; return true; }
+    if (item) lists.push(indent + item[1].length);
     before = "text";
     return false;
   });
@@ -78,12 +85,21 @@ const isRelative = (dest) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(dest);
 // The note names in a frontmatter's `blocked-by`.
 const blockerLinks = (props) => [...(props.get("blocked-by") || "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
 
-// The line with its inline code blanked out, at the same length.
-const maskCode = (line) => line.replace(/(`+)(?!`)(.*?[^`])\1(?!`)/g, (m) => "\0".repeat(m.length));
+// Each line with its inline code blanked out, at the same length, also when a code span goes on in the next line.
+function maskLines(lines, code) {
+  const out = [];
+  for (let i = 0; i < lines.length;) {
+    let end = i + 1;
+    if (!code[i] && !blank(lines[i])) while (end < lines.length && !code[end] && !blank(lines[end]) && !/^\s*(?:[-*+]\s|\d+[.)]\s|#|>|\|)/.test(lines[end])) end++;
+    const masked = lines.slice(i, end).join("").replace(/(?<!`)(`+)(?!`)([^]*?[^`])\1(?!`)/g, (m) => m.replace(/[^\r\n]/g, "\0"));
+    out.push(...linesOf(masked));
+    i = end;
+  }
+  return out;
+}
 
-// Calls replace(match) for each relative link of a line, outside inline code.
-function mapLinks(line, replace) {
-  const masked = maskCode(line);
+// Calls replace(match) for each relative link of a line, outside inline code. masked: the line as maskLines gives it.
+function mapLinks(line, replace, masked) {
   let out = "", at = 0;
   for (const m of masked.matchAll(LINK)) {
     const raw = line.slice(m.index, m.index + m[0].length);
@@ -115,12 +131,13 @@ function looseLines(lines, code, label) {
   });
 }
 
-// The status as the profile writes it, when it differs only in capitals.
-const asKnown = (status, known) => (known.includes(status.toLowerCase()) ? status.toLowerCase() : status);
+// The status as the profile writes it, when it differs only in capitals, bold or a period.
+const asKnown = (status, known) => (known.find((k) => k === status.replace(/^\*\*(.*)\*\*$/, "$1").replace(/\.$/, "").toLowerCase()) || status);
 
+// A line below a heading may be about anything, so only a known status with nothing but a remark after it counts there.
 // A status written in the text in some other way, which stays there, or "": as a list item above the first section
 // ("* Status: accepted"), opening the section named like the label ("## Status" and "Accepted" below it), or as a line
-// below a heading. Only a known status, or a single word, is taken for one.
+// below a heading. Above the sections, a known status or a single word is taken for one.
 function statusInText(lines, code, top, sections, { label, known }) {
   const firstWord = (text) => text?.match(/^[*`]*([A-Za-z][\w-]*)/)?.[1].toLowerCase();
   const read = (value) => (known.includes(firstWord(value)) ? firstWord(value) : value.match(/^`?([A-Za-z][\w-]*)`?$/)?.[1]);
@@ -129,7 +146,8 @@ function statusInText(lines, code, top, sections, { label, known }) {
   if (above) return above;
   const heading = sections.find((h) => h.text.toLowerCase() === label.toLowerCase());
   const word = firstWord(heading && lines.slice(heading.line + 1).find((l) => !blank(l)));
-  return known.includes(word) ? word : loose.map((l) => read(l.value)).find(Boolean) || "";
+  if (known.includes(word)) return word;
+  return loose.map((l) => statusWord(l.value.replace(/^([`*]*[\w-]+[`*]*)\s+by\s.*$/i, "$1"))).find((s) => known.includes(s)) || "";
 }
 
 // file: { text, fields, values, back, status: { label, default, known, checklist }, blockers: { label, read(value) }, link(dest) }
@@ -140,7 +158,7 @@ function statusInText(lines, code, top, sections, { label, known }) {
 //   convert-blockers.js). link(dest) gives { name, text } when dest is another converted file, "stays" when it is any
 //   other file that exists, or null.
 // Returns { text, status, statusFrom: "file" | "checklist" | "default", blockers, openBlockers: [{ id, text, line }],
-// guesses: [{ id, text, blockers }], deadLinks: [link], problem }. With a problem, the file cannot be converted and the
+// guesses: [{ id, text, blockers }], deadLinks: [link], moved: [line index], values, problem }. With a problem, the file cannot be converted and the
 // rest does not count.
 function convertText(file) {
   const { bom, head, close, body } = split(file.text);
@@ -148,7 +166,7 @@ function convertText(file) {
   const props = (head && frontmatter(plainText(file.text))) || new Map();
   const needs = (field) => file.fields.includes(field) && !props.has(field);
   const lines = linesOf(body);
-  const code = fenced(lines);
+  const code = fenced(lines), masked = maskLines(lines, code);
   const sections = headings(body).filter((h) => h.level > 1);
   const top = sections.length ? sections[0].line : lines.length;
 
@@ -185,6 +203,14 @@ function convertText(file) {
     values["blocked-by"] = `[${blockers.map((b) => JSON.stringify(`[[${b}]]`)).join(", ")}]`;
   }
 
+  // Without the lines that leave, a rule would come right below a paragraph and make it a heading, so they stay.
+  for (const i of [...moved].sort((a, b) => a - b)) {
+    let from = i, to = i;
+    while (moved.has(from - 1)) from--;
+    while (moved.has(to + 1)) to++;
+    if (from > 0 && !blank(lines[from - 1]) && /^ {0,3}(?:-+|=+)\s*$/.test(lines[to + 1] || "")) for (let k = from; k <= to; k++) moved.delete(k);
+  }
+
   let problem = "";
   const out = [];
   let titleAt = -1;
@@ -206,7 +232,7 @@ function convertText(file) {
       const section = l.dest.includes("#") ? "#" + wikiSection(l.dest.slice(l.dest.indexOf("#") + 1), target.text) : "";
       const bar = /^\s*\|/.test(lines[i]) ? "\\|" : "|";
       return `[[${target.name}${section}${!section && l.text === target.name ? "" : bar + l.text}]]`;
-    }));
+    }, masked[i]));
   }
 
   if (!hasBackLine(plainText(body))) {
@@ -219,28 +245,41 @@ function convertText(file) {
     }
   }
   const added = file.fields.filter((f) => !props.has(f)).map((f) => `${f}: ${values[f]}${eol}`).join("");
-  const text = bom + (head || `---${eol}`) + added + (close || `---${eol}`) + out.join("");
-  problem ||= checkText(file, text, [...moved].map((i) => lines[i]));
-  return { text, status, statusFrom, blockers, openBlockers, guesses, deadLinks, problem };
+  const text = bom + (head || `---${eol}`) + added + (close ? close.replace(/^---$/, `---${eol}`) : `---${eol}`) + out.join("");
+  problem ||= checkText(file, text, [...moved], values);
+  return { text, status, statusFrom, blockers, openBlockers, guesses, deadLinks, moved: [...moved], values, problem };
 }
 
-// Compares the original with the result line by line, apart from the closed list of changes. Returns what is wrong, or "".
-function checkText(file, result, movedLines) {
+// Compares the original with the result line by line, apart from the closed list of changes: the frontmatter gains the
+// fields it lacked, the moved lines (by index) leave, the back line arrives, and links are written as wikilinks to the same
+// note. Paragraphs stay apart and code stays as it is. Returns what is wrong, or "".
+function checkText(file, result, moved, values) {
   const before = split(file.text), after = split(result);
-  if (after.bom !== before.bom || !after.head.startsWith(before.head)) return "its frontmatter would change";
-  const shown = (line) => mapLinks(line, (l) => (l.image || !file.link(l.dest) || file.link(l.dest) === "stays" ? l.raw : l.text))
-    .replace(WIKILINK, (m, name, text) => text ?? name);
-  const kept = (body) => {
+  const had = (before.head && frontmatter(plainText(file.text))) || new Map();
+  const added = file.fields.filter((f) => !had.has(f)).map((f) => `${f}: ${values[f]}`);
+  const head = [...(before.head ? linesOf(before.head) : ["---"]).map(bare), ...added].join("\n");
+  if (after.bom !== before.bom || linesOf(after.head).map(bare).join("\n") !== head) return "its frontmatter would change";
+  const target = (dest) => { const t = file.link(dest); return t && t !== "stays" ? t.name : ""; };
+  const linked = (name, text) => `[[${name.trim()}|${text}]]`;
+  const kept = (body, leaves) => {
     const lines = linesOf(body);
-    const code = fenced(lines);
-    return lines.map((l, i) => (code[i] ? l : shown(l))).filter((l) => !blank(l));
+    const code = fenced(lines), masked = maskLines(lines, code);
+    const out = [];
+    lines.forEach((l, i) => {
+      if (leaves(l, i)) return;
+      if (code[i]) out.push(l);
+      // Blank lines only separate: how many there are, and one below a heading, says nothing.
+      else if (!blank(l)) out.push(mapLinks(l, (m) => (m.image || !target(m.dest) ? m.raw : linked(target(m.dest), m.text)), masked[i]).replace(WIKILINK, (m, name, text) => linked(name, text ?? name)));
+      else if (out.length && out.at(-1) !== "" && !/^#{1,6}\s/.test(out.at(-1))) out.push("");
+    });
+    while (out.at(-1) === "") out.pop();
+    return out.join("\n").replace(/\r?\n$/, "");
   };
-  const old = kept(before.body), now = kept(after.body);
-  for (const line of movedLines) old.splice(old.indexOf(shown(line)), 1);
-  if (!hasBackLine(plainText(before.body))) now.splice(now.findIndex((l) => bare(l) === shown(`Back to ${file.back}`)), 1);
-  // A last line without a line break may have gained one.
-  const text = (lines) => lines.join("").replace(/\r?\n$/, "");
-  return text(old) === text(now) ? "" : "its text would change in some other way";
+  const gone = new Set(moved);
+  let back = !hasBackLine(plainText(before.body));
+  const old = kept(before.body, (l, i) => gone.has(i));
+  const now = kept(after.body, (l) => back && bare(l) === `Back to ${file.back}` && !(back = false));
+  return old === now ? "" : "its text would change in some other way";
 }
 
-module.exports = { convertText, yaml, blockerLinks, linesOf, bare, blank, fenced, maskCode };
+module.exports = { convertText, checkText, yaml, blockerLinks, linesOf, bare, blank, fenced, maskLines };
