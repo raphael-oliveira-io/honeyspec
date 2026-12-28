@@ -13,6 +13,7 @@
   <a href="#install">Install</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#set-up-a-vault">Set up a vault</a> ·
+  <a href="#convert-existing-files">Convert existing files</a> ·
   <a href="#the-hooks">The hooks</a>
 </p>
 
@@ -159,9 +160,28 @@ With a single repo, the repo itself becomes the vault: `_Hub/` is a folder insid
 
 The setup asks whether Obsidian's file explorer should hide each repo's code folders (`src/`, `tests/`…), shows you which ones, and lets you keep some shown. A CSS snippet does it, so the files are not touched. Ask Claude to show or hide them again any time.
 
+When it finishes, the setup says how many specs, tickets and other files the repo already had outside the vault format. It leaves them as they are: see [Convert existing files](#convert-existing-files).
+
 Run it once per repo. Running it again gives the same result, and it never overwrites a note that already exists.
 
 Then follow your usual cycle from inside the repo: `/grill-with-docs` on the brief, `/to-spec`, `/to-tickets`, `/implement`.
+
+## Convert existing files
+
+Specs, tickets, maps, ADRs and a glossary written before the setup are not in the vault format, so Obsidian does not show or link them well. To bring in one project's, open Claude Code in the vault folder and run:
+
+```
+/honeyspec:convert-existing
+```
+
+It shows a plan with every file, its new name, date and status, asks once, and then converts them. Nothing converts by itself: the setup and `/honeyspec:update-vault` only tell you when they find such files.
+
+- **What changes:** each file moves to its place in the vault with its new name, frontmatter, `Back to` line and wikilinks. A spec's ticket checklist is created or corrected, the project note lists what was converted, and links to an old name in the project's notes and the Hub are updated. A script does the rewriting, so the rest of your text stays as it is.
+- **What stays:** files in the old folders that it does not recognize, and any it could not convert without changing your text, stay where they are, and the plan lists them. Other projects, your README and your code are never changed: the plan lists the old paths they mention, with the new ones.
+- **Git is the backup.** No copy of the originals is kept, so it refuses to start while a file it would change is not in git or has uncommitted changes. If `.scratch/` is in your `.gitignore`, commit those files first.
+- **You commit.** The result is left uncommitted for you to review.
+
+Running it again is safe: it skips what is done and picks up only what is new or incomplete.
 
 ## The hooks
 
@@ -171,7 +191,7 @@ A second hook runs when a session starts and tells the agent which repos are out
 
 They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
 
-Notes that were in the vault before the setup are not changed. The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
+Notes that were in the vault before the setup stay as they are until you [convert them](#convert-existing-files). The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
 
 ## Profiles
 

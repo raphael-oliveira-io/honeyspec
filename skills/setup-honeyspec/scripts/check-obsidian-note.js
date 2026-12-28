@@ -25,18 +25,33 @@ const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scrat
 const REQUIRED = ["note-type", "project", "tags", "created"];
 
 function frontmatter(text) {
-  const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
+  const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
   if (!fm) return null;
   const props = new Map();
+  let last;
   for (const line of fm[1].split("\n")) {
     const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    if (m) props.set(m[1], m[2].trim());
+    const item = line.match(/^\s*-\s+(.*)$/);
+    // A comment ends a value that is not in quotes or brackets.
+    if (m) props.set(last = m[1], (/^["'[{]/.test(m[2]) ? m[2] : m[2].replace(/(^|\s)#.*$/, "")).trim());
+    // A list with one item per line reads as "a, b".
+    else if (item && last) props.set(last, [props.get(last), item[1].trim()].filter(Boolean).join(", "));
   }
   return props;
 }
 
+// What a status means, in lower case: "done" for "**done**", "Done." and "done (PR 12)". With more words it is the whole text.
+const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[.!]?[*_`]*$|\s*\()/)?.[1] || status).toLowerCase();
+
 const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
+
+// The frontmatter fields a note of this type needs: the core ones and the profile's.
+const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(text);
+
+// The text without its fenced code blocks.
+const withoutFences = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
 
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
@@ -67,9 +82,9 @@ function vaultNotes(vault, ignored) {
   return out;
 }
 
-// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`.
+// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
 function wikilinkTargets(text) {
-  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].trim().replace(/\.md$/i, "").toLowerCase());
+  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
 }
 
 // Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope.
@@ -112,8 +127,7 @@ function check(filePath) {
   } else {
     noteType = (props.get("note-type") || "").split(/\s/)[0];
     tags = props.get("tags") || "";
-    const needed = [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
-    const missing = needed.filter((k) => !props.has(k));
+    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
@@ -121,8 +135,8 @@ function check(filePath) {
 
   // 2. Links. The entry note (note-type hub + tag moc) is the root and goes back to nothing.
   const isRootMoc = noteType === "hub" && /\bmoc\b/.test(tags);
-  if (!isRootMoc && !/^Back to \[\[.+?\]\]/m.test(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
-  const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
+  if (!isRootMoc && !hasBackLine(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
+  const prose = withoutFences(text).replace(/`[^`\n]*`/g, "");
   const relMdLinks = [...prose.matchAll(/\]\((?!https?:)([^)]+\.md)(#[^)]*)?\)/g)].map((m) => m[1]);
   if (relMdLinks.length) error(`Relative markdown links between notes (use wikilinks [[...]]): ${relMdLinks.slice(0, 5).join(", ")}.`);
 
@@ -137,11 +151,14 @@ function check(filePath) {
   }
   if (!isRootMoc) {
     const relNoExt = rel.replace(/\.md$/i, "").toLowerCase();
+    // Several repos' glossaries can share a name, so a plain name only counts for the one at the vault's root,
+    // where the plain name is also its full path.
+    const plainNameCounts = !exempt.has(nameLower) || !rel.includes("/");
     const linked = notes.some((n) => {
       if (n === rel) return false;
       let other;
       try { other = readNote(path.join(vault, n)); } catch { return false; }
-      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : !exempt.has(nameLower) && t === nameLower));
+      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
   }
@@ -149,13 +166,15 @@ function check(filePath) {
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
   if (tp && noteType === "ticket" && props?.get("status")) {
-    for (const t of ticketProgress(filePath, props, tp.ticketsDir || "issues")) warning(t);
+    for (const t of ticketProgress(filePath, props, tp)) warning(t);
   }
 
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block" };
 }
 
-function ticketProgress(filePath, props, ticketsDirName) {
+// rule.done are the statuses whose item is ticked, and rule.closed those whose item may be ticked or not.
+function ticketProgress(filePath, props, rule) {
+  const ticketsDirName = rule.ticketsDir || "issues";
   const ticketsDir = path.dirname(path.resolve(filePath));
   if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
   const featureDir = path.dirname(ticketsDir);
@@ -168,17 +187,18 @@ function ticketProgress(filePath, props, ticketsDirName) {
   const name = path.basename(filePath).replace(/\.md$/i, "");
   const fix = `Update the checklist in [[${specName}]] in the same change (and the "**Status:** … → **next: NN**" line).`;
 
-  const section = spec.match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+  const section = withoutFences(spec).match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
   if (!section) return [`The spec [[${specName}]] has no "## Tickets" section with the ticket checklist. ${fix}`];
 
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*[-*] \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
+  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*(?:[-*+]|\\d+[.)]) \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
   if (!line) return [`The ticket [[${name}]] is not in the "## Tickets" checklist of [[${specName}]]. ${fix}`];
 
   const out = [];
-  const checked = /^\s*[-*] \[[xX]\]/.test(line);
-  if (status === "done" && !checked) out.push(`[[${name}]] has status: done, but its item in the spec is [ ] (should be [x]).`);
-  if (status !== "done" && status !== "wontfix" && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
+  const checked = /^\s*(?:[-*+]|\d+[.)]) \[[xX]\]/.test(line);
+  const done = (rule.done || []).includes(statusWord(status)), closed = (rule.closed || []).includes(statusWord(status));
+  if (done && !checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [ ] (should be [x]).`);
+  if (!done && !closed && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
   const shown = (line.match(/\]\][^`\n]*`([^`]+)`/) || [])[1];
   if (shown !== status) out.push(`[[${name}]] has status: ${status}, but the spec shows ${shown ? `\`${shown}\`` : "no status"}.`);
   return out.length ? [...out, fix] : [];
@@ -237,4 +257,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord };

@@ -24,6 +24,42 @@
       "default": "GLOSSARY"
     }
   },
+  "existing": {
+    "lines": {
+      "status": {
+        "label": "Status", "default": "needs-triage",
+        "known": ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix", "claimed", "resolved", "done"]
+      },
+      "blocked-by": { "label": "Blocked by", "none": ["None", "None (can start immediately)"] }
+    },
+    "files": [
+      {
+        "type": "spec", "from": ".scratch/{feature}/spec.md", "to": "docs/specs/{feature}/{feature} - spec.md",
+        "parent": "{repo}", "checklist": "ticket",
+        "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | {status} | [[{link}]] |" }
+      },
+      {
+        "type": "map", "from": ".scratch/{feature}/map.md", "to": "docs/specs/{feature}/{feature} - map.md",
+        "parent": "{repo}",
+        "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | map | [[{link}]] |" }
+      },
+      {
+        "type": "ticket", "from": ".scratch/{feature}/issues/{number}-{slug}.md", "to": "docs/specs/{feature}/issues/{feature}-{number}-{slug}.md",
+        "parent": "{feature} - spec"
+      },
+      {
+        "type": "adr", "from": "docs/adr/{number}-{slug}.md", "to": "docs/adr/{project}-{number}-{slug}.md",
+        "parent": "{repo}",
+        "status": { "default": "accepted", "known": ["proposed", "accepted", "deprecated", "superseded"] },
+        "list": { "heading": "Decisions", "item": "- [[{link}]]" }
+      },
+      {
+        "type": "glossary", "from": "{glossary}.md", "to": "{glossary}.md",
+        "parent": ["{repo}", "System Glossary"],
+        "list": { "heading": "Domain", "item": "- [[{link}|{repo} glossary]]" }
+      }
+    ]
+  },
   "fields": {
     "spec": ["feature", "status"],
     "brief": ["feature", "status"],
@@ -35,7 +71,7 @@
     "ignore": ["docs/agents/"],
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],
     "ticket-progress": {
-      "ticketsDir": "issues"
+      "ticketsDir": "issues", "done": ["done", "resolved"], "closed": ["wontfix"]
     }
   }
 }

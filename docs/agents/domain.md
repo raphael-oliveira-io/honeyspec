@@ -49,3 +49,33 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+<!-- honeyspec:begin -->
+## System context (Honeyspec Hub)
+
+This repo is one project of the Honeyspec Hub system. Before exploring, also read:
+
+- `_Hub/System Glossary.md`: terms shared by all projects. Terms in `GLOSSARY.md` must not contradict it.
+- The contract notes in `_Hub/` (for example a shared database or API).
+- `_Hub/adr/`: decisions that cross projects.
+
+A decision that affects more than one project becomes an ADR in `_Hub/adr/`. A local decision becomes an ADR in this repo's `docs/adr/`.
+
+## Obsidian format (overrides the file names in the glossary and ADR formats)
+
+This repo lives in an Obsidian vault. Follow `_Hub/Note-Conventions.md`. The skills' sections and content stay the same; only the file name and frontmatter change:
+
+- **ADRs:** name them `honeyspec-NNNN-<slug>.md` in `docs/adr/` (`system-NNNN-<slug>.md` in `_Hub/adr/`). To number, add one to the highest NNNN in the folder the ADR goes in, counting every ADR there, with or without the prefix. Frontmatter:
+  ```yaml
+  ---
+  note-type: adr
+  project: honeyspec
+  status: proposed | accepted | deprecated | superseded
+  tags: [adr, honeyspec]
+  created: YYYY-MM-DD
+  ---
+  ```
+  Right below the title: `Back to [[honeyspec]]`. Every new ADR goes into the "Decisions" list of `docs/honeyspec.md`.
+  When a new ADR replaces an old one, do not delete the old one (the ADR format says to): set its `status: superseded` and add `superseded-by: "[[<new ADR>]]"`, so the links to it keep working.
+- **`GLOSSARY.md`:** keeps its name and structure, with frontmatter `note-type: glossary`, `project: honeyspec`, `tags: [glossary, honeyspec]`, `created: YYYY-MM-DD`. Right below the title: `Back to [[honeyspec]] · [[System Glossary]]`.
+<!-- honeyspec:end -->

@@ -1,4 +1,4 @@
-/.obsidian/
-
 # Local test tooling (Windows Sandbox), not part of the plugin
 /sandbox/
+.obsidian/workspace*.json
+.trash/

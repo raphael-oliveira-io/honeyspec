@@ -1,0 +1,18 @@
+{
+  "userIgnoreFilters": [
+    "bin/",
+    "obj/",
+    "node_modules/",
+    "LICENSE",
+    "sandbox/",
+    "tests/",
+    "skills/",
+    "profiles/",
+    "CREDITS.md",
+    "DEMO-PASSO-A-PASSO.md"
+  ],
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": false
+}

@@ -14,7 +14,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { realPath } = require("./vault");
+const { outsideCwd } = require("./vault");
 const { migrateVault } = require("./migrate");
 
 const SNIPPET = "honeyspec";
@@ -69,12 +69,8 @@ if (!["list", "hide", "show"].includes(cmd) || !a.vault || !a.folder) {
 }
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
-const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
-if (fromCwd.startsWith("..") || path.isAbsolute(fromCwd)) {
-  console.error(`${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
-    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`);
-  process.exit(1);
-}
+const outside = outsideCwd(vault);
+if (outside) { console.error(outside); process.exit(1); }
 const rel = a.folder === "." ? "." : a.folder.replace(/\\/g, "/").replace(/\/+$/, "");
 const repoDir = path.join(vault, rel);
 if (!fs.existsSync(repoDir)) { console.error(`No folder ${repoDir}.`); process.exit(1); }

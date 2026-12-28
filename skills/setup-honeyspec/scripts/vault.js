@@ -26,6 +26,14 @@ function realPath(p) {
   return parent === p ? p : path.join(realPath(parent), path.basename(p));
 }
 
+// Why a script must refuse this vault folder, when it is not the folder the session runs in or one inside it, or "".
+function outsideCwd(vault) {
+  const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
+  if (!fromCwd.startsWith("..") && !path.isAbsolute(fromCwd)) return "";
+  return `${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
+    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`;
+}
+
 function fill(text, vars) {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -34,6 +42,20 @@ function fill(text, vars) {
 function walk(dir, rel = "") {
   return fs.readdirSync(path.join(dir, rel), { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(dir, path.join(rel, e.name)) : [path.join(rel, e.name)]));
+}
+
+// text with `line` added after the last line of the `## <heading>` section that `belongs`, or null without that section.
+// header holds the lines to write first when the section has no such line yet.
+function insertUnder(text, heading, line, belongs, header = []) {
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
+  if (start === -1) return null;
+  const cr = lines[start].endsWith("\r") ? "\r" : "";
+  let at = start + 1;
+  for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) if (belongs(lines[i])) at = i + 1;
+  const added = at === start + 1 ? ["", ...header, line] : [line];
+  lines.splice(at, 0, ...added.map((l) => l + cr));
+  return lines.join("\n");
 }
 
 // The glossary file name the SDD's skills use in this repo, as the profile says to read it.
@@ -90,4 +112,4 @@ function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { renameMarkers, BEGIN, END, findVault, realPath, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };

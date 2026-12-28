@@ -33,7 +33,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, realPath, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
@@ -127,14 +127,9 @@ function registerIn(file, heading, line, repo, belongs, report) {
   if (!fs.existsSync(file)) return;
   const text = fs.readFileSync(file, "utf8");
   if (text.includes(`[[${repo}]]`)) { report.skipped.push(`${file} (already lists [[${repo}]])`); return; }
-  const lines = text.split("\n");
-  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
-  if (start === -1) { report.manual.push(`Link [[${repo}]] from ${file} by hand (it has no "## ${heading}" section).`); return; }
-  let at = start + 1;
-  for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) if (belongs(lines[i])) at = i + 1;
-  if (at === start + 1) { lines.splice(at, 0, ""); at++; }
-  lines.splice(at, 0, line);
-  fs.writeFileSync(file, lines.join("\n"));
+  const next = insertUnder(text, heading, line, belongs);
+  if (next === null) { report.manual.push(`Link [[${repo}]] from ${file} by hand (it has no "## ${heading}" section).`); return; }
+  fs.writeFileSync(file, next);
   report.updated.push(`${file} (registered [[${repo}]])`);
 }
 
@@ -147,12 +142,8 @@ if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
 
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
-const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
-if (fromCwd.startsWith("..") || path.isAbsolute(fromCwd)) {
-  console.error(`${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
-    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`);
-  process.exit(1);
-}
+const outside = outsideCwd(vault);
+if (outside) { console.error(outside); process.exit(1); }
 const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
 const profile = sdd && loadProfile(sdd);

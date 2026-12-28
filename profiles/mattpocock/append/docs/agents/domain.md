@@ -12,7 +12,7 @@ A decision that affects more than one project becomes an ADR in `{{HUB}}/adr/`. 
 
 This repo lives in an Obsidian vault. Follow `{{HUB}}/Note-Conventions.md`. The skills' sections and content stay the same; only the file name and frontmatter change:
 
-- **ADRs:** name them `{{PROJECT}}-NNNN-<slug>.md` in `docs/adr/` (`system-NNNN-<slug>.md` in `{{HUB}}/adr/`). To number, find the highest NNNN with the same prefix. Frontmatter:
+- **ADRs:** name them `{{PROJECT}}-NNNN-<slug>.md` in `docs/adr/` (`system-NNNN-<slug>.md` in `{{HUB}}/adr/`). To number, add one to the highest NNNN in the folder the ADR goes in, counting every ADR there, with or without the prefix. Frontmatter:
   ```yaml
   ---
   note-type: adr
