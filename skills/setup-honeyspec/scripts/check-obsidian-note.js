@@ -158,13 +158,15 @@ function check(filePath) {
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
   if (tp && noteType === "ticket" && props?.get("status")) {
-    for (const t of ticketProgress(filePath, props, tp.ticketsDir || "issues")) warning(t);
+    for (const t of ticketProgress(filePath, props, tp)) warning(t);
   }
 
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block" };
 }
 
-function ticketProgress(filePath, props, ticketsDirName) {
+// rule.done are the statuses whose item is ticked, and rule.closed those whose item may be ticked or not.
+function ticketProgress(filePath, props, rule) {
+  const ticketsDirName = rule.ticketsDir || "issues";
   const ticketsDir = path.dirname(path.resolve(filePath));
   if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
   const featureDir = path.dirname(ticketsDir);
@@ -181,13 +183,14 @@ function ticketProgress(filePath, props, ticketsDirName) {
   if (!section) return [`The spec [[${specName}]] has no "## Tickets" section with the ticket checklist. ${fix}`];
 
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*[-*] \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
+  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*(?:[-*+]|\\d+[.)]) \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
   if (!line) return [`The ticket [[${name}]] is not in the "## Tickets" checklist of [[${specName}]]. ${fix}`];
 
   const out = [];
-  const checked = /^\s*[-*] \[[xX]\]/.test(line);
-  if (status === "done" && !checked) out.push(`[[${name}]] has status: done, but its item in the spec is [ ] (should be [x]).`);
-  if (status !== "done" && status !== "wontfix" && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
+  const checked = /^\s*(?:[-*+]|\d+[.)]) \[[xX]\]/.test(line);
+  const done = (rule.done || []).includes(status.toLowerCase()), closed = (rule.closed || []).includes(status.toLowerCase());
+  if (done && !checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [ ] (should be [x]).`);
+  if (!done && !closed && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
   const shown = (line.match(/\]\][^`\n]*`([^`]+)`/) || [])[1];
   if (shown !== status) out.push(`[[${name}]] has status: ${status}, but the spec shows ${shown ? `\`${shown}\`` : "no status"}.`);
   return out.length ? [...out, fix] : [];

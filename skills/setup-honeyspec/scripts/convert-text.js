@@ -18,22 +18,32 @@ const WIKILINK = /\[\[([^\]|#\\]+)(?:#[^\]|\\]*)?(?:\\?\|([^\]]*))?\]\]/g;
 // The text as { bom, head, close, body }: head is the frontmatter's opening line and fields, close its last line.
 function split(text) {
   const m = text.match(/^(\uFEFF?)(---\r?\n[\s\S]*?\r?\n)(---\r?\n)/);
-  if (m) return { bom: m[1], head: m[2], close: m[3], body: text.slice(m[0].length) };
+  // Two rules with prose between them are not frontmatter.
+  const isYaml = m && m[2].split(/\r?\n/).slice(1).every((l) => /^(?:\s.*|#.*|-\s.*|[^\s:][^:]*:(?:\s.*)?)?$/.test(l));
+  if (isYaml) return { bom: m[1], head: m[2], close: m[3], body: text.slice(m[0].length) };
   const bom = text.startsWith("\uFEFF") ? "\uFEFF" : "";
   return { bom, head: "", close: "", body: text.slice(bom.length) };
 }
 
-// For each line, whether it is part of a fenced code block.
+// For each line, whether it is part of a code block: fenced, also inside a list item or a quote, or indented.
 function fenced(lines) {
-  let fence = null;
+  let fence = null, inList = false, before = "blank";
   return lines.map((line) => {
-    const mark = line.match(/^\s{0,3}(`{3,}|~{3,})(.*)/);
+    const mark = line.match(/^(?:[\s>]|[-*+]\s|\d+[.)]\s)*(`{3,}|~{3,})(.*)/);
     if (fence) {
       if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && blank(mark[2])) fence = null;
       return true;
     }
-    if (mark) fence = mark[1];
-    return Boolean(mark);
+    if (mark && !(mark[1][0] === "`" && mark[2].includes("`"))) {
+      fence = mark[1];
+      before = "text";
+      return true;
+    }
+    if (blank(line)) { before = before === "code" ? "code" : "blank"; return false; }
+    if (!inList && before !== "text" && /^(?: {4}|\t)/.test(line)) { before = "code"; return true; }
+    inList = /^\s*(?:[-*+]|\d+[.)])\s/.test(line) || (inList && (/^\s/.test(line) || before === "text"));
+    before = "text";
+    return false;
   });
 }
 
@@ -96,15 +106,30 @@ function labelLine(lines, code, end, label) {
   return null;
 }
 
-// A known status written in the text in some other way, which stays there, or "": as a list item above the first section
-// ("* Status: accepted"), or opening the section named like the label ("## Status" and "Accepted" below it).
+// The values of the lines written `Label: value` anywhere in the text, also as list items, as [{ index, value }].
+function looseLines(lines, code, label) {
+  const re = new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+)?\\**${escapeRegExp(label)}\\**:\\**[ \\t]*(.*?)[ \\t]*$`, "i");
+  return lines.flatMap((l, index) => {
+    const m = !code[index] && bare(l).match(re);
+    return m ? [{ index, value: m[1] }] : [];
+  });
+}
+
+// The status as the profile writes it, when it differs only in capitals.
+const asKnown = (status, known) => (known.includes(status.toLowerCase()) ? status.toLowerCase() : status);
+
+// A status written in the text in some other way, which stays there, or "": as a list item above the first section
+// ("* Status: accepted"), opening the section named like the label ("## Status" and "Accepted" below it), or as a line
+// below a heading. Only a known status, or a single word, is taken for one.
 function statusInText(lines, code, top, sections, { label, known }) {
-  const item = new RegExp(`^[*+-]\\s+\\**${escapeRegExp(label)}\\**:\\**\\s*`, "i");
-  const listed = lines.slice(0, top).find((l, i) => !code[i] && item.test(l))?.replace(item, "");
+  const firstWord = (text) => text?.match(/^[*`]*([A-Za-z][\w-]*)/)?.[1].toLowerCase();
+  const read = (value) => (known.includes(firstWord(value)) ? firstWord(value) : value.match(/^`?([A-Za-z][\w-]*)`?$/)?.[1]);
+  const loose = looseLines(lines, code, label);
+  const above = loose.filter((l) => l.index < top).map((l) => read(l.value)).find(Boolean);
+  if (above) return above;
   const heading = sections.find((h) => h.text.toLowerCase() === label.toLowerCase());
-  const first = listed ?? (heading && lines.slice(heading.line + 1).find((l) => !blank(l)));
-  const word = first?.match(/^[*`]*([A-Za-z][\w-]*)/)?.[1].toLowerCase();
-  return known.includes(word) ? word : "";
+  const word = firstWord(heading && lines.slice(heading.line + 1).find((l) => !blank(l)));
+  return known.includes(word) ? word : loose.map((l) => read(l.value)).find(Boolean) || "";
 }
 
 // file: { text, fields, values, back, status: { label, default, known, checklist }, blockers: { label, read(value) }, link(dest) }
@@ -120,7 +145,7 @@ function statusInText(lines, code, top, sections, { label, known }) {
 function convertText(file) {
   const { bom, head, close, body } = split(file.text);
   const eol = /^[^\n]*\r\n/.test(file.text) ? "\r\n" : "\n";
-  const props = frontmatter(plainText(file.text)) || new Map();
+  const props = (head && frontmatter(plainText(file.text))) || new Map();
   const needs = (field) => file.fields.includes(field) && !props.has(field);
   const lines = linesOf(body);
   const code = fenced(lines);
@@ -134,7 +159,7 @@ function convertText(file) {
   let statusFrom = "file";
   if (needs("status")) {
     const line = labelLine(lines, code, top, file.status.label);
-    status = (line?.value || "").replace(/^`([^`]+)`$/, "$1");
+    status = asKnown((line?.value || "").replace(/^`([^`]+)`$/, "$1"), file.status.known);
     if (status) moved.add(line.index);
     else status = statusInText(lines, code, top, sections, file.status);
     if (!status) {
@@ -147,13 +172,15 @@ function convertText(file) {
   if (needs("blocked-by")) {
     const line = labelLine(lines, code, top, file.blockers.label);
     const heading = sections.find((h) => h.text.toLowerCase() === file.blockers.label.toLowerCase());
-    if (line || heading) {
-      const at = line ? line.index : heading.line;
-      const found = file.blockers.read(line ? line.value : bare(lines[at]), !line);
+    // Anywhere else than above the sections, the line is read and stays.
+    const said = line || looseLines(lines, code, file.blockers.label)[0];
+    if (said || heading) {
+      const at = said ? said.index : heading.line;
+      const found = file.blockers.read(said ? said.value : bare(lines[at]), !said);
       blockers = found.links;
       guesses = found.guesses;
       openBlockers = found.open.map((o) => ({ ...o, line: bare(lines[at]) }));
-      if (!found.stays) moved.add(at);
+      if (line && !found.stays) moved.add(at);
     }
     values["blocked-by"] = `[${blockers.map((b) => JSON.stringify(`[[${b}]]`)).join(", ")}]`;
   }

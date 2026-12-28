@@ -18,6 +18,9 @@
 // rewritten, each kind gets its line in the project note, and the note check runs on every result. Nothing is
 // committed.
 //
+// Running it again is safe: a note already in the format is skipped. One in its new folder that still has the older name,
+// or lacks a field or its back line, gains only that. A new ticket joins the checklist of a spec that is already there.
+//
 // Wikilinks to an old name are updated in the project's notes and the Hub. Any other file that names an old path, and any
 // note of another project, is only listed, with the new one. Paths in the plan are relative to the project, so a Hub note
 // is ../_Hub/<note>.md.
@@ -45,6 +48,12 @@ const { convertText, yaml, blockerLinks } = require("./convert-text");
 const { noteName, parseAnswers, wrongAnswers, readBlockers } = require("./convert-blockers");
 const { linkResolver, updateLinks, ambiguousLinks, mapWikilinks, oldPaths, readText } = require("./convert-references");
 const { isClosed, checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
+
+// A file's text, or null when it is not UTF-8, so that writing it back would change it.
+function readUtf8(file) {
+  const raw = fs.readFileSync(file), text = raw.toString("utf8");
+  return Buffer.from(text).equals(raw) ? text : null;
+}
 
 const PLACEHOLDERS = { feature: "[^/]+", number: "\\d+", slug: "[^/]+" };
 
@@ -136,11 +145,13 @@ function conversionPlan(vault, folder, answersText) {
   const values = { project, repo, glossary: detectGlossary(repoDir, profile.validation.glossary) };
   const layout = profile.existing.files.map((kind) => {
     const from = fillPattern(kind.from, values), to = fillPattern(kind.to, values);
-    return { ...kind, from, to, fromRe: patternRegExp(from), toRe: patternRegExp(to) };
+    return { ...kind, from, to, fromRe: patternRegExp(from), toRe: patternRegExp(to),
+      // The older name in the new folder, as when the SDD is told only where its files go.
+      halfwayRe: patternRegExp(path.posix.join(path.posix.dirname(to), path.posix.basename(from))) };
   });
   const { convert, notConverted } = findExisting(repoDir, layout, profile);
   const { answers, wrong } = parseAnswers(answersText);
-  const there = ticketsThere(vault, folder, layout, profile, answers.size > 0);
+  const inFormat = ticketsThere(vault, folder, layout, profile, answers.size > 0);
   // How a wikilink names a note: names that repeat across projects, such as the glossary's, need the path in the vault.
   const repeated = new Set(profile.rules?.["unique-name-exceptions"] || []);
   const linkName = (rel) => (repeated.has(noteName(rel)) ? path.posix.join(folder, rel).replace(/\.md$/i, "") : noteName(rel));
@@ -148,37 +159,41 @@ function conversionPlan(vault, folder, answersText) {
   const projects = status.map((p) => p.folder);
   const allNotes = vaultNotes(vault, makeIgnored(vault, []));
   const ownNotes = vaultNotes(vault, makeIgnored(vault, profile.rules?.ignore || [])).filter((n) => n.startsWith("_Hub/") || projectOf(n, projects) === folder);
-  const context = { vault, folder, repoDir, projects, allNotes, ownNotes, there, layout, profile, values, answers, linkName };
+  const context = { vault, folder, repoDir, projects, allNotes, ownNotes, layout, profile, values, answers, linkName };
 
   // A file that cannot be converted stays, so links to it stay too, and that changes the files that hold them.
   const skipped = [];
   for (const f of convert) if (/[#^|[\]\\]/.test(noteName(f.to))) skipped.push({ from: f.from, reason: "Obsidian cannot link to a name with any of # ^ | [ ] \\" });
-  let results, links;
+  let converted, links, there;
   while (true) {
     const going = convert.filter((f) => !skipped.some((s) => s.from === f.from));
     const moves = new Map(going.filter((f) => f.to !== f.from).map((f) => [path.posix.join(folder, f.from), path.posix.join(folder, f.to)]));
     const resolve = linkResolver(moves, allNotes);
     links = { moves, resolve, update: (text, rel) => updateLinks(text, path.posix.join(folder, rel), resolve, moves) };
-    results = convertAll(going, links, context);
-    const bad = results.filter((r) => r.problem);
+    there = inFormat.filter((t) => !going.some((f) => f.from === t.to));
+    converted = convertAll(going, there, links, context, convert.filter((f) => !going.includes(f)));
+    const bad = converted.results.filter((r) => r.problem);
     if (!bad.length) break;
     skipped.push(...bad.map((r) => ({ from: r.file.from, reason: r.problem })));
   }
 
+  const { results, specs, disagreements } = converted;
   const items = new Set(results.flatMap((r) => [...r.openBlockers, ...r.guesses].map((o) => o.id)));
-  wrong.push(...wrongAnswers(answers, items, [...convert, ...there]));
+  wrong.push(...wrongAnswers(answers, items, [...convert, ...there.filter((t) => !convert.some((f) => f.from === t.to))]));
   if (wrong.length) return emptyPlan(folder, `These answers cannot be used:\n  ${wrong.join("\n  ")}`);
 
   const writes = results.map((r) => ({ from: r.file.from, to: r.file.to, text: r.text }));
-  writes.push(...otherNotes(context, links, results));
+  writes.push(...specs.filter((s) => !s.problem && s.text !== s.before).map((s) => ({ from: s.file.from, to: s.file.to, text: s.text })));
+  writes.push(...otherNotes(context, links, [...results, ...specs]));
   const { note, manual } = projectNote(context, links, results);
   if (note) writes.push(note);
+  for (const s of specs.filter((x) => x.problem)) manual.push(`List ${s.joining.map((t) => `[[${t}]]`).join(", ")} in the checklist of ${s.file.to}, which stays as it is: ${s.problem}.`);
   for (const { file, ...r } of results) Object.assign(file, { status: r.status, statusFrom: r.statusFrom, blockers: r.blockers });
   const plan = {
     project, folder,
     convert: convert.filter((f) => !skipped.some((s) => s.from === f.from)).map(({ kind, match, ...f }) => f),
     notConverted, skipped,
-    disagreements: results.flatMap((r) => (r.disagreement ? [{ file: r.file.from, status: r.status, checklist: r.disagreement }] : [])),
+    disagreements,
     guesses: results.flatMap((r) => r.guesses.map(({ id, ...g }) => ({ id, file: r.file.from, ...g }))),
     openBlockers: results.flatMap((r) => r.openBlockers.map(({ id, ...o }) => ({ id, file: r.file.from, ...o }))),
     deadLinks: results.flatMap((r) => r.deadLinks.map((link) => ({ file: r.file.from, link }))),
@@ -193,22 +208,25 @@ function conversionPlan(vault, folder, answersText) {
 
 // The project's existing files: { convert: [{ type, from, to, created, kind, match }], notConverted: [path] }.
 function findExisting(repoDir, layout, profile) {
-  const inFormat = (rel, type) => {
+  const complete = (rel, type) => {
     const text = readNote(path.join(repoDir, rel));
     const props = frontmatter(text);
     return Boolean(props) && requiredFields(profile, type).every((k) => props.has(k)) && hasBackLine(text);
   };
-  const files = candidates(repoDir, layout.map((k) => k.from));
+  const older = new Set(candidates(repoDir, layout.map((k) => k.from)));
+  const files = [...new Set([...older, ...candidates(repoDir, layout.map((k) => k.to))])].sort();
   const commits = firstCommits(repoDir, files);
   const convert = [], notConverted = [];
   for (const from of files) {
     // A file that already has its new name may still lack frontmatter or the back line.
-    const kind = layout.find((k) => k.fromRe.test(from)) || layout.find((k) => k.toRe.test(from));
-    if (!kind) { notConverted.push(from); continue; }
-    const old = from.match(kind.fromRe);
-    const match = (old || from.match(kind.toRe)).groups || {};
-    const to = old ? fillPattern(kind.to, match) : from;
-    if (to === from && inFormat(from, kind.type)) continue;
+    const [kind, re] = ["toRe", "fromRe", "halfwayRe"].flatMap((name) => layout.filter((k) => k[name].test(from)).map((k) => [k, k[name]]))[0] || [];
+    if (!kind) {
+      if (older.has(from)) notConverted.push(from);
+      continue;
+    }
+    const match = from.match(re).groups || {};
+    const to = fillPattern(kind.to, match);
+    if (to === from && complete(from, kind.type)) continue;
     const file = path.join(repoDir, from);
     const created = frontmatter(readNote(file))?.get("created") || createdDate(file, commits.get(from));
     convert.push({ type: kind.type, from, to, created, kind, match });
@@ -237,8 +255,11 @@ function ticketsThere(vault, folder, layout, profile, others) {
 
 // Each file's result from convertText, with the file it belongs to and, for a ticket, what its spec's checklist says when
 // that is something else. Specs come first, because a ticket with no status takes the checklist's, and they get their
-// checklist last, when every ticket's status is known.
-function convertAll(files, links, { allNotes, repoDir, there, layout, profile, values, answers, linkName }) {
+// checklist last, when every ticket's status is known. there: the tickets already in the format.
+// left: the files that are not converted, whose checklists still tell a status. Returns { results, disagreements, specs },
+// where specs are the ones already in the format that a converted ticket belongs to, as { file, before, text,
+// joining: [ticket name], problem }.
+function convertAll(files, there, links, { allNotes, repoDir, layout, profile, values, answers, linkName }, left) {
   const text = (rel) => fs.readFileSync(path.join(repoDir, rel), "utf8");
   const byOldPath = new Map(files.map((f) => [f.from, f]));
   const tickets = [...files.filter((f) => hasBlockers(f.kind, profile)), ...there];
@@ -246,14 +267,16 @@ function convertAll(files, links, { allNotes, repoDir, there, layout, profile, v
   const inPlace = new Set(candidates(repoDir, layout.map((k) => k.to)).filter((rel) => layout.some((k) => k.toRe.test(rel))));
   const names = new Set([...files.map((f) => f.to), ...allNotes].map(noteName));
   const { status, "blocked-by": blockedBy } = profile.existing.lines;
+  const { done = [], closed = [] } = profile.rules?.["ticket-progress"] || {};
+  const statuses = { known: status.known, done, closed };
 
   const convertOne = (file, checklist) => {
-    const raw = fs.readFileSync(path.join(repoDir, file.from));
-    if (!Buffer.from(raw.toString("utf8")).equals(raw)) return { file, problem: "it is not UTF-8 text" };
+    const raw = readUtf8(path.join(repoDir, file.from));
+    if (raw === null) return { file, problem: "it is not UTF-8 text" };
     const parents = [file.kind.parent].flat().map((p) => fillPattern(p, { ...values, ...file.match })).filter((p) => names.has(p));
     const staysInFolder = path.posix.dirname(file.from) === path.posix.dirname(file.to);
     const result = convertText({
-      text: links.update(raw.toString("utf8"), file.from),
+      text: links.update(raw, file.from),
       fields: requiredFields(profile, file.type),
       values: {
         "note-type": file.type, project: yaml(values.project), tags: `[${file.type}, ${yaml(values.project)}]`,
@@ -282,25 +305,46 @@ function convertAll(files, links, { allNotes, repoDir, there, layout, profile, v
   const results = new Map();
   const said = new Map();
   const listed = (spec) => tickets.filter((t) => t.kind?.type === spec.kind.checklist && t.match.feature === spec.match.feature)
-    .map((t) => ({ name: noteName(t.to), stem: t.from && noteName(t.from), number: t.match.number, file: t }))
+    .map((t) => ({ name: noteName(t.to), stem: noteName(fillPattern(t.kind.from, t.match)), number: t.match.number, file: t }))
     .sort((a, b) => a.number - b.number || (a.name < b.name ? -1 : 1));
-  const specs = files.filter((f) => f.kind.checklist);
+  const specsThere = new Map();
+  for (const kind of layout.filter((k) => k.checklist)) {
+    for (const t of files.filter((f) => f.kind.type === kind.checklist)) {
+      const rel = fillPattern(kind.to, t.match);
+      if (files.some((f) => f.to === rel) || !fs.existsSync(path.join(repoDir, rel))) continue;
+      if (!specsThere.has(rel)) specsThere.set(rel, { type: kind.type, kind, from: rel, to: rel, match: t.match, joining: [] });
+      specsThere.get(rel).joining.push(noteName(t.to));
+    }
+  }
+  const readSpec = (file) => {
+    const before = readUtf8(path.join(repoDir, file.from));
+    return { file, before, text: links.update(before || "", file.from), joining: file.joining, problem: before === null ? "it is not UTF-8 text" : "" };
+  };
+  const specs = [...files.filter((f) => f.kind.checklist), ...specsThere.values()];
   for (const spec of specs) {
-    const r = convertOne(spec);
+    const r = spec.joining ? readSpec(spec) : convertOne(spec);
     results.set(spec, r);
-    if (!r.problem) for (const [name, entry] of checklistStatuses(r.text, listed(spec), status.known)) said.set(name, entry);
+    if (!r.problem) for (const [name, entry] of checklistStatuses(r.text, listed(spec), statuses)) said.set(name, entry);
+  }
+  for (const spec of left.filter((f) => f.kind.checklist)) {
+    for (const [name, entry] of checklistStatuses(text(spec.from), listed(spec), statuses)) if (!said.has(name)) said.set(name, entry);
   }
   for (const file of files.filter((f) => !f.kind.checklist)) {
     const entry = said.get(noteName(file.to));
     const r = convertOne(file, entry?.status);
-    if (entry && !r.problem && r.statusFrom === "file" && disagrees(entry, r.status)) r.disagreement = entry.text;
     results.set(file, r);
   }
-  const state = (t) => results.get(t) || noteState(path.join(repoDir, t.to));
+  const readAgain = (t) => (value, section) => readBlockers(value,
+    { section, note: noteName(t.to), feature: t.match.feature, tickets, none: blockedBy.none, answers: new Map() });
+  const state = (t) => results.get(t) || noteState(path.join(repoDir, t.to), { label: blockedBy.label, read: readAgain(t) });
+  const disagreements = tickets.flatMap((t) => {
+    const entry = said.get(noteName(t.to)), s = entry && state(t);
+    return s && !s.problem && s.statusFrom === "file" && disagrees(entry, s.status, statuses) ? [{ file: t.from || t.to, status: s.status, checklist: entry.text }] : [];
+  });
   // A blocker that is not found here counts as open.
   const isOpen = (name) => {
     const t = tickets.find((x) => noteName(x.to) === name);
-    return !t || !isClosed(state(t).status);
+    return !t || !isClosed(state(t).status, statuses);
   };
   for (const spec of specs) {
     const r = results.get(spec);
@@ -309,20 +353,24 @@ function convertAll(files, links, { allNotes, repoDir, there, layout, profile, v
       .map((t) => ({ ...t, ...state(t.file) }));
     const inSpec = new Set(listing.map((t) => t.name));
     for (const t of listing) t.waits = t.openBlockers.length > 0 || t.blockers.some((b) => !inSpec.has(b) && isOpen(b));
-    const aligned = alignChecklist(r.text, listing, status.known);
-    r.problem = checkChecklist(r.text, aligned, listing, status.known);
+    const aligned = alignChecklist(r.text, listing, statuses);
+    r.problem = checkChecklist(r.text, aligned, listing, statuses);
     r.text = aligned;
   }
-  return files.map((f) => results.get(f));
+  return { results: files.map((f) => results.get(f)), disagreements, specs: [...specsThere.values()].map((s) => results.get(s)) };
 }
 
-// The status and blockers of a note already in the format.
-function noteState(file) {
-  const props = frontmatter(readNote(file)) || new Map();
+// The status and blockers of a note already in the format. A blocker line that is still in its text counts as not
+// understood, unless the frontmatter links more than the line's plain numbers.
+function noteState(file, blockers) {
+  const text = readNote(file);
+  const props = frontmatter(text) || new Map();
+  const line = convertText({ text: text.replace(/^---\n[\s\S]*?\n---\n/, ""), fields: ["blocked-by"], values: {}, back: "", blockers, link: () => null });
   return {
     status: (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2"),
     blockers: blockerLinks(props),
-    openBlockers: [],
+    statusFrom: "file",
+    openBlockers: blockerLinks(props).length > line.blockers.length ? [] : line.openBlockers,
   };
 }
 
@@ -337,7 +385,8 @@ function linksTo(text, link) {
 function projectNote({ repoDir, values, linkName }, links, results) {
   const { repo } = values;
   const rel = `docs/${repo}.md`;
-  const before = fs.readFileSync(path.join(repoDir, rel), "utf8");
+  const file = path.join(repoDir, rel), readable = readUtf8(file) !== null;
+  const before = fs.readFileSync(file, "utf8");
   const manual = [];
   let text = links.update(before, rel);
   for (const { file, status } of results) {
@@ -346,10 +395,11 @@ function projectNote({ repoDir, values, linkName }, links, results) {
     if (!list || linksTo(text, link)) continue;
     const item = fillPattern(list.item, { ...values, ...file.match, link, status: status.replace(/\|/g, "\\|") });
     const next = insertUnder(text, list.heading, item, (l) => l.startsWith(item[0]), list.header);
-    if (next === null) manual.push(`Link [[${link}]] from ${rel} (it has no "## ${list.heading}" section).`);
+    if (!readable) manual.push(`Link [[${link}]] from ${rel} (it is not UTF-8 text, so it stays as it is).`);
+    else if (next === null) manual.push(`Link [[${link}]] from ${rel} (it has no "## ${list.heading}" section).`);
     else text = next;
   }
-  return { note: text === before ? null : { from: rel, to: rel, text }, manual };
+  return { note: !readable || text === before ? null : { from: rel, to: rel, text }, manual };
 }
 
 // The project a path of the vault is in, as its folder. projects: every project's folder.
@@ -360,9 +410,9 @@ function otherNotes({ vault, folder, ownNotes, values }, links, results) {
   const converted = new Set(results.map((r) => r.file.from));
   return ownNotes.map((n) => path.posix.relative(folder, n)).filter((rel) => !converted.has(rel) && rel !== `docs/${values.repo}.md`)
     .flatMap((rel) => {
-      const raw = fs.readFileSync(path.join(vault, folder, rel));
-      const before = raw.toString("utf8"), text = links.update(before, rel);
-      return text === before || !Buffer.from(before).equals(raw) ? [] : [{ from: rel, to: rel, text }];
+      const before = readUtf8(path.join(vault, folder, rel));
+      const text = before === null ? null : links.update(before, rel);
+      return text === before ? [] : [{ from: rel, to: rel, text }];
     }).sort((a, b) => a.from.startsWith("../") - b.from.startsWith("../"));
 }
 
@@ -374,7 +424,6 @@ function references({ vault, folder, projects, ownNotes, values }, { moves, reso
   const own = new Set(), files = new Set([...ownNotes, ...texts.keys()]);
   for (const rel of moves.size ? textFiles(vault, projects) : []) files.add(rel);
   for (const rel of files) if (projectOf(rel, projects) === folder) own.add(rel);
-  own.repo = values.repo;
   const ambiguous = [], listed = [];
   const order = (rel) => (own.has(rel) ? 0 : 1);
   for (const file of moves.size ? [...files].sort((a, b) => order(a) - order(b) || (a < b ? -1 : 1)) : []) {
@@ -391,7 +440,7 @@ function references({ vault, folder, projects, ownNotes, values }, { moves, reso
         return link;
       });
     }
-    for (const { old, from } of oldPaths(text, file, { moves, folder, own })) add(old, own.has(file) ? shown(moves.get(from)) : moves.get(from));
+    for (const { old, from } of oldPaths(text, file, { moves, folder, repo: values.repo, own })) add(old, own.has(file) ? shown(moves.get(from)) : moves.get(from));
   }
   return { ambiguousLinks: ambiguous, references: listed };
 }
@@ -541,7 +590,7 @@ function applyPlan(vault, folder, id, answers, json) {
   const moved = p.writes.filter((w) => w.from !== w.to).map(({ from, to }) => ({ from, to }));
   const updated = p.writes.filter((w) => w.from === w.to).map((w) => w.to);
   if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, guesses, openBlockers, deadLinks, ambiguousLinks, references, manual, checks }, null, 2)); return 0; }
-  console.log(`Converted ${moved.length} files. Nothing is committed.` + section("Moved", moved.map((m) => `${m.from} → ${m.to}`)) +
+  console.log(`Converted ${p.convert.length} files. Nothing is committed.` + section("Moved", moved.map((m) => `${m.from} → ${m.to}`)) +
     section("Updated", updated));
   if (attention(p)) console.log(attention(p));
   console.log(checks.length ? section("Note check", checks.flatMap((c) => c.problems.map((x) => `${c.file}: ${x}`))) : "\nNote check: no problems.");

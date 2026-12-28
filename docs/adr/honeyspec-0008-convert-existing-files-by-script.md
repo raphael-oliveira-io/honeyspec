@@ -14,7 +14,7 @@ Until now the plugin left files written before the setup as they were, so a proj
 ## Decisions
 
 - **A script converts; the agent only settles what is ambiguous**, such as a blocker written in prose. Its reading is marked as a guess in the plan.
-- **The closed list of body changes:** status and blocker lines move to the frontmatter, links between converted files become wikilinks, the `Back to` line is added, and the `## Tickets` checklist is created or brought in line with the tickets. The script checks every file against this list in memory before the first write.
+- **The closed list of body changes:** status and blocker lines move to the frontmatter, links between converted files become wikilinks, wikilinks to an old name point to the new one, the `Back to` line is added, and the `## Tickets` checklist is created or brought in line with the tickets. The script checks every file against this list in memory before the first write.
 - **Files are moved, and no copy stays behind.** The conversion refuses to start when a file to convert is not in git or has uncommitted changes.
 - **Nothing converts by itself.** The setup and `update-vault` only suggest the command when they find existing files.
 - **The profile describes the older layout**, as ADR 0001 requires: the script names no SDD.

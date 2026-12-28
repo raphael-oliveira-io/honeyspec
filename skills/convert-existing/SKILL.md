@@ -28,7 +28,7 @@ Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each
 node <scripts>/convert-existing.js plan --vault . --folder <folder> --json
 ```
 
-It writes nothing. If it exits 1, show what `refusals` says and stop: the project needs the setup or `/honeyspec:update-vault` first. If `convert` is empty, say there is nothing to convert and stop.
+It writes nothing. If it exits 1, show what `refusals` says and stop: the project needs the setup or `/honeyspec:update-vault` first. If `convert` is empty, say there is nothing to convert, show what `skipped` and `notConverted` list, with the reasons, and stop. Running this again is safe: notes already in the format are skipped, a new file is converted alone, and a note that lacks only part of the format gains only that.
 
 If `refusals` is not empty, the plan is good but cannot be applied yet. Show each refusal with every file it names, say what the user can do about it, and stop. Do not commit, stash or rename anything for them.
 
@@ -50,12 +50,12 @@ Skip this step when there are no open items.
 
 Run the last plan command again without `--json`, with the same answers, and show the user what it prints, whole: each file's current and new path, date and status are there for them to check. Then point out in a few lines what deserves a look first:
 
-- files with `statusFrom: "default"`: no status was written anywhere, so a spec, ticket or map gets `needs-triage` and an ADR gets `accepted`;
+- files with `statusFrom: "default"`: no status was written anywhere, so they get the default one the plan shows;
 - `disagreements`: a ticket and its spec's checklist gave different statuses. The ticket's is used, and the checklist is corrected;
 - `guesses`: **your** readings of blockers. Show every one, with its original text and the ticket you chose, and say that they are guesses and that confirming the plan accepts them;
 - `openBlockers`: blockers you left without an answer. The line stays in the text;
 - `deadLinks`: links that will point nowhere after the move, for the user to fix afterwards;
-- `updates`: other notes of the project and the Hub that change too, because they link to an old name or list the converted files;
+- `updates`: other notes of the project and the Hub that change too, because they link to an old name or list the converted files, such as the checklist of a spec that a new ticket joins;
 - `ambiguousLinks`: wikilinks whose old name fits more than one file. They are left alone, for the user to fix;
 - `references`: old names in other projects, the README, code and other files, each with the new one. The script never changes these files, and neither do you unless the user asks;
 - `skipped` and `notConverted`: these files stay where they are.

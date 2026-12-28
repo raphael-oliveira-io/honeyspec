@@ -56,7 +56,7 @@ function readBlockers(value, { section, note, feature, tickets, none, answers })
   (section ? [value] : text.split(/[,;](?![^(]*\))/)).map((p) => p.trim()).forEach((part, i) => {
     const number = !section && part.match(/^#?(\d+)$/)?.[1];
     const same = number ? tickets.filter((t) => t.match.feature === feature && Number(t.match.number) === Number(number)) : [];
-    if (same.length === 1) { links.push(noteName(same[0].to)); return; }
+    if (same.length === 1 && noteName(same[0].to) !== note) { links.push(noteName(same[0].to)); return; }
 
     const id = `${note}.${i + 1}`;
     const found = answers.get(id)?.map((name) => findTickets(name, tickets));

@@ -69,9 +69,9 @@ function ambiguousLinks(text, file, resolve) {
 
 // The paths written in a text that are a moved file's old path, as [{ old, from }]: from the file's own folder, from the
 // vault, from the project when the file is in it, or at the end of an address that names the project's folder.
-function oldPaths(text, file, { moves, folder, own }) {
+function oldPaths(text, file, { moves, folder, repo, own }) {
   const byPath = new Map([...moves.keys()].flatMap((from) => [[from, from], [withoutExt(from), from]]));
-  const project = posix.basename(folder === "." ? own.repo : folder);
+  const project = posix.basename(folder === "." ? repo : folder);
   const dir = posix.dirname(file);
   const find = (written) => {
     const p = written.replace(/\\+/g, "/");
