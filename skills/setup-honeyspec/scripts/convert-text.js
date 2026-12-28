@@ -65,6 +65,9 @@ function decode(dest) {
 }
 const isRelative = (dest) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(dest);
 
+// The note names in a frontmatter's `blocked-by`.
+const blockerLinks = (props) => [...(props.get("blocked-by") || "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
+
 // Calls replace(match) for each relative link of a line, outside inline code.
 function mapLinks(line, replace) {
   const masked = line.replace(/(`+)(?!`)(.*?[^`])\1(?!`)/g, (m) => "\0".repeat(m.length));
@@ -92,10 +95,13 @@ function labelLine(lines, code, end, label) {
 
 // file: { text, fields, values, parent, status: { label, default, checklist }, blockers: { label, read(value) }, link(dest) }
 //   fields: the frontmatter fields the note needs, in order. values: the ones known beforehand.
-//   status.checklist is what the spec's checklist says, for a file with no status of its own. read(value) gives { links: [note name], certain } for a blocker line. link(dest) gives { name, text } when dest is
-//   another converted file, "stays" when it is any other file that exists, or null.
-// Returns { text, status, statusFrom: "file" | "checklist" | "default", blockers, openBlockers: [line], deadLinks: [link], problem }. With a problem,
-// the file cannot be converted and the rest does not count.
+//   status.checklist is what the spec's checklist says, for a file with no status of its own. read(value, section) gives
+//   { links: [note name], stays, open, guesses } for a blocker line, or for a section with that heading (see
+//   convert-blockers.js). link(dest) gives { name, text } when dest is another converted file, "stays" when it is any
+//   other file that exists, or null.
+// Returns { text, status, statusFrom: "file" | "checklist" | "default", blockers, openBlockers: [{ id, text, line }],
+// guesses: [{ id, text, blockers }], deadLinks: [link], problem }. With a problem, the file cannot be converted and the
+// rest does not count.
 function convertText(file) {
   const { bom, head, close, body } = split(file.text);
   const eol = /^[^\n]*\r\n/.test(file.text) ? "\r\n" : "\n";
@@ -108,7 +114,7 @@ function convertText(file) {
 
   const values = { ...file.values };
   const moved = new Set();
-  const openBlockers = [], deadLinks = [];
+  const deadLinks = [];
   let status = (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2");
   let statusFrom = "file";
   if (needs("status")) {
@@ -121,16 +127,18 @@ function convertText(file) {
     }
     values.status = yaml(status);
   }
-  let blockers = [];
+  let blockers = blockerLinks(props), openBlockers = [], guesses = [];
   if (needs("blocked-by")) {
     const line = labelLine(lines, code, top, file.blockers.label);
     const heading = sections.find((h) => h.text.toLowerCase() === file.blockers.label.toLowerCase());
-    if (line) {
-      const found = file.blockers.read(line.value);
+    if (line || heading) {
+      const at = line ? line.index : heading.line;
+      const found = file.blockers.read(line ? line.value : bare(lines[at]), !line);
       blockers = found.links;
-      if (found.certain) moved.add(line.index);
-      else openBlockers.push(bare(lines[line.index]));
-    } else if (heading) openBlockers.push(bare(lines[heading.line]));
+      guesses = found.guesses;
+      openBlockers = found.open.map((o) => ({ ...o, line: bare(lines[at]) }));
+      if (!found.stays) moved.add(at);
+    }
     values["blocked-by"] = `[${blockers.map((b) => JSON.stringify(`[[${b}]]`)).join(", ")}]`;
   }
 
@@ -170,7 +178,7 @@ function convertText(file) {
   const added = file.fields.filter((f) => !props.has(f)).map((f) => `${f}: ${values[f]}${eol}`).join("");
   const text = bom + (head || `---${eol}`) + added + (close || `---${eol}`) + out.join("");
   problem ||= checkText(file, text, [...moved].map((i) => lines[i]));
-  return { text, status, statusFrom, blockers, openBlockers, deadLinks, problem };
+  return { text, status, statusFrom, blockers, openBlockers, guesses, deadLinks, problem };
 }
 
 // Compares the original with the result line by line, apart from the closed list of changes. Returns what is wrong, or "".
@@ -192,4 +200,4 @@ function checkText(file, result, movedLines) {
   return text(old) === text(now) ? "" : "its text would change in some other way";
 }
 
-module.exports = { convertText, yaml, linesOf, bare, blank, fenced };
+module.exports = { convertText, yaml, blockerLinks, linesOf, bare, blank, fenced };

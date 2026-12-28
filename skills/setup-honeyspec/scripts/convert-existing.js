@@ -3,12 +3,16 @@
 // most often because they were written before the setup) into the vault format.
 //
 // Usage:
-//   node convert-existing.js plan  --vault <dir> --folder <repo path relative to the vault, or . > [--json]
-//   node convert-existing.js apply --vault <dir> --folder <repo path> --plan <id> [--json]
+//   node convert-existing.js plan  --vault <dir> --folder <repo path relative to the vault, or . > [--answers <a>] [--json]
+//   node convert-existing.js apply --vault <dir> --folder <repo path> --plan <id> [--answers <a>] [--json]
 //
 // "plan" prints what would be converted, with each file's current path, new path, `created` date, status and blockers,
 // what needs attention, and the plan's id. It writes nothing. Paths are relative to the project's folder. A plan with
 // `refusals` can be read but not applied. When the project cannot be planned at all, it says why and exits 1.
+//
+// A blocker that is not a plain number is an open item, with an id. --answers "<item>=<ticket>; <item>=<ticket>, <ticket>"
+// says which tickets it names, by note name or as <feature>-<number>, or "none". The plan marks them as guesses, and apply
+// needs the same answers. An item with no answer keeps its line in the text.
 //
 // "apply" computes the plan again and carries it out, only when its id is still the one given: the files are moved and
 // rewritten, each spec gets its row in the project note, and the note check runs on every result. So far it converts
@@ -32,13 +36,12 @@ const { loadProfile, vaultSdd } = require("./profile");
 const { outsideCwd, walk, detectGlossary, insertUnder } = require("./vault");
 const { vaultStatus, describe } = require("./vault-status");
 const { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine } = require("./check-obsidian-note");
-const { convertText, yaml } = require("./convert-text");
-const { checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
+const { convertText, yaml, blockerLinks } = require("./convert-text");
+const { noteName, parseAnswers, wrongAnswers, readBlockers } = require("./convert-blockers");
+const { isClosed, checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
 
 const READY = new Set(["spec", "ticket"]);
 const PLACEHOLDERS = { feature: "[^/]+", number: "\\d+", slug: "[^/]+" };
-
-const noteName = (rel) => path.posix.basename(rel).replace(/\.md$/i, "");
 
 // The path pattern with the values it has one of, leaving the other placeholders as they are.
 const fillPattern = (pattern, values) => pattern.replace(/\{(\w+)\}/g, (m, k) => values[k] ?? m);
@@ -113,11 +116,11 @@ function unplannable(vault, folder, status, profile) {
   return "";
 }
 
-const emptyPlan = (folder, refusal) =>
-  ({ folder, convert: [], notConverted: [], skipped: [], disagreements: [], openBlockers: [], deadLinks: [], manual: [], refusals: [refusal], failed: true });
+const emptyPlan = (folder, ...refusals) =>
+  ({ folder, convert: [], notConverted: [], skipped: [], disagreements: [], guesses: [], openBlockers: [], deadLinks: [], manual: [], refusals, failed: true });
 
 // The whole conversion of one project, computed in memory: what plan prints, plus `writes` for apply.
-function conversionPlan(vault, folder) {
+function conversionPlan(vault, folder, answersText) {
   const status = vaultStatus(vault);
   const profile = loadProfile(vaultSdd(vault) || "");
   const failed = unplannable(vault, folder, status, profile);
@@ -132,6 +135,8 @@ function conversionPlan(vault, folder) {
   });
   const { convert, notConverted } = findExisting(repoDir, layout, profile);
   const ready = convert.filter((f) => f.ready);
+  const { answers, wrong } = parseAnswers(answersText);
+  const there = ticketsThere(vault, folder, layout, profile, answers.size > 0);
 
   // A file that cannot be converted stays, so links to it stay too, and that changes the files that hold them.
   const skipped = [];
@@ -139,11 +144,15 @@ function conversionPlan(vault, folder) {
   let results;
   while (true) {
     const going = ready.filter((f) => !skipped.some((s) => s.from === f.from));
-    results = convertAll(repoDir, going, layout, profile, values);
+    results = convertAll(repoDir, going, there, layout, profile, values, answers);
     const bad = results.filter((r) => r.problem);
     if (!bad.length) break;
     skipped.push(...bad.map((r) => ({ from: r.file.from, reason: r.problem })));
   }
+
+  const items = new Set(results.flatMap((r) => [...r.openBlockers, ...r.guesses].map((o) => o.id)));
+  wrong.push(...wrongAnswers(answers, items, [...ready, ...there]));
+  if (wrong.length) return emptyPlan(folder, `These answers cannot be used:\n  ${wrong.join("\n  ")}`);
 
   const writes = results.map((r) => ({ from: r.file.from, to: r.file.to, text: r.text }));
   const { note, manual } = projectNote(repoDir, repo, results);
@@ -154,7 +163,8 @@ function conversionPlan(vault, folder) {
     convert: convert.filter((f) => !skipped.some((s) => s.from === f.from)).map(({ kind, match, ...f }) => f),
     notConverted, skipped,
     disagreements: results.flatMap((r) => (r.disagreement ? [{ file: r.file.from, status: r.status, checklist: r.disagreement }] : [])),
-    openBlockers: results.flatMap((r) => r.openBlockers.map((line) => ({ file: r.file.from, line }))),
+    guesses: results.flatMap((r) => r.guesses.map(({ id, ...g }) => ({ id, file: r.file.from, ...g }))),
+    openBlockers: results.flatMap((r) => r.openBlockers.map(({ id, ...o }) => ({ id, file: r.file.from, ...o }))),
     deadLinks: results.flatMap((r) => r.deadLinks.map((link) => ({ file: r.file.from, link }))),
     manual,
   };
@@ -189,17 +199,30 @@ function findExisting(repoDir, layout, profile) {
   return { convert, notConverted };
 }
 
+const hasBlockers = (kind, profile) => requiredFields(profile, kind.type).includes("blocked-by");
+
+// The tickets already in the format, as { to, kind, match }: the project's own and, for answers, those of the vault's
+// other projects, which are only known by name.
+function ticketsThere(vault, folder, layout, profile, others) {
+  const repoDir = path.join(vault, folder);
+  const numbered = layout.filter((k) => hasBlockers(k, profile));
+  const own = candidates(repoDir, numbered.map((k) => k.to))
+    .flatMap((to) => numbered.map((kind) => ({ kind, to, match: to.match(kind.toRe)?.groups })).filter((t) => t.match));
+  if (!others) return own;
+  const known = new Set(own.map((t) => path.posix.join(folder, t.to)));
+  const elsewhere = vaultNotes(vault, makeIgnored(vault, profile.rules?.ignore || [])).filter((n) => !known.has(n))
+    .filter((n) => numbered.some((k) => k.type === frontmatter(readNote(path.join(vault, n)))?.get("note-type")))
+    .map((n) => ({ to: path.posix.relative(folder, n), match: {} }));
+  return [...own, ...elsewhere];
+}
+
 // Each file's result from convertText, with the file it belongs to and, for a ticket, what its spec's checklist says when
 // that is something else. Specs come first, because a ticket with no status takes the checklist's, and they get their
 // checklist last, when every ticket's status is known.
-function convertAll(repoDir, files, layout, profile, values) {
+function convertAll(repoDir, files, there, layout, profile, values, answers) {
   const text = (rel) => fs.readFileSync(path.join(repoDir, rel), "utf8");
   const byOldPath = new Map(files.map((f) => [f.from, f]));
-  // Every numbered note a feature will have, converted now or there already, for blockers written as numbers.
-  const numbered = layout.filter((k) => requiredFields(profile, k.type).includes("blocked-by"));
-  const there = candidates(repoDir, numbered.map((k) => k.to))
-    .flatMap((rel) => numbered.map((k) => ({ kind: k, to: rel, match: rel.match(k.toRe)?.groups })).filter((t) => t.match));
-  const tickets = [...files.filter((f) => numbered.includes(f.kind)), ...there];
+  const tickets = [...files.filter((f) => hasBlockers(f.kind, profile)), ...there];
   const names = new Set([...files.map((f) => noteName(f.to)), ...candidates(repoDir, layout.map((k) => k.to)).map(noteName)]);
   const { status, "blocked-by": blockedBy } = profile.existing.lines;
 
@@ -217,7 +240,11 @@ function convertAll(repoDir, files, layout, profile, values) {
       // A ticket whose feature has no spec goes back to the project note.
       parent: names.has(parent) ? parent : values.repo,
       status: { ...status, checklist },
-      blockers: { label: blockedBy.label, read: (value) => readBlockers(value, file.match.feature, tickets, blockedBy.none) },
+      blockers: {
+        label: blockedBy.label,
+        read: (value, section) => readBlockers(value,
+          { section, note: noteName(file.to), feature: file.match.feature, tickets, none: blockedBy.none, answers }),
+      },
       link(dest) {
         const target = path.posix.join(path.posix.dirname(file.from), dest.split("#")[0]);
         const other = byOldPath.get(target);
@@ -230,7 +257,7 @@ function convertAll(repoDir, files, layout, profile, values) {
 
   const results = new Map();
   const said = new Map();
-  const listed = (spec) => tickets.filter((t) => t.kind.type === spec.kind.checklist && t.match.feature === spec.match.feature)
+  const listed = (spec) => tickets.filter((t) => t.kind?.type === spec.kind.checklist && t.match.feature === spec.match.feature)
     .map((t) => ({ name: noteName(t.to), stem: t.from && noteName(t.from), number: t.match.number, file: t }))
     .sort((a, b) => a.number - b.number || (a.name < b.name ? -1 : 1));
   const specs = files.filter((f) => f.kind.checklist);
@@ -245,11 +272,19 @@ function convertAll(repoDir, files, layout, profile, values) {
     if (entry && !r.problem && r.statusFrom === "file" && disagrees(entry, r.status)) r.disagreement = entry.text;
     results.set(file, r);
   }
+  const state = (t) => results.get(t) || noteState(path.join(repoDir, t.to));
+  // A blocker that is not found here counts as open.
+  const isOpen = (name) => {
+    const t = tickets.find((x) => noteName(x.to) === name);
+    return !t || !isClosed(state(t).status);
+  };
   for (const spec of specs) {
     const r = results.get(spec);
     if (r.problem) continue;
     const listing = listed(spec).filter((t) => !results.get(t.file)?.problem)
-      .map((t) => ({ ...t, ...(results.get(t.file) || noteState(path.join(repoDir, t.file.to))) }));
+      .map((t) => ({ ...t, ...state(t.file) }));
+    const inSpec = new Set(listing.map((t) => t.name));
+    for (const t of listing) t.waits = t.openBlockers.length > 0 || t.blockers.some((b) => !inSpec.has(b) && isOpen(b));
     const aligned = alignChecklist(r.text, listing, status.known);
     r.problem = checkChecklist(r.text, aligned, listing, status.known);
     r.text = aligned;
@@ -262,24 +297,9 @@ function noteState(file) {
   const props = frontmatter(readNote(file)) || new Map();
   return {
     status: (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2"),
-    blockers: [...(props.get("blocked-by") || "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()),
+    blockers: blockerLinks(props),
+    openBlockers: [],
   };
-}
-
-// The notes a blocker line names by plain numbers in its own feature. Anything else in the line makes it not certain.
-function readBlockers(value, feature, tickets, none) {
-  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-  if (none.some((n) => same(n, value.replace(/\.$/, "")))) return { links: [], certain: true };
-  let certain = true;
-  const links = [];
-  // Commas inside parentheses belong to an explanation.
-  for (const part of value.replace(/\.$/, "").split(/[,;](?![^(]*\))/)) {
-    const number = part.trim().match(/^#?(\d+)$/)?.[1];
-    const found = number ? tickets.filter((t) => t.match.feature === feature && Number(t.match.number) === Number(number)) : [];
-    if (found.length === 1) links.push(noteName(found[0].to));
-    else certain = false;
-  }
-  return { links: [...new Set(links)], certain };
 }
 
 // The project note with a line for each converted file whose kind is listed there and that it does not link yet.
@@ -376,7 +396,8 @@ const section = (title, lines) => (lines.length ? `\n${title} (${lines.length}):
 const attention = (p) => [
   section("Skipped, because the text could not be kept as it is", p.skipped.map((s) => `${s.from}: ${s.reason}`)),
   section("Tickets whose spec's checklist says something else. The ticket's status is used", p.disagreements.map((d) => `${d.file}: ${d.status}, checklist: ${d.checklist}`)),
-  section("Blockers not understood. The line stays in the text and `blocked-by` gets only the plain numbers", p.openBlockers.map((o) => `${o.file}: ${o.line}`)),
+  section("Blockers read as a guess", p.guesses.map((g) => `${g.file}: ${g.text} → ${g.blockers.join(", ") || "no ticket"}`)),
+  section("Blockers not understood. The line stays in the text and `blocked-by` gets only what is certain", p.openBlockers.map((o) => `${o.id}: ${o.text}`)),
   section("Links to files that are not converted. They will point nowhere after the move", p.deadLinks.map((d) => `${d.file}: ${d.link}`)),
   section("To do by hand", p.manual),
 ].filter(Boolean).join("\n");
@@ -398,8 +419,8 @@ function printPlan(p) {
   else if (ready.length) console.log(`\nPlan id: ${p.id}`);
 }
 
-function applyPlan(vault, folder, id, json) {
-  const p = conversionPlan(vault, folder);
+function applyPlan(vault, folder, id, answers, json) {
+  const p = conversionPlan(vault, folder, answers);
   const refuse = (text) => { console.error(`${text}\nNothing was changed.`); return 1; };
   if (p.refusals.length) return refuse(p.refusals.join("\n"));
   if (p.id !== id) return refuse(`The project changed since plan ${id}, so the plan is no longer the same. Run plan again and confirm the new one.`);
@@ -414,10 +435,10 @@ function applyPlan(vault, folder, id, json) {
   }
   const checks = p.writes.map((w) => ({ file: w.to, problems: (check(path.join(repoDir, w.to))?.problems || []).map((x) => x.text) }))
     .filter((c) => c.problems.length);
-  const { skipped, disagreements, openBlockers, deadLinks, manual } = p;
+  const { skipped, disagreements, guesses, openBlockers, deadLinks, manual } = p;
   const moved = p.writes.filter((w) => w.from !== w.to).map(({ from, to }) => ({ from, to }));
   const updated = p.writes.filter((w) => w.from === w.to).map((w) => w.to);
-  if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, openBlockers, deadLinks, manual, checks }, null, 2)); return 0; }
+  if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, guesses, openBlockers, deadLinks, manual, checks }, null, 2)); return 0; }
   console.log(`Converted ${moved.length} files. Nothing is committed.` + section("Moved", moved.map((m) => `${m.from} → ${m.to}`)) +
     section("Updated", updated));
   if (attention(p)) console.log(attention(p));
@@ -428,18 +449,18 @@ function applyPlan(vault, folder, id, json) {
 function main(argv) {
   const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
   const [mode] = argv;
-  const vaultArg = option("--vault"), folderArg = option("--folder"), id = option("--plan");
+  const vaultArg = option("--vault"), folderArg = option("--folder"), id = option("--plan"), answers = option("--answers");
   if (!["plan", "apply"].includes(mode) || !vaultArg || !folderArg || (mode === "apply" && !id)) {
-    console.error("Usage: convert-existing.js plan --vault <dir> --folder <repo path, or . > [--json]\n" +
-      "       convert-existing.js apply --vault <dir> --folder <repo path, or . > --plan <id> [--json]");
+    console.error("Usage: convert-existing.js plan --vault <dir> --folder <repo path, or . > [--answers <a>] [--json]\n" +
+      "       convert-existing.js apply --vault <dir> --folder <repo path, or . > --plan <id> [--answers <a>] [--json]");
     return 1;
   }
   const vault = path.resolve(vaultArg);
   const folder = path.posix.normalize(folderArg.replace(/\\/g, "/")).replace(/(.)\/+$/, "$1");
   const json = argv.includes("--json");
   const outside = outsideCwd(vault);
-  if (mode === "apply" && !outside) return applyPlan(vault, folder, id, json);
-  const { writes, failed, ...p } = outside ? emptyPlan(folder, outside) : conversionPlan(vault, folder);
+  if (mode === "apply" && !outside) return applyPlan(vault, folder, id, answers, json);
+  const { writes, failed, ...p } = outside ? emptyPlan(folder, outside) : conversionPlan(vault, folder, answers);
   if (json) console.log(JSON.stringify(p, null, 2));
   else if (failed) console.error(p.refusals.join("\n"));
   else printPlan(p);

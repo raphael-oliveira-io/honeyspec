@@ -37,7 +37,7 @@ test("links to files that are not converted are kept and reported", () => {
 test("a blocker that is not a plain number keeps its line and is reported", () => {
   const line = "**Blocked by:** 01; signup 02 (the form, 01)";
   const { vault, repo } = makeProject({ ...LOGIN, ".scratch/login/issues/02-cookie.md": `# 02: Cookie\n\n${line}\n\n**Status:** done\n` });
-  assert.deepStrictEqual(plan(vault).openBlockers, [{ file: ".scratch/login/issues/02-cookie.md", line }]);
+  assert.deepStrictEqual(plan(vault).openBlockers.map((o) => [o.file, o.line]), [[".scratch/login/issues/02-cookie.md", line]]);
   assert.match(apply(vault), /Blockers not understood.*\(1\)/);
   const now = ticket(repo, "login-02-cookie");
   assert.match(now, /^blocked-by: \["\[\[login-01-form\]\]"\]$/m);

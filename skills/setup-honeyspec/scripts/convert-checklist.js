@@ -1,12 +1,14 @@
 // The `## Tickets` section of a converted spec, brought in line with its tickets: one checklist line per ticket with its
 // link, status and checkbox, and the status line above them. Text the lines hold besides that stays.
 //
-// A ticket here is { name, stem, number, status, blockers: [note name], openBlockers: [line not understood] }: name is the note's new name, stem the old file
-// name without .md, number as written in it. Tickets come in order.
+// A ticket here is { name, stem, number, status, blockers: [note name], waits }: name is the note's new name, stem the
+// old file name without .md, number as written in it. waits says that something outside this spec blocks it, or may.
+// Tickets come in order.
 
 const { linesOf, bare, blank, fenced } = require("./convert-text");
 
 const CLOSED = new Set(["done", "wontfix"]);
+const isClosed = (status) => CLOSED.has(status);
 
 // Where the section is, as { lines, start, end }: start is the heading's line, end the first line after the section.
 function findSection(text) {
@@ -91,12 +93,11 @@ function alignItem(item) {
 }
 
 function newItem(ticket, tickets) {
-  const numbers = ticket.blockers.map((b) => tickets.find((t) => t.name === b)?.number).filter(Boolean);
-  return `- [${ticket.status === "done" ? "x" : " "}] [[${ticket.name}]] · \`${ticket.status}\`${numbers.length ? ` · blocked by ${numbers.join(", ")}` : ""}`;
+  const blockers = ticket.blockers.map((b) => tickets.find((t) => t.name === b)?.number || `[[${b}]]`);
+  return `- [${ticket.status === "done" ? "x" : " "}] [[${ticket.name}]] · \`${ticket.status}\`${blockers.length ? ` · blocked by ${blockers.join(", ")}` : ""}`;
 }
 
-// "**Status:** 01–02, 04 done → **next: 03**". Next is the first open ticket whose blockers are
-// closed and all understood.
+// "**Status:** 01–02, 04 done → **next: 03**". Next is the first open ticket that nothing blocks.
 function statusLine(tickets) {
   const runs = [];
   let last = -2;
@@ -108,7 +109,7 @@ function statusLine(tickets) {
   });
   const done = runs.length ? runs.map((r) => r.join("–")).join(", ") : "none";
   const open = tickets.filter((t) => !CLOSED.has(t.status));
-  const next = open.find((t) => !t.openBlockers?.length && !t.blockers.some((b) => open.some((o) => o.name === b))) || open[0];
+  const next = open.find((t) => !t.waits && !t.blockers.some((b) => open.some((o) => o.name === b))) || open[0];
   return `**Status:** ${done} done${next ? ` → **next: ${next.number}**` : ""}`;
 }
 
@@ -179,4 +180,4 @@ function checkChecklist(before, after, tickets, known) {
   return "";
 }
 
-module.exports = { checklistStatuses, disagrees, alignChecklist, checkChecklist };
+module.exports = { isClosed, checklistStatuses, disagrees, alignChecklist, checkChecklist };

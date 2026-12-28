@@ -32,31 +32,46 @@ It writes nothing. If it exits 1, show what `refusals` says and stop: the projec
 
 If `refusals` is not empty, the plan is good but cannot be applied yet. Show each refusal with every file it names, say what the user can do about it, and stop. Do not commit, stash or rename anything for them.
 
-## 3. Show the plan and ask once
+## 3. Read the blockers the script could not
 
-Run the same command without `--json` and show the user what it prints, whole: each file's current and new path, date and status are there for them to check. Then point out in a few lines what deserves a look first:
+`openBlockers` lists blockers that are not plain numbers, each with an `id`, its ticket (`file`), its `text` and the whole `line`. For each one, work out which ticket it means: read that ticket, and look for the feature and number the text names among the plan's `convert` items. In a blocker section, the text is only the heading: read what is below it in the file. Then run the plan again with your answers:
+
+```
+node <scripts>/convert-existing.js plan --vault . --folder <folder> --json --answers "<id>=<ticket>; <id>=<ticket>, <ticket>"
+```
+
+- Name a ticket by its new note name, or as `<feature>-<number>` (for example `login-01`). `none` says the text names no ticket.
+- Leave out any item you are not sure of. Its line stays in the text, and the report says so. Do not ask the user about each one.
+- If an answer is refused, correct it or leave it out, and run the plan again.
+
+Skip this step when there are no open items.
+
+## 4. Show the plan and ask once
+
+Run the last plan command again without `--json`, with the same answers, and show the user what it prints, whole: each file's current and new path, date and status are there for them to check. Then point out in a few lines what deserves a look first:
 
 - files with `statusFrom: "default"`: no status was written anywhere, so they get `needs-triage`;
 - `disagreements`: a ticket and its spec's checklist gave different statuses. The ticket's is used, and the checklist is corrected;
-- `openBlockers`: blockers that are not plain numbers. The line stays in the text;
+- `guesses`: **your** readings of blockers. Show every one, with its original text and the ticket you chose, and say that they are guesses and that confirming the plan accepts them;
+- `openBlockers`: blockers you left without an answer. The line stays in the text;
 - `deadLinks`: links that will point nowhere after the move, for the user to fix afterwards;
 - `skipped`, `notConverted` and the kinds not converted yet: these files stay where they are.
 
-Then ask **once** to apply the whole plan. A multiple-choice question needs two real options (apply, or stop). On stop, nothing has changed.
+Then ask **once** to apply the whole plan. A multiple-choice question needs two real options (apply, or stop). If the user corrects a guess, run the plan again with the new answer and show it again. On stop, nothing has changed.
 
-## 4. Apply
+## 5. Apply
 
 ```
-node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id>
+node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id> --answers "<the same answers>"
 ```
 
-`<id>` is the `id` of the plan the user confirmed.
+`<id>` is the `id` of the plan the user confirmed. Pass the answers exactly as in that plan, and leave `--answers` out when there were none.
 
 - If it says the project changed since the plan, go back to step 2 and ask again. Never apply a plan the user has not seen.
 - If it says writing failed halfway, show its whole output, with the commands that undo it, and stop. Run them only if the user asks.
 
-## 5. Report
+## 6. Report
 
 The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Every converted note should pass.
 
-Tell the user how many files were converted, what is left to do by hand (blockers, dead links), and that **nothing is committed**: they review the diff and commit it. Do not commit.
+Tell the user how many files were converted, what is left to do by hand (blockers left in the text, dead links), and that **nothing is committed**: they review the diff and commit it. Do not commit.

@@ -29,14 +29,16 @@ function makeProject(files) {
   return { vault, repo };
 }
 
-function plan(vault) {
-  const r = convert(vault, "plan", "--json");
+const withAnswers = (answers) => (answers ? ["--answers", answers] : []);
+
+function plan(vault, answers) {
+  const r = convert(vault, "plan", "--json", ...withAnswers(answers));
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
   return JSON.parse(r.stdout);
 }
 
-function apply(vault) {
-  const r = convert(vault, "apply", "--plan", plan(vault).id);
+function apply(vault, answers) {
+  const r = convert(vault, "apply", "--plan", plan(vault, answers).id, ...withAnswers(answers));
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
   return r.stdout;
 }
