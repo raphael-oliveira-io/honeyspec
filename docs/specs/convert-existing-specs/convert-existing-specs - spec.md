@@ -196,9 +196,9 @@ The central decision is in [[honeyspec-0008-convert-existing-files-by-script]].
 
 ## Tickets
 
-**Status:** none done → **next: 01**
+**Status:** 01 done → **next: 02**
 
-- [ ] [[convert-existing-specs-01-root-glossary-link]] · `ready-for-agent`
+- [x] [[convert-existing-specs-01-root-glossary-link]] · `done`
 - [ ] [[convert-existing-specs-02-adr-numbering]] · `ready-for-agent`
 - [ ] [[convert-existing-specs-03-conversion-plan]] · `ready-for-agent`
 - [ ] [[convert-existing-specs-04-convert-specs-and-tickets]] · `ready-for-agent` · blocked by 03

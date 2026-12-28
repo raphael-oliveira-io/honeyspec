@@ -137,11 +137,14 @@ function check(filePath) {
   }
   if (!isRootMoc) {
     const relNoExt = rel.replace(/\.md$/i, "").toLowerCase();
+    // Several repos' glossaries can share a name, so a plain name only counts for the one at the vault's root,
+    // where the plain name is also its full path.
+    const plainNameCounts = !exempt.has(nameLower) || !rel.includes("/");
     const linked = notes.some((n) => {
       if (n === rel) return false;
       let other;
       try { other = readNote(path.join(vault, n)); } catch { return false; }
-      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : !exempt.has(nameLower) && t === nameLower));
+      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
   }

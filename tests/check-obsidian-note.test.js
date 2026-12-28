@@ -85,6 +85,32 @@ test("glossary names are exempt from unique names when linked by path", () => {
   assert.strictEqual(hook(path.join(vault, "repo-b/GLOSSARY.md")).context, "");
 });
 
+// A single-repo vault: the repo is the vault's root, so the glossary sits there. Returns the glossary's path.
+function makeRootGlossary(projectBody) {
+  const vault = makeVault();
+  for (const repo of ["repo-a", "repo-b"]) fs.rmSync(path.join(vault, repo), { recursive: true });
+  write(vault, "docs/repo-a.md", note("project", "", `# repo-a\n\nBack to [[Sys]]\n\n${projectBody}`));
+  return write(vault, "GLOSSARY.md", note("glossary", "", "# repo-a\n\nBack to [[repo-a]]"));
+}
+
+test("a glossary at the vault's root passes when linked by its plain name", () => {
+  for (const link of ["[[GLOSSARY]]", "[[GLOSSARY|repo-a glossary]]"]) {
+    const glossary = makeRootGlossary(`- ${link}`);
+    assert.deepStrictEqual(hook(glossary), { code: 0, context: "", stderr: "" }, link);
+  }
+});
+
+test("a glossary at the vault's root that nothing links to gets a warning", () => {
+  const glossary = makeRootGlossary("No link here.");
+  assert.match(hook(glossary).context, /\(warning\) No note links to \[\[GLOSSARY\]\]/);
+});
+
+test("a repo's glossary linked only by its plain name gets a warning", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/repo-a.md", note("project", "", "# repo-a\n\nBack to [[Sys]]\n\n- [[feat - spec]]\n- [[GLOSSARY]]"));
+  assert.match(hook(path.join(vault, "repo-a/GLOSSARY.md")).context, /\(warning\) No note links to \[\[GLOSSARY\]\]/);
+});
+
 test("a note that nothing links to gets a warning", () => {
   const vault = makeVault();
   const r = hook(write(vault, "repo-a/docs/orphan.md", note("note", "", "# orphan\n\nBack to [[repo-a]]")));
