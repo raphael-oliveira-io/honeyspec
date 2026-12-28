@@ -7,7 +7,7 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
 const SCRIPTS = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts");
-const ROOT = path.join(__dirname, "..");
+const SDD_REPO = path.join(__dirname, "fixtures", "sdd-repo");
 
 function run(script, ...argv) {
   // Like the skill, run from the vault folder (the session's folder).
@@ -18,9 +18,9 @@ function run(script, ...argv) {
 // A repo as Matt Pocock's setup leaves it: docs/agents/ and the "## Agent skills" block in AGENTS.md.
 function makeRepo(dir, claudeMd) {
   fs.mkdirSync(path.join(dir, "docs", "agents"), { recursive: true });
-  for (const f of fs.readdirSync(path.join(ROOT, "docs", "agents")))
-    fs.copyFileSync(path.join(ROOT, "docs", "agents", f), path.join(dir, "docs", "agents", f));
-  fs.copyFileSync(path.join(ROOT, "AGENTS.md"), path.join(dir, "AGENTS.md"));
+  for (const f of fs.readdirSync(path.join(SDD_REPO, "docs", "agents")))
+    fs.copyFileSync(path.join(SDD_REPO, "docs", "agents", f), path.join(dir, "docs", "agents", f));
+  fs.copyFileSync(path.join(SDD_REPO, "AGENTS.md"), path.join(dir, "AGENTS.md"));
   if (claudeMd) fs.writeFileSync(path.join(dir, "CLAUDE.md"), claudeMd);
 }
 

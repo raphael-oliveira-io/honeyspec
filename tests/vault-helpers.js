@@ -7,6 +7,7 @@ const { spawnSync } = require("node:child_process");
 
 const ROOT = path.join(__dirname, "..");
 const SCRIPTS = path.join(ROOT, "skills", "setup-honeyspec", "scripts");
+const SDD_REPO = path.join(__dirname, "fixtures", "sdd-repo");
 const SKILLS = ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"];
 
 function node(cwd, script, ...argv) {
@@ -17,9 +18,9 @@ function node(cwd, script, ...argv) {
 function makeRepo(dir) {
   fs.mkdirSync(path.join(dir, ".git"), { recursive: true });
   fs.mkdirSync(path.join(dir, "docs", "agents"), { recursive: true });
-  for (const f of fs.readdirSync(path.join(ROOT, "docs", "agents")))
-    fs.copyFileSync(path.join(ROOT, "docs", "agents", f), path.join(dir, "docs", "agents", f));
-  fs.copyFileSync(path.join(ROOT, "AGENTS.md"), path.join(dir, "AGENTS.md"));
+  for (const f of fs.readdirSync(path.join(SDD_REPO, "docs", "agents")))
+    fs.copyFileSync(path.join(SDD_REPO, "docs", "agents", f), path.join(dir, "docs", "agents", f));
+  fs.copyFileSync(path.join(SDD_REPO, "AGENTS.md"), path.join(dir, "AGENTS.md"));
   for (const s of SKILLS) {
     fs.mkdirSync(path.join(dir, ".claude", "skills", s), { recursive: true });
     fs.writeFileSync(path.join(dir, ".claude", "skills", s, "SKILL.md"), `# ${s}\n`);
