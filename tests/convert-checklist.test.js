@@ -36,7 +36,7 @@ test("an existing section is corrected and its extra text stays", () => {
   const { spec } = converted({ "01-a": ticket(1, "done"), "02-b": ticket(2, "ready-for-agent"), "03-c": ticket(3, "needs-info") }, tail);
   assert.strictEqual(spec, "\n## Tickets\n\nOrder matters.\n\n**Status:** 01 done → **next: 02** (Ana is on it)\n\n" +
     "- [x] [[login-01-a|01-a]] · `done` · blocked by nobody (see `notes`)\n  - a detail\n" +
-    "- [ ] [[login-02-b|02-b]] · `ready-for-agent`, really\n* [ ] [[login-03-c|03-c]] · `needs-info` uses `cookies`\n- [ ] an item of its own\n\n## Notes\n\n- [ ] 01 not a ticket line\n");
+    "- [ ] [[login-02-b|02-b]] · `ready-for-agent`, really\n* [ ] [[login-03-c]] · `needs-info` uses `cookies`\n- [ ] an item of its own\n\n## Notes\n\n- [ ] 01 not a ticket line\n");
 });
 
 test("a ticket missing from the section is added in its place", () => {

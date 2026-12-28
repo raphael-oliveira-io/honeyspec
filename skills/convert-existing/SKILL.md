@@ -55,6 +55,9 @@ Run the last plan command again without `--json`, with the same answers, and sho
 - `guesses`: **your** readings of blockers. Show every one, with its original text and the ticket you chose, and say that they are guesses and that confirming the plan accepts them;
 - `openBlockers`: blockers you left without an answer. The line stays in the text;
 - `deadLinks`: links that will point nowhere after the move, for the user to fix afterwards;
+- `updates`: other notes of the project and the Hub that change too, because they link to an old name or list the converted files;
+- `ambiguousLinks`: wikilinks whose old name fits more than one file. They are left alone, for the user to fix;
+- `references`: old names in other projects, the README, code and other files, each with the new one. The script never changes these files, and neither do you unless the user asks;
 - `skipped` and `notConverted`: these files stay where they are.
 
 Then ask **once** to apply the whole plan. A multiple-choice question needs two real options (apply, or stop). If the user corrects a guess, run the plan again with the new answer and show it again. On stop, nothing has changed.
@@ -74,4 +77,4 @@ node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id>
 
 The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Every converted note should pass, except for relative links to files that are not notes of the vault, such as a README, which stay as they were.
 
-Tell the user how many files were converted, what is left to do by hand (blockers left in the text, dead links), and that **nothing is committed**: they review the diff and commit it. Do not commit.
+Tell the user how many files were converted, what is left to do by hand (blockers left in the text, dead links, links that fit more than one file, old names in files that were not changed), and that **nothing is committed**: they review the diff and commit it. Do not commit.

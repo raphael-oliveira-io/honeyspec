@@ -68,9 +68,12 @@ const isRelative = (dest) => !/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(dest);
 // The note names in a frontmatter's `blocked-by`.
 const blockerLinks = (props) => [...(props.get("blocked-by") || "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim());
 
+// The line with its inline code blanked out, at the same length.
+const maskCode = (line) => line.replace(/(`+)(?!`)(.*?[^`])\1(?!`)/g, (m) => "\0".repeat(m.length));
+
 // Calls replace(match) for each relative link of a line, outside inline code.
 function mapLinks(line, replace) {
-  const masked = line.replace(/(`+)(?!`)(.*?[^`])\1(?!`)/g, (m) => "\0".repeat(m.length));
+  const masked = maskCode(line);
   let out = "", at = 0;
   for (const m of masked.matchAll(LINK)) {
     const raw = line.slice(m.index, m.index + m[0].length);
@@ -213,4 +216,4 @@ function checkText(file, result, movedLines) {
   return text(old) === text(now) ? "" : "its text would change in some other way";
 }
 
-module.exports = { convertText, yaml, blockerLinks, linesOf, bare, blank, fenced };
+module.exports = { convertText, yaml, blockerLinks, linesOf, bare, blank, fenced, maskCode };

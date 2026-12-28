@@ -57,7 +57,7 @@ const LOGIN = {
 // Every file of the project outside .git, by path, to compare before and after.
 function files(repo) {
   return Object.fromEntries(fs.readdirSync(repo, { recursive: true }).map((f) => f.split(path.sep).join("/"))
-    .filter((f) => !f.startsWith(".git/") && fs.statSync(path.join(repo, f)).isFile()).map((f) => [f, fs.readFileSync(path.join(repo, f), "utf8")]));
+    .filter((f) => !/(^|\/)\.git\//.test(f) && fs.statSync(path.join(repo, f)).isFile()).map((f) => [f, fs.readFileSync(path.join(repo, f), "utf8")]));
 }
 
 module.exports = { DAY, LOGIN, COOKIE, read, write, files, convert, makeProject, plan, apply };

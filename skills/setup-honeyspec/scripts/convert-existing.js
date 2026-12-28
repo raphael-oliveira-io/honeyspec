@@ -18,6 +18,10 @@
 // rewritten, each kind gets its line in the project note, and the note check runs on every result. Nothing is
 // committed.
 //
+// Wikilinks to an old name are updated in the project's notes and the Hub. Any other file that names an old path, and any
+// note of another project, is only listed, with the new one. Paths in the plan are relative to the project, so a Hub note
+// is ../_Hub/<note>.md.
+//
 // What the script knows about the SDD is the profile's `existing`:
 //   lines   how the status and blocker lines are written: label, the default and known statuses, the wordings for
 //           "no blocker"
@@ -39,6 +43,7 @@ const { vaultStatus, describe } = require("./vault-status");
 const { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine } = require("./check-obsidian-note");
 const { convertText, yaml, blockerLinks } = require("./convert-text");
 const { noteName, parseAnswers, wrongAnswers, readBlockers } = require("./convert-blockers");
+const { linkResolver, updateLinks, ambiguousLinks, mapWikilinks, oldPaths, readText } = require("./convert-references");
 const { isClosed, checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
 
 const PLACEHOLDERS = { feature: "[^/]+", number: "\\d+", slug: "[^/]+" };
@@ -117,7 +122,7 @@ function unplannable(vault, folder, status, profile) {
 }
 
 const emptyPlan = (folder, ...refusals) =>
-  ({ folder, convert: [], notConverted: [], skipped: [], disagreements: [], guesses: [], openBlockers: [], deadLinks: [], manual: [], refusals, failed: true });
+  ({ folder, convert: [], notConverted: [], skipped: [], disagreements: [], guesses: [], openBlockers: [], deadLinks: [], updates: [], ambiguousLinks: [], references: [], manual: [], refusals, failed: true });
 
 // The whole conversion of one project, computed in memory: what plan prints, plus `writes` for apply.
 function conversionPlan(vault, folder, answersText) {
@@ -139,15 +144,22 @@ function conversionPlan(vault, folder, answersText) {
   // How a wikilink names a note: names that repeat across projects, such as the glossary's, need the path in the vault.
   const repeated = new Set(profile.rules?.["unique-name-exceptions"] || []);
   const linkName = (rel) => (repeated.has(noteName(rel)) ? path.posix.join(folder, rel).replace(/\.md$/i, "") : noteName(rel));
-  const context = { vault, repoDir, there, layout, profile, values, answers, linkName };
+  // The notes that can be updated: the project's and the Hub's.
+  const projects = status.map((p) => p.folder);
+  const allNotes = vaultNotes(vault, makeIgnored(vault, []));
+  const ownNotes = vaultNotes(vault, makeIgnored(vault, profile.rules?.ignore || [])).filter((n) => n.startsWith("_Hub/") || projectOf(n, projects) === folder);
+  const context = { vault, folder, repoDir, projects, allNotes, ownNotes, there, layout, profile, values, answers, linkName };
 
   // A file that cannot be converted stays, so links to it stay too, and that changes the files that hold them.
   const skipped = [];
   for (const f of convert) if (/[#^|[\]\\]/.test(noteName(f.to))) skipped.push({ from: f.from, reason: "Obsidian cannot link to a name with any of # ^ | [ ] \\" });
-  let results;
+  let results, links;
   while (true) {
     const going = convert.filter((f) => !skipped.some((s) => s.from === f.from));
-    results = convertAll(going, context);
+    const moves = new Map(going.filter((f) => f.to !== f.from).map((f) => [path.posix.join(folder, f.from), path.posix.join(folder, f.to)]));
+    const resolve = linkResolver(moves, allNotes);
+    links = { moves, resolve, update: (text, rel) => updateLinks(text, path.posix.join(folder, rel), resolve, moves) };
+    results = convertAll(going, links, context);
     const bad = results.filter((r) => r.problem);
     if (!bad.length) break;
     skipped.push(...bad.map((r) => ({ from: r.file.from, reason: r.problem })));
@@ -158,7 +170,8 @@ function conversionPlan(vault, folder, answersText) {
   if (wrong.length) return emptyPlan(folder, `These answers cannot be used:\n  ${wrong.join("\n  ")}`);
 
   const writes = results.map((r) => ({ from: r.file.from, to: r.file.to, text: r.text }));
-  const { note, manual } = projectNote(context, results);
+  writes.push(...otherNotes(context, links, results));
+  const { note, manual } = projectNote(context, links, results);
   if (note) writes.push(note);
   for (const { file, ...r } of results) Object.assign(file, { status: r.status, statusFrom: r.statusFrom, blockers: r.blockers });
   const plan = {
@@ -169,10 +182,12 @@ function conversionPlan(vault, folder, answersText) {
     guesses: results.flatMap((r) => r.guesses.map(({ id, ...g }) => ({ id, file: r.file.from, ...g }))),
     openBlockers: results.flatMap((r) => r.openBlockers.map(({ id, ...o }) => ({ id, file: r.file.from, ...o }))),
     deadLinks: results.flatMap((r) => r.deadLinks.map((link) => ({ file: r.file.from, link }))),
+    updates: writes.slice(results.length).map((w) => w.to),
+    ...references(context, links, writes),
     manual,
   };
   plan.id = crypto.createHash("sha1").update(JSON.stringify([plan.convert, skipped, writes])).digest("hex").slice(0, 12);
-  plan.refusals = writes.length ? [...gitRefusals(repoDir, writes), ...nameRefusals(vault, folder, writes, profile)] : [];
+  plan.refusals = writes.length ? [...gitRefusals(vault, folder, writes), ...nameRefusals(vault, folder, writes, profile)] : [];
   return { ...plan, writes };
 }
 
@@ -223,13 +238,13 @@ function ticketsThere(vault, folder, layout, profile, others) {
 // Each file's result from convertText, with the file it belongs to and, for a ticket, what its spec's checklist says when
 // that is something else. Specs come first, because a ticket with no status takes the checklist's, and they get their
 // checklist last, when every ticket's status is known.
-function convertAll(files, { vault, repoDir, there, layout, profile, values, answers, linkName }) {
+function convertAll(files, links, { allNotes, repoDir, there, layout, profile, values, answers, linkName }) {
   const text = (rel) => fs.readFileSync(path.join(repoDir, rel), "utf8");
   const byOldPath = new Map(files.map((f) => [f.from, f]));
   const tickets = [...files.filter((f) => hasBlockers(f.kind, profile)), ...there];
   // The notes with their new names already, which links and `Back to` lines can point at too.
   const inPlace = new Set(candidates(repoDir, layout.map((k) => k.to)).filter((rel) => layout.some((k) => k.toRe.test(rel))));
-  const names = new Set([...files.map((f) => f.to), ...vaultNotes(vault, makeIgnored(vault, []))].map(noteName));
+  const names = new Set([...files.map((f) => f.to), ...allNotes].map(noteName));
   const { status, "blocked-by": blockedBy } = profile.existing.lines;
 
   const convertOne = (file, checklist) => {
@@ -238,7 +253,7 @@ function convertAll(files, { vault, repoDir, there, layout, profile, values, ans
     const parents = [file.kind.parent].flat().map((p) => fillPattern(p, { ...values, ...file.match })).filter((p) => names.has(p));
     const staysInFolder = path.posix.dirname(file.from) === path.posix.dirname(file.to);
     const result = convertText({
-      text: raw.toString("utf8"),
+      text: links.update(raw.toString("utf8"), file.from),
       fields: requiredFields(profile, file.type),
       values: {
         "note-type": file.type, project: yaml(values.project), tags: `[${file.type}, ${yaml(values.project)}]`,
@@ -319,12 +334,12 @@ function linksTo(text, link) {
 }
 
 // The project note with a line for each converted file whose kind is listed there and that it does not link yet.
-function projectNote({ repoDir, values, linkName }, results) {
+function projectNote({ repoDir, values, linkName }, links, results) {
   const { repo } = values;
   const rel = `docs/${repo}.md`;
   const before = fs.readFileSync(path.join(repoDir, rel), "utf8");
   const manual = [];
-  let text = before;
+  let text = links.update(before, rel);
   for (const { file, status } of results) {
     const list = file.kind.list;
     const link = linkName(file.to);
@@ -337,19 +352,87 @@ function projectNote({ repoDir, values, linkName }, results) {
   return { note: text === before ? null : { from: rel, to: rel, text }, manual };
 }
 
+// The project a path of the vault is in, as its folder. projects: every project's folder.
+const projectOf = (rel, projects) => projects.filter((p) => p === "." || rel.startsWith(`${p}/`)).sort((a, b) => b.length - a.length)[0];
+
+// The project's and the Hub's other notes with a wikilink to a moved file, updated. The project note has its own function.
+function otherNotes({ vault, folder, ownNotes, values }, links, results) {
+  const converted = new Set(results.map((r) => r.file.from));
+  return ownNotes.map((n) => path.posix.relative(folder, n)).filter((rel) => !converted.has(rel) && rel !== `docs/${values.repo}.md`)
+    .flatMap((rel) => {
+      const raw = fs.readFileSync(path.join(vault, folder, rel));
+      const before = raw.toString("utf8"), text = links.update(before, rel);
+      return text === before || !Buffer.from(before).equals(raw) ? [] : [{ from: rel, to: rel, text }];
+    }).sort((a, b) => a.from.startsWith("../") - b.from.startsWith("../"));
+}
+
+// What still names an old path once the writes are made, as { ambiguousLinks: [{ file, link, fits }],
+// references: [{ file, old, new }] }: the project's files first, then the rest of the vault.
+function references({ vault, folder, projects, ownNotes, values }, { moves, resolve }, writes) {
+  const shown = (rel) => path.posix.relative(folder, rel);
+  const texts = new Map(writes.map((w) => [path.posix.join(folder, w.from), w.text]));
+  const own = new Set(), files = new Set([...ownNotes, ...texts.keys()]);
+  for (const rel of moves.size ? textFiles(vault, projects) : []) files.add(rel);
+  for (const rel of files) if (projectOf(rel, projects) === folder) own.add(rel);
+  own.repo = values.repo;
+  const ambiguous = [], listed = [];
+  const order = (rel) => (own.has(rel) ? 0 : 1);
+  for (const file of moves.size ? [...files].sort((a, b) => order(a) - order(b) || (a < b ? -1 : 1)) : []) {
+    const text = texts.get(file) ?? readText(path.join(vault, file));
+    if (text === null) continue;
+    const add = (old, now) => listed.push({ file: shown(file), old, new: now });
+    if (/\.md$/i.test(file)) {
+      ambiguous.push(...ambiguousLinks(text, file, resolve).map((a) => ({ file: shown(file), link: a.link, fits: a.fits.map(shown) })));
+      const seen = new Set();
+      mapWikilinks(text, (link, target) => {
+        const from = resolve(target, file)?.from;
+        if (from && !seen.has(link)) add(link, updateLinks(link, file, resolve, moves));
+        seen.add(link);
+        return link;
+      });
+    }
+    for (const { old, from } of oldPaths(text, file, { moves, folder, own })) add(old, own.has(file) ? shown(moves.get(from)) : moves.get(from));
+  }
+  return { ambiguousLinks: ambiguous, references: listed };
+}
+
+// The files of the vault and its projects that git does not ignore. Outside git, only those directly in the folder.
+function textFiles(vault, projects) {
+  return [...new Set([".", "_Hub", ...projects])].flatMap((folder) => {
+    const dir = path.join(vault, folder);
+    const listed = fs.existsSync(path.join(dir, ".git")) && git(dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard");
+    const files = listed ? listed.split("\0").filter((f) => f && !f.endsWith("/"))
+      : fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
+    return files.map((f) => path.posix.join(folder, f));
+  });
+}
+
 // Git holds the originals, so every file that changes must be committed as it is now.
-function gitRefusals(repoDir, writes) {
-  const list = (out) => new Set((out || "").split("\0"));
-  const tracked = list(git(repoDir, "ls-files", "-z"));
-  const changed = git(repoDir, "diff", "--name-only", "--relative", "-z", "HEAD");
-  const dirty = list(changed);
-  const files = writes.map((w) => w.from);
-  const notInGit = files.filter((f) => changed === null || !tracked.has(f));
-  const uncommitted = files.filter((f) => !notInGit.includes(f) && dirty.has(f));
+function gitRefusals(vault, folder, writes) {
+  const notInGit = [], uncommitted = [];
+  for (const { dir, files } of byRepo(folder, writes.map((w) => w.from))) {
+    const list = (out) => new Set((out || "").split("\0"));
+    const cwd = path.join(vault, folder, dir);
+    const tracked = list(git(cwd, "ls-files", "-z"));
+    const changed = git(cwd, "diff", "--name-only", "--relative", "-z", "HEAD");
+    const dirty = list(changed);
+    for (const f of files) {
+      const rel = path.posix.relative(dir, f);
+      if (changed === null || !tracked.has(rel)) notInGit.push(f);
+      else if (dirty.has(rel)) uncommitted.push(f);
+    }
+  }
   return [
     ...(notInGit.length ? [`Not in git, so there would be no copy of the original. Commit first:\n  ${notInGit.join("\n  ")}`] : []),
     ...(uncommitted.length ? [`Uncommitted changes. Commit or undo them first:\n  ${uncommitted.join("\n  ")}`] : []),
   ];
+}
+
+// Files of the project and the Hub, which may be in another repo, as [{ dir, files }]: dir is relative to the project.
+function byRepo(folder, files) {
+  const hub = path.posix.relative(folder, "_Hub");
+  return [{ dir: ".", files: files.filter((f) => !f.startsWith("../")) }, { dir: hub, files: files.filter((f) => f.startsWith("../")) }]
+    .filter((r) => r.files.length);
 }
 
 // Obsidian links by file name, so a new name must be free in the whole vault.
@@ -369,7 +452,7 @@ function nameRefusals(vault, folder, writes, profile) {
   return lines.length ? [`New names already taken. Rename one of the two first:\n  ${lines.join("\n  ")}`] : [];
 }
 
-// Carries out the plan's writes: every new file first, then the project note, and the old files last.
+// Carries out the plan's writes: every new file first, then the notes that only change, and the old files last.
 // Returns { created, changed, error }, where changed holds the paths git can restore.
 function write(repoDir, writes) {
   const created = [], changed = [];
@@ -403,10 +486,12 @@ function removeEmptyFolders(repoDir, rel) {
 }
 
 // The git commands that take the project back to its last commit, a few files per command.
-function undoCommands(created, changed) {
+function undoCommands(folder, created, changed) {
   const commands = (start, files) => files.flatMap((_, i) =>
     (i % 20 ? [] : [`${start} -- ${files.slice(i, i + 20).map((f) => `"${f}"`).join(" ")}`]));
-  return [...commands("git checkout HEAD", changed), ...commands("git clean -f", created)];
+  const checkout = byRepo(folder, changed).flatMap(({ dir, files }) =>
+    commands(`git ${dir === "." ? "" : `-C "${dir}" `}checkout HEAD`, files.map((f) => path.posix.relative(dir, f))));
+  return [...checkout, ...commands("git clean -f", created)];
 }
 
 const section = (title, lines) => (lines.length ? `\n${title} (${lines.length}):\n  ${lines.join("\n  ")}` : "");
@@ -416,6 +501,8 @@ const attention = (p) => [
   section("Blockers read as a guess", p.guesses.map((g) => `${g.file}: ${g.text} → ${g.blockers.join(", ") || "no ticket"}`)),
   section("Blockers not understood. The line stays in the text and `blocked-by` gets only what is certain", p.openBlockers.map((o) => `${o.id}: ${o.text}`)),
   section("Links to files that are not converted. They will point nowhere after the move", p.deadLinks.map((d) => `${d.file}: ${d.link}`)),
+  section("Links that fit more than one file, left as they are", p.ambiguousLinks.map((a) => `${a.file}: ${a.link} fits ${a.fits.join(", ")}`)),
+  section("Old names in files that are not changed. Fix them by hand", p.references.map((r) => `${r.file}: ${r.old} → ${r.new}`)),
   section("To do by hand", p.manual),
 ].filter(Boolean).join("\n");
 
@@ -427,6 +514,7 @@ function printPlan(p) {
     console.log(section(type, files.map((f) => `${f.from} → ${f.to === f.from ? "same name" : f.to} (created ${f.created}` +
       `${f.status ? `, status ${f.status}` : ""}${{ file: "", checklist: ", from the checklist", default: ", none was written" }[f.statusFrom]}${f.blockers.length ? `, blocked by ${f.blockers.join(", ")}` : ""})`)));
   }
+  if (p.updates.length) console.log(section("Notes that change too, for their links or lists", p.updates));
   if (p.notConverted.length) console.log(section("Not converted, left where they are", p.notConverted));
   if (attention(p)) console.log(attention(p));
   if (p.refusals.length) console.log(`\nCannot be applied yet:\n${p.refusals.join("\n")}`);
@@ -444,15 +532,15 @@ function applyPlan(vault, folder, id, answers, json) {
   const { created, changed, error } = write(repoDir, p.writes);
   if (error) {
     console.error(`Writing failed halfway: ${error.message}${section("Created", created)}${section("Changed or removed", changed)}\n\n` +
-      `To undo it, run in ${repoDir}:\n${undoCommands(created, changed).map((c) => `  ${c}`).join("\n")}`);
+      `To undo it, run in ${repoDir}:\n${undoCommands(folder, created, changed).map((c) => `  ${c}`).join("\n")}`);
     return 1;
   }
   const checks = p.writes.map((w) => ({ file: w.to, problems: (check(path.join(repoDir, w.to))?.problems || []).map((x) => x.text) }))
     .filter((c) => c.problems.length);
-  const { skipped, disagreements, guesses, openBlockers, deadLinks, manual } = p;
+  const { skipped, disagreements, guesses, openBlockers, deadLinks, ambiguousLinks, references, manual } = p;
   const moved = p.writes.filter((w) => w.from !== w.to).map(({ from, to }) => ({ from, to }));
   const updated = p.writes.filter((w) => w.from === w.to).map((w) => w.to);
-  if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, guesses, openBlockers, deadLinks, manual, checks }, null, 2)); return 0; }
+  if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, guesses, openBlockers, deadLinks, ambiguousLinks, references, manual, checks }, null, 2)); return 0; }
   console.log(`Converted ${moved.length} files. Nothing is committed.` + section("Moved", moved.map((m) => `${m.from} → ${m.to}`)) +
     section("Updated", updated));
   if (attention(p)) console.log(attention(p));
