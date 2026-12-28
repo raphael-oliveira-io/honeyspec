@@ -1,4 +1,12 @@
+---
+note-type: glossary
+project: honeyspec
+tags: [glossary, honeyspec]
+created: 2026-11-20
+---
 # Honeyspec
+
+Back to [[honeyspec]] · [[System Glossary]]
 
 A Claude Code plugin that lays an Obsidian vault over a system of one or more repos developed with an SDD, so specs, tickets and decisions from every repo are readable and linked in one graph without changing how the SDD's skills work.
 
@@ -38,6 +46,10 @@ _Avoid_: knowledge base, wiki, docs (too broad)
 The note in the Hub that states how every note in the vault must be written, and whose presence opts the vault into validation.
 _Avoid_: Padrao-Obsidian, style guide, standard
 
+**Existing files**:
+The specs, tickets, maps, ADRs and project glossary of a project that are not in the vault format, most often because they were written before the setup.
+_Avoid_: legacy notes, old notes, unadopted notes
+
 ### Rules
 
 **Core**:
@@ -67,3 +79,7 @@ _Avoid_: feature-index, summary note, wrapper
 **SDD configured**:
 A project where the chosen SDD's skills and their configuration are already in place, so the Obsidian adaptation can be applied on top.
 _Avoid_: installed, ready
+
+**Convert**:
+To bring a project's existing files into the vault format without changing what they say.
+_Avoid_: migrate (the rename from sdd-vault), adopt, import

@@ -13,12 +13,13 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 ## Specs
 | Feature | Stage | Note |
 |---|---|---|
-| convert-existing-specs | brief → **next: `/grill-with-docs`** | [[convert-existing-specs - brief]] |
+| convert-existing-specs | tickets → **next: `/implement` 01** | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 
 ## Decisions
+- [[honeyspec-0008-convert-existing-files-by-script]]
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
-- Project glossary: `GLOSSARY.md`, written during the grilling
+- Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
