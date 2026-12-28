@@ -1,0 +1,19 @@
+# 01: Status history on tickets
+
+**What to build:** tickets keep a `status-history` list of `"<status> <YYYY-MM-DD>"` items, and the agent appends one at every status change.
+- **Profile rule:** a `status-history` rule in the Matt profile switches the check on.
+- **The hook:** when a write changes a ticket's status compared with its version at git `HEAD`, the note hook warns if the history is missing or does not end with the new status. A new file or a repo with no commits counts as a change. The hook does not check the date or the order of earlier items. It warns and never blocks.
+- **The block:** the Matt profile's `issue-tracker.md` block adds the field to the ticket frontmatter example and says to append at every status change. Existing repos then show an outdated block.
+
+See [the spec](../spec.md).
+
+**Blocked by:** done-review 01 (the comparison with `HEAD`)
+
+**Status:** ready-for-agent
+
+- [ ] A status change without a matching last history item gets a warning
+- [ ] A matching history passes in silence
+- [ ] An edit with no status change gets no warning, even with no history
+- [ ] A new ticket file counts as a change
+- [ ] A profile without the rule produces no check, and `hook-mode: block` never blocks on it
+- [ ] The block carries the instruction, and an older block is reported as outdated
