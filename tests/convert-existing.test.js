@@ -34,6 +34,7 @@ function planJson(vault, folder) {
 test("the plan gives each existing file's kind, current path and new path", () => {
   const vault = makeVault("api");
   addExisting(path.join(vault, "api"));
+  commitAll(path.join(vault, "api"), "2026-01-10T12:00:00Z");
   const p = planJson(vault, "api");
   assert.deepStrictEqual(p.convert.map((f) => [f.type, f.from, f.to]), [
     ["spec", ".scratch/login/spec.md", "docs/specs/login/login - spec.md"],
@@ -92,9 +93,10 @@ test("without --json the plan is printed for a person", () => {
   addExisting(path.join(vault, "api"));
   write(vault, "api/.scratch/todo.txt", "x");
   const out = plan(vault, "api").stdout;
-  assert.match(out, /^api \(api\/\): 5 to convert/);
-  assert.match(out, /ticket \(1\):\n {2}\.scratch\/login\/issues\/01-form\.md → docs\/specs\/login\/issues\/login-01-form\.md \(created \d{4}-\d\d-\d\d\)/);
-  assert.match(out, /GLOSSARY\.md → same name/);
+  assert.match(out, /^api \(api\/\): 2 to convert/);
+  assert.match(out, /ticket \(1\):\n {2}\.scratch\/login\/issues\/01-form\.md → docs\/specs\/login\/issues\/login-01-form\.md \(created \d{4}-\d\d-\d\d, status done\)/);
+  assert.match(out, /does not convert yet \(3\):[\s\S]*GLOSSARY\.md/);
+  assert.match(out, /Cannot be applied yet:\nNot in git/);
   assert.match(out, /Not converted, left where they are \(1\):\n {2}\.scratch\/todo\.txt/);
 });
 

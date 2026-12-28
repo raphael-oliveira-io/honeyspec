@@ -77,7 +77,7 @@ test("a new repo with the SDD set up but not the vault format is missing blocks 
 test("a repo dropped from the entry note's Projects table is not registered", () => {
   const vault = makeVault("api");
   const entry = path.join(vault, "_Hub", "Sys.md");
-  fs.writeFileSync(entry, fs.readFileSync(entry, "utf8").replace(/^\| \[\[api\]\].*\n/m, ""));
+  fs.writeFileSync(entry, fs.readFileSync(entry, "utf8").replace(/^\| \[\[api\]\].*\r?\n/m, ""));
   assert.deepStrictEqual(status(vault).api.states, ["not-registered"]);
 });
 

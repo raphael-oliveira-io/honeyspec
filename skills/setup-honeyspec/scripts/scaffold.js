@@ -33,7 +33,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, outsideCwd, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
@@ -127,14 +127,9 @@ function registerIn(file, heading, line, repo, belongs, report) {
   if (!fs.existsSync(file)) return;
   const text = fs.readFileSync(file, "utf8");
   if (text.includes(`[[${repo}]]`)) { report.skipped.push(`${file} (already lists [[${repo}]])`); return; }
-  const lines = text.split("\n");
-  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
-  if (start === -1) { report.manual.push(`Link [[${repo}]] from ${file} by hand (it has no "## ${heading}" section).`); return; }
-  let at = start + 1;
-  for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i++) if (belongs(lines[i])) at = i + 1;
-  if (at === start + 1) { lines.splice(at, 0, ""); at++; }
-  lines.splice(at, 0, line);
-  fs.writeFileSync(file, lines.join("\n"));
+  const next = insertUnder(text, heading, line, belongs);
+  if (next === null) { report.manual.push(`Link [[${repo}]] from ${file} by hand (it has no "## ${heading}" section).`); return; }
+  fs.writeFileSync(file, next);
   report.updated.push(`${file} (registered [[${repo}]])`);
 }
 

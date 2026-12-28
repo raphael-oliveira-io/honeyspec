@@ -71,9 +71,9 @@ function vaultNotes(vault, ignored) {
   return out;
 }
 
-// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`.
+// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
 function wikilinkTargets(text) {
-  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].trim().replace(/\.md$/i, "").toLowerCase());
+  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
 }
 
 // Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope.
@@ -243,4 +243,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, frontmatter, readNote, requiredFields, hasBackLine };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine };

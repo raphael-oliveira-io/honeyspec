@@ -118,6 +118,12 @@ test("a note that nothing links to gets a warning", () => {
   assert.doesNotMatch(r.context, /Fix the note now/);
 });
 
+test("a link in a table, with its bar escaped, counts as a link", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/table.md", note("note", "", "# table\n\nBack to [[repo-a]]\n\n| a |\n|---|\n| [[listed\\|here]] |"));
+  assert.strictEqual(hook(write(vault, "repo-a/docs/listed.md", note("note", "", "# listed\n\nBack to [[repo-a]]"))).context, "");
+});
+
 test("the profile's extra fields are required", () => {
   const vault = makeVault();
   const file = write(vault, "repo-a/docs/specs/feat/issues/feat-01-one.md", note("ticket", "feature: feat\nstatus: ready-for-agent\n", "# 01\n\nBack to [[feat - spec]]"));
