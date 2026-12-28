@@ -1,0 +1,7 @@
+/* Written by honeyspec: hides code folders from Obsidian's file explorer. The folders themselves are not changed.
+   Change it with the setup-honeyspec skill, or turn it off in Settings → Appearance → CSS snippets. */
+
+/* honeyspec:begin . */
+/* this repo: only _Hub, docs, profiles, sandbox, skills, tests are shown */
+.nav-folder:not(.mod-root):has(> .nav-folder-title:not([data-path="_Hub"]):not([data-path^="_Hub/"]):not([data-path="docs"]):not([data-path^="docs/"]):not([data-path="profiles"]):not([data-path^="profiles/"]):not([data-path="sandbox"]):not([data-path^="sandbox/"]):not([data-path="skills"]):not([data-path^="skills/"]):not([data-path="tests"]):not([data-path^="tests/"])) { display: none; }
+/* honeyspec:end . */
