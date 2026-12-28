@@ -38,6 +38,10 @@ function frontmatter(text) {
 const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 
+// The frontmatter fields a note of this type needs: the core ones and the profile's.
+const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(text);
+
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
   let filters = [];
@@ -112,8 +116,7 @@ function check(filePath) {
   } else {
     noteType = (props.get("note-type") || "").split(/\s/)[0];
     tags = props.get("tags") || "";
-    const needed = [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
-    const missing = needed.filter((k) => !props.has(k));
+    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
@@ -121,7 +124,7 @@ function check(filePath) {
 
   // 2. Links. The entry note (note-type hub + tag moc) is the root and goes back to nothing.
   const isRootMoc = noteType === "hub" && /\bmoc\b/.test(tags);
-  if (!isRootMoc && !/^Back to \[\[.+?\]\]/m.test(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
+  if (!isRootMoc && !hasBackLine(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
   const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
   const relMdLinks = [...prose.matchAll(/\]\((?!https?:)([^)]+\.md)(#[^)]*)?\)/g)].map((m) => m[1]);
   if (relMdLinks.length) error(`Relative markdown links between notes (use wikilinks [[...]]): ${relMdLinks.slice(0, 5).join(", ")}.`);
@@ -240,4 +243,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check };
+module.exports = { check, frontmatter, readNote, requiredFields, hasBackLine };

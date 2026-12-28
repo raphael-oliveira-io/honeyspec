@@ -24,6 +24,13 @@
       "default": "GLOSSARY"
     }
   },
+  "existing": [
+    { "type": "spec", "from": ".scratch/{feature}/spec.md", "to": "docs/specs/{feature}/{feature} - spec.md" },
+    { "type": "map", "from": ".scratch/{feature}/map.md", "to": "docs/specs/{feature}/{feature} - map.md" },
+    { "type": "ticket", "from": ".scratch/{feature}/issues/{number}-{slug}.md", "to": "docs/specs/{feature}/issues/{feature}-{number}-{slug}.md" },
+    { "type": "adr", "from": "docs/adr/{number}-{slug}.md", "to": "docs/adr/{project}-{number}-{slug}.md" },
+    { "type": "glossary", "from": "{glossary}.md", "to": "{glossary}.md" }
+  ],
   "fields": {
     "spec": ["feature", "status"],
     "brief": ["feature", "status"],

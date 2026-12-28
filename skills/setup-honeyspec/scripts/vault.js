@@ -26,6 +26,14 @@ function realPath(p) {
   return parent === p ? p : path.join(realPath(parent), path.basename(p));
 }
 
+// Why a script must refuse this vault folder, when it is not the folder the session runs in or one inside it, or "".
+function outsideCwd(vault) {
+  const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
+  if (!fromCwd.startsWith("..") && !path.isAbsolute(fromCwd)) return "";
+  return `${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
+    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`;
+}
+
 function fill(text, vars) {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -90,4 +98,4 @@ function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { renameMarkers, BEGIN, END, findVault, realPath, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { renameMarkers, BEGIN, END, findVault, outsideCwd, fill, walk, detectGlossary, entryNote, profileBlocks, blockIn };

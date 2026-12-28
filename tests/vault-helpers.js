@@ -39,4 +39,15 @@ function makeVault(...repos) {
   return vault;
 }
 
-module.exports = { SCRIPTS, node, makeRepo, makeVault };
+// Makes the folder a real git repo, if it is not one yet, and commits everything in it with the given date.
+function commitAll(dir, date) {
+  const git = (...argv) => {
+    const r = spawnSync("git", argv, { cwd: dir, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+    assert.strictEqual(r.status, 0, r.stderr);
+  };
+  git("init", "-q");
+  git("add", "-A");
+  git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "test");
+}
+
+module.exports = { SCRIPTS, node, makeRepo, makeVault, commitAll };

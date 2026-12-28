@@ -33,7 +33,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, realPath, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, outsideCwd, fill, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
@@ -147,12 +147,8 @@ if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
 
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
-const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
-if (fromCwd.startsWith("..") || path.isAbsolute(fromCwd)) {
-  console.error(`${vault} is outside the current folder (${process.cwd()}). The vault is the folder this session runs in: ` +
-    `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`);
-  process.exit(1);
-}
+const outside = outsideCwd(vault);
+if (outside) { console.error(outside); process.exit(1); }
 const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
 const profile = sdd && loadProfile(sdd);
