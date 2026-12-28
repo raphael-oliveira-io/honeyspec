@@ -111,7 +111,8 @@ First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>
    Say that nothing on disk moves (a CSS snippet only changes what the explorer draws), that code folders added later are hidden too, and that it can be changed any time (see [Code folders in the file explorer](#code-folders-in-the-file-explorer)).
 4. If the repo already had code, write `docs/<Repo> - current state.md` with the same frontmatter as the project note but `note-type: note` and `tags: [note, <slug>]`, and `Back to [[<Repo>]]` below the title: what the code does today and its known problems. Link it from the project note.
 5. Run the validator on every note created or changed, in the Hub and in the repo: `node <skill>/scripts/check-obsidian-note.js "<note.md>"`, one note per call. No output means the note passes; otherwise fix what it reports.
-6. Tell the user the next step that `adaptation.md` gives.
+6. Look for files the repo had before the setup: `node <skill>/scripts/convert-existing.js plan --vault . --counts --folder <repo path relative to the vault, or . in a single-repo vault>`. It writes nothing. If it prints a line, tell the user in one sentence how many existing files of each kind are not in the vault format, and that `/honeyspec:convert-existing`, run in this folder once the repo is committed, shows a plan to convert them whenever they want. Do not ask whether to convert, and convert nothing. If it prints nothing, do not mention it.
+7. Tell the user the next step that `adaptation.md` gives.
 
 ## Code folders in the file explorer
 

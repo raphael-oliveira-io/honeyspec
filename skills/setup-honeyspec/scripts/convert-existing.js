@@ -4,6 +4,7 @@
 //
 // Usage:
 //   node convert-existing.js plan  --vault <dir> --folder <repo path relative to the vault, or . > [--answers <a>] [--json]
+//   node convert-existing.js plan --vault <dir> --counts [--folder <repo path>]
 //   node convert-existing.js apply --vault <dir> --folder <repo path> --plan <id> [--answers <a>] [--json]
 //
 // "plan" prints what would be converted, with each file's current path, new path, `created` date, status and blockers,
@@ -13,6 +14,9 @@
 // A blocker that is not a plain number is an open item, with an id. --answers "<item>=<ticket>; <item>=<ticket>, <ticket>"
 // says which tickets it names, by note name or as <feature>-<number>, or "none". The plan marks them as guesses, and apply
 // needs the same answers. An item with no answer keeps its line in the text.
+//
+// With --counts, plan prints only one line per project that has something to convert, with how many files of each kind,
+// for every project of the vault or the one given.
 //
 // "apply" computes the plan again and carries it out, only when its id is still the one given: the files are moved and
 // rewritten, each kind gets its line in the project note, and the note check runs on every result. Nothing is
@@ -555,8 +559,10 @@ const attention = (p) => [
   section("To do by hand", p.manual),
 ].filter(Boolean).join("\n");
 
+const title = (p) => `${p.project} (${p.folder === "." ? "this repo" : p.folder + "/"})`;
+
 function printPlan(p) {
-  const where = `${p.project} (${p.folder === "." ? "this repo" : p.folder + "/"})`;
+  const where = title(p);
   console.log(p.convert.length ? `${where}: ${p.convert.length} to convert` : `${where}: nothing to convert`);
   for (const type of new Set(p.convert.map((f) => f.type))) {
     const files = p.convert.filter((f) => f.type === type);
@@ -568,6 +574,15 @@ function printPlan(p) {
   if (attention(p)) console.log(attention(p));
   if (p.refusals.length) console.log(`\nCannot be applied yet:\n${p.refusals.join("\n")}`);
   else if (p.convert.length) console.log(`\nPlan id: ${p.id}`);
+}
+
+function printCounts(vault, folder) {
+  for (const f of folder ? [folder] : vaultStatus(vault).map((p) => p.folder)) {
+    const p = conversionPlan(vault, f);
+    if (p.failed || !p.convert.length) continue;
+    const types = [...new Set(p.convert.map((c) => c.type))];
+    console.log(`${title(p)}: ${types.map((t) => `${t} ${p.convert.filter((c) => c.type === t).length}`).join(", ")}`);
+  }
 }
 
 function applyPlan(vault, folder, id, answers, json) {
@@ -599,17 +614,23 @@ function applyPlan(vault, folder, id, answers, json) {
 
 function main(argv) {
   const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
-  const [mode] = argv;
+  const [mode] = argv, counts = mode === "plan" && argv.includes("--counts");
   const vaultArg = option("--vault"), folderArg = option("--folder"), id = option("--plan"), answers = option("--answers");
-  if (!["plan", "apply"].includes(mode) || !vaultArg || !folderArg || (mode === "apply" && !id)) {
+  if (!["plan", "apply"].includes(mode) || !vaultArg || (!folderArg && !counts) || (mode === "apply" && !id)) {
     console.error("Usage: convert-existing.js plan --vault <dir> --folder <repo path, or . > [--answers <a>] [--json]\n" +
+      "       convert-existing.js plan --vault <dir> --counts [--folder <repo path>]\n" +
       "       convert-existing.js apply --vault <dir> --folder <repo path, or . > --plan <id> [--answers <a>] [--json]");
     return 1;
   }
   const vault = path.resolve(vaultArg);
-  const folder = path.posix.normalize(folderArg.replace(/\\/g, "/")).replace(/(.)\/+$/, "$1");
+  const folder = folderArg && path.posix.normalize(folderArg.replace(/\\/g, "/")).replace(/(.)\/+$/, "$1");
   const json = argv.includes("--json");
   const outside = outsideCwd(vault);
+  if (counts) {
+    if (outside) console.error(outside);
+    else printCounts(vault, folder);
+    return outside ? 1 : 0;
+  }
   if (mode === "apply" && !outside) return applyPlan(vault, folder, id, answers, json);
   const { writes, failed, ...p } = outside ? emptyPlan(folder, outside) : conversionPlan(vault, folder, answers);
   if (json) console.log(JSON.stringify(p, null, 2));

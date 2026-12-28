@@ -43,7 +43,7 @@ Add one line for the Hub: the profile section of Note-Conventions is refreshed i
 
 A vault made when the plugin was called sdd-vault (up to 0.1.2) shows `outdated-blocks` in every repo. Say in the plan that the old name in the block markers, Note-Conventions and the code-folder CSS snippet becomes honeyspec; the Hub command below does it for the whole vault.
 
-If every repo is up to date, say so, run the Hub step below (it changes nothing when the section is current), and stop.
+If every repo is up to date, say so, run the Hub step below (it changes nothing when the section is current), do [step 6](#6-suggest-the-conversion), and stop.
 
 For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature, and a one-line description. Then ask whether to hide its code folders: run `node <scripts>/code-folders.js list --vault . --folder <folder>` and show the lists, as the setup does. Repos already in the vault keep their code-folder choice: do not ask.
 
@@ -61,3 +61,11 @@ Then ask **once** to apply the whole plan. A multiple-choice question needs two 
 ## 5. Check and report
 
 Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date`. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step: fill in the brief, then `/grill-with-docs` on it from a session inside that repo.
+
+## 6. Suggest the conversion
+
+```
+node <scripts>/convert-existing.js plan --vault . --counts
+```
+
+It writes nothing, and prints one line per project with files that are not in the vault format, most often written before the setup. If it prints any, show how many of each kind each project has, and say that `/honeyspec:convert-existing`, run in this folder once the repo is committed, shows a plan to convert one project whenever they want. Do not ask whether to convert, and convert nothing. If it prints nothing, do not mention it.

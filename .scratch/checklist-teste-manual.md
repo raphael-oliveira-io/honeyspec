@@ -59,6 +59,19 @@ Na pasta do vault, rode `/sdd-vault:update-vault`.
 - [ ] Se você escolheu esconder as pastas de código, `src/` e as outras somem do explorador.
 - [ ] O grafo liga Hub, projeto, spec e tickets.
 
+## 8. Converter arquivos de antes do setup
+
+Use um repo que já tinha specs, tickets ou ADRs antes do setup, com tudo commitado.
+
+- [ ] No fim do setup, e também no fim do `/honeyspec:update-vault`, o agente diz quantos arquivos de cada tipo achou e cita `/honeyspec:convert-existing`. Ele não pergunta se deve converter e não converte nada.
+- [ ] Num repo sem arquivos antigos, ele não fala do assunto.
+- [ ] Na pasta do vault, `/honeyspec:convert-existing` mostra o plano inteiro e pede **uma** confirmação. Os bloqueios escritos em prosa aparecem como palpites, com o texto original.
+- [ ] Com uma alteração sem commit num desses arquivos, ela recusa, diz quais são e não muda nada.
+- [ ] Depois de confirmar, os arquivos saem de `.scratch/`, a checagem das notas não reclama e nada é commitado.
+- [ ] O `git diff` não mostra texto perdido.
+- [ ] No Obsidian, as notas convertidas aparecem no explorador e no grafo, ligadas à nota do projeto.
+- [ ] Rodando de novo, ela diz que não há nada a converter.
+
 ## Quando algo der errado, anote
 
 - a mensagem exata, ou um print;
