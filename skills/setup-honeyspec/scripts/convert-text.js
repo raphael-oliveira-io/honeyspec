@@ -93,8 +93,20 @@ function labelLine(lines, code, end, label) {
   return null;
 }
 
-// file: { text, fields, values, parent, status: { label, default, checklist }, blockers: { label, read(value) }, link(dest) }
+// A known status written in the text in some other way, which stays there, or "": as a list item above the first section
+// ("* Status: accepted"), or opening the section named like the label ("## Status" and "Accepted" below it).
+function statusInText(lines, code, top, sections, { label, known }) {
+  const item = new RegExp(`^[*+-]\\s+\\**${escapeRegExp(label)}\\**:\\**\\s*`, "i");
+  const listed = lines.slice(0, top).find((l, i) => !code[i] && item.test(l))?.replace(item, "");
+  const heading = sections.find((h) => h.text.toLowerCase() === label.toLowerCase());
+  const first = listed ?? (heading && lines.slice(heading.line + 1).find((l) => !blank(l)));
+  const word = first?.match(/^[*`]*([A-Za-z][\w-]*)/)?.[1].toLowerCase();
+  return known.includes(word) ? word : "";
+}
+
+// file: { text, fields, values, back, status: { label, default, known, checklist }, blockers: { label, read(value) }, link(dest) }
 //   fields: the frontmatter fields the note needs, in order. values: the ones known beforehand.
+//   back: the links of the `Back to` line. status.known are the statuses statusInText looks for, and
 //   status.checklist is what the spec's checklist says, for a file with no status of its own. read(value, section) gives
 //   { links: [note name], stays, open, guesses } for a blocker line, or for a section with that heading (see
 //   convert-blockers.js). link(dest) gives { name, text } when dest is another converted file, "stays" when it is any
@@ -121,7 +133,8 @@ function convertText(file) {
     const line = labelLine(lines, code, top, file.status.label);
     status = (line?.value || "").replace(/^`([^`]+)`$/, "$1");
     if (status) moved.add(line.index);
-    else {
+    else status = statusInText(lines, code, top, sections, file.status);
+    if (!status) {
       statusFrom = file.status.checklist ? "checklist" : "default";
       status = file.status.checklist || file.status.default;
     }
@@ -167,7 +180,7 @@ function convertText(file) {
   }
 
   if (!hasBackLine(plainText(body))) {
-    const back = `Back to [[${file.parent}]]${eol}`;
+    const back = `Back to ${file.back}${eol}`;
     if (titleAt === -1) out.unshift(back, eol);
     else {
       if (!out[titleAt].endsWith("\n")) out[titleAt] += eol;
@@ -194,7 +207,7 @@ function checkText(file, result, movedLines) {
   };
   const old = kept(before.body), now = kept(after.body);
   for (const line of movedLines) old.splice(old.indexOf(shown(line)), 1);
-  if (!hasBackLine(plainText(before.body))) now.splice(now.findIndex((l) => bare(l) === shown(`Back to [[${file.parent}]]`)), 1);
+  if (!hasBackLine(plainText(before.body))) now.splice(now.findIndex((l) => bare(l) === shown(`Back to ${file.back}`)), 1);
   // A last line without a line break may have gained one.
   const text = (lines) => lines.join("").replace(/\r?\n$/, "");
   return text(old) === text(now) ? "" : "its text would change in some other way";

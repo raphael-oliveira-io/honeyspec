@@ -1,6 +1,6 @@
 ---
 name: convert-existing
-description: Converts a project's existing specs and tickets, written before the honeyspec setup or left outside the vault format, into the format of its Obsidian vault (names, folders, frontmatter, wikilinks). It shows a plan, asks once, and leaves the result uncommitted. Use when the user wants earlier specs and tickets to appear in the vault, or asks to convert or bring in existing files.
+description: Converts a project's existing specs, tickets, maps, ADRs and glossary, written before the honeyspec setup or left outside the vault format, into the format of its Obsidian vault (names, folders, frontmatter, wikilinks). It shows a plan, asks once, and leaves the result uncommitted. Use when the user wants earlier specs, tickets or ADRs to appear in the vault, or asks to convert or bring in existing files.
 ---
 
 # Convert a project's existing files
@@ -28,7 +28,7 @@ Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each
 node <scripts>/convert-existing.js plan --vault . --folder <folder> --json
 ```
 
-It writes nothing. If it exits 1, show what `refusals` says and stop: the project needs the setup or `/honeyspec:update-vault` first. If no item of `convert` has `ready: true`, say there is nothing to convert, name any item with `ready: false` (this version does not convert that kind yet), and stop.
+It writes nothing. If it exits 1, show what `refusals` says and stop: the project needs the setup or `/honeyspec:update-vault` first. If `convert` is empty, say there is nothing to convert and stop.
 
 If `refusals` is not empty, the plan is good but cannot be applied yet. Show each refusal with every file it names, say what the user can do about it, and stop. Do not commit, stash or rename anything for them.
 
@@ -50,12 +50,12 @@ Skip this step when there are no open items.
 
 Run the last plan command again without `--json`, with the same answers, and show the user what it prints, whole: each file's current and new path, date and status are there for them to check. Then point out in a few lines what deserves a look first:
 
-- files with `statusFrom: "default"`: no status was written anywhere, so they get `needs-triage`;
+- files with `statusFrom: "default"`: no status was written anywhere, so a spec, ticket or map gets `needs-triage` and an ADR gets `accepted`;
 - `disagreements`: a ticket and its spec's checklist gave different statuses. The ticket's is used, and the checklist is corrected;
 - `guesses`: **your** readings of blockers. Show every one, with its original text and the ticket you chose, and say that they are guesses and that confirming the plan accepts them;
 - `openBlockers`: blockers you left without an answer. The line stays in the text;
 - `deadLinks`: links that will point nowhere after the move, for the user to fix afterwards;
-- `skipped`, `notConverted` and the kinds not converted yet: these files stay where they are.
+- `skipped` and `notConverted`: these files stay where they are.
 
 Then ask **once** to apply the whole plan. A multiple-choice question needs two real options (apply, or stop). If the user corrects a guess, run the plan again with the new answer and show it again. On stop, nothing has changed.
 
@@ -72,6 +72,6 @@ node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id>
 
 ## 6. Report
 
-The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Every converted note should pass.
+The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Every converted note should pass, except for relative links to files that are not notes of the vault, such as a README, which stay as they were.
 
 Tell the user how many files were converted, what is left to do by hand (blockers left in the text, dead links), and that **nothing is committed**: they review the diff and commit it. Do not commit.

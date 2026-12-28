@@ -15,17 +15,18 @@
 // needs the same answers. An item with no answer keeps its line in the text.
 //
 // "apply" computes the plan again and carries it out, only when its id is still the one given: the files are moved and
-// rewritten, each spec gets its row in the project note, and the note check runs on every result. So far it converts
-// specs and tickets (READY); the other kinds are only listed. Nothing is committed.
+// rewritten, each kind gets its line in the project note, and the note check runs on every result. Nothing is
+// committed.
 //
 // What the script knows about the SDD is the profile's `existing`:
 //   lines   how the status and blocker lines are written: label, the default and known statuses, the wordings for
 //           "no blocker"
-//   files   per kind of file { type, from, to, parent, list, checklist }. `from` and `to` are paths in the project, `parent` is
-//           the note it goes back to, `list` the line it gets in the project note and `checklist` the kind of file its
-//           `## Tickets` section lists. They hold placeholders:
+//   files   per kind of file { type, from, to, parent, status, list, checklist }. `from` and `to` are paths in the
+//           project, `parent` is the note or notes it goes back to, `status` what differs from `lines`, `list` the line
+//           it gets in the project note and `checklist` the kind of file its `## Tickets` section lists. They hold
+//           placeholders:
 //           {project}, {repo} and {glossary} have one value per project; {feature}, {number} and {slug} are read from
-//           the file's current path; {name} and {status} are the new note's.
+//           the file's current path; {link} and {status} are the new note's.
 // Every other file in the folders the `from` paths name is reported as not converted.
 
 const crypto = require("crypto");
@@ -40,7 +41,6 @@ const { convertText, yaml, blockerLinks } = require("./convert-text");
 const { noteName, parseAnswers, wrongAnswers, readBlockers } = require("./convert-blockers");
 const { isClosed, checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
 
-const READY = new Set(["spec", "ticket"]);
 const PLACEHOLDERS = { feature: "[^/]+", number: "\\d+", slug: "[^/]+" };
 
 // The path pattern with the values it has one of, leaving the other placeholders as they are.
@@ -134,28 +134,31 @@ function conversionPlan(vault, folder, answersText) {
     return { ...kind, from, to, fromRe: patternRegExp(from), toRe: patternRegExp(to) };
   });
   const { convert, notConverted } = findExisting(repoDir, layout, profile);
-  const ready = convert.filter((f) => f.ready);
   const { answers, wrong } = parseAnswers(answersText);
   const there = ticketsThere(vault, folder, layout, profile, answers.size > 0);
+  // How a wikilink names a note: names that repeat across projects, such as the glossary's, need the path in the vault.
+  const repeated = new Set(profile.rules?.["unique-name-exceptions"] || []);
+  const linkName = (rel) => (repeated.has(noteName(rel)) ? path.posix.join(folder, rel).replace(/\.md$/i, "") : noteName(rel));
+  const context = { vault, repoDir, there, layout, profile, values, answers, linkName };
 
   // A file that cannot be converted stays, so links to it stay too, and that changes the files that hold them.
   const skipped = [];
-  for (const f of ready) if (/[#^|[\]\\]/.test(noteName(f.to))) skipped.push({ from: f.from, reason: "Obsidian cannot link to a name with any of # ^ | [ ] \\" });
+  for (const f of convert) if (/[#^|[\]\\]/.test(noteName(f.to))) skipped.push({ from: f.from, reason: "Obsidian cannot link to a name with any of # ^ | [ ] \\" });
   let results;
   while (true) {
-    const going = ready.filter((f) => !skipped.some((s) => s.from === f.from));
-    results = convertAll(repoDir, going, there, layout, profile, values, answers);
+    const going = convert.filter((f) => !skipped.some((s) => s.from === f.from));
+    results = convertAll(going, context);
     const bad = results.filter((r) => r.problem);
     if (!bad.length) break;
     skipped.push(...bad.map((r) => ({ from: r.file.from, reason: r.problem })));
   }
 
   const items = new Set(results.flatMap((r) => [...r.openBlockers, ...r.guesses].map((o) => o.id)));
-  wrong.push(...wrongAnswers(answers, items, [...ready, ...there]));
+  wrong.push(...wrongAnswers(answers, items, [...convert, ...there]));
   if (wrong.length) return emptyPlan(folder, `These answers cannot be used:\n  ${wrong.join("\n  ")}`);
 
   const writes = results.map((r) => ({ from: r.file.from, to: r.file.to, text: r.text }));
-  const { note, manual } = projectNote(repoDir, repo, results);
+  const { note, manual } = projectNote(context, results);
   if (note) writes.push(note);
   for (const { file, ...r } of results) Object.assign(file, { status: r.status, statusFrom: r.statusFrom, blockers: r.blockers });
   const plan = {
@@ -173,7 +176,7 @@ function conversionPlan(vault, folder, answersText) {
   return { ...plan, writes };
 }
 
-// The project's existing files: { convert: [{ type, from, to, created, ready, kind, match }], notConverted: [path] }.
+// The project's existing files: { convert: [{ type, from, to, created, kind, match }], notConverted: [path] }.
 function findExisting(repoDir, layout, profile) {
   const inFormat = (rel, type) => {
     const text = readNote(path.join(repoDir, rel));
@@ -187,12 +190,13 @@ function findExisting(repoDir, layout, profile) {
     // A file that already has its new name may still lack frontmatter or the back line.
     const kind = layout.find((k) => k.fromRe.test(from)) || layout.find((k) => k.toRe.test(from));
     if (!kind) { notConverted.push(from); continue; }
-    const match = from.match(kind.fromRe)?.groups;
-    const to = match ? fillPattern(kind.to, match) : from;
+    const old = from.match(kind.fromRe);
+    const match = (old || from.match(kind.toRe)).groups || {};
+    const to = old ? fillPattern(kind.to, match) : from;
     if (to === from && inFormat(from, kind.type)) continue;
     const file = path.join(repoDir, from);
     const created = frontmatter(readNote(file))?.get("created") || createdDate(file, commits.get(from));
-    convert.push({ type: kind.type, from, to, created, ready: READY.has(kind.type), kind, match });
+    convert.push({ type: kind.type, from, to, created, kind, match });
   }
   const order = layout.map((k) => k.type);
   convert.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
@@ -219,27 +223,30 @@ function ticketsThere(vault, folder, layout, profile, others) {
 // Each file's result from convertText, with the file it belongs to and, for a ticket, what its spec's checklist says when
 // that is something else. Specs come first, because a ticket with no status takes the checklist's, and they get their
 // checklist last, when every ticket's status is known.
-function convertAll(repoDir, files, there, layout, profile, values, answers) {
+function convertAll(files, { vault, repoDir, there, layout, profile, values, answers, linkName }) {
   const text = (rel) => fs.readFileSync(path.join(repoDir, rel), "utf8");
   const byOldPath = new Map(files.map((f) => [f.from, f]));
   const tickets = [...files.filter((f) => hasBlockers(f.kind, profile)), ...there];
-  const names = new Set([...files.map((f) => noteName(f.to)), ...candidates(repoDir, layout.map((k) => k.to)).map(noteName)]);
+  // The notes with their new names already, which links and `Back to` lines can point at too.
+  const inPlace = new Set(candidates(repoDir, layout.map((k) => k.to)).filter((rel) => layout.some((k) => k.toRe.test(rel))));
+  const names = new Set([...files.map((f) => f.to), ...vaultNotes(vault, makeIgnored(vault, []))].map(noteName));
   const { status, "blocked-by": blockedBy } = profile.existing.lines;
 
   const convertOne = (file, checklist) => {
     const raw = fs.readFileSync(path.join(repoDir, file.from));
     if (!Buffer.from(raw.toString("utf8")).equals(raw)) return { file, problem: "it is not UTF-8 text" };
-    const parent = fillPattern(file.kind.parent, { ...values, ...file.match });
+    const parents = [file.kind.parent].flat().map((p) => fillPattern(p, { ...values, ...file.match })).filter((p) => names.has(p));
+    const staysInFolder = path.posix.dirname(file.from) === path.posix.dirname(file.to);
     const result = convertText({
       text: raw.toString("utf8"),
       fields: requiredFields(profile, file.type),
       values: {
         "note-type": file.type, project: yaml(values.project), tags: `[${file.type}, ${yaml(values.project)}]`,
-        created: file.created, feature: yaml(file.match.feature),
+        created: file.created, feature: yaml(file.match.feature || ""),
       },
       // A ticket whose feature has no spec goes back to the project note.
-      parent: names.has(parent) ? parent : values.repo,
-      status: { ...status, checklist },
+      back: (parents.length ? parents : [values.repo]).map((p) => `[[${p}]]`).join(" · "),
+      status: { ...status, ...file.kind.status, checklist },
       blockers: {
         label: blockedBy.label,
         read: (value, section) => readBlockers(value,
@@ -248,8 +255,10 @@ function convertAll(repoDir, files, there, layout, profile, values, answers) {
       link(dest) {
         const target = path.posix.join(path.posix.dirname(file.from), dest.split("#")[0]);
         const other = byOldPath.get(target);
-        if (other) return { name: noteName(other.to), text: text(other.from) };
-        return fs.existsSync(path.join(repoDir, target)) ? "stays" : null;
+        if (other) return { name: linkName(other.to), text: text(other.from) };
+        if (inPlace.has(target)) return { name: linkName(target), text: text(target) };
+        // Any other relative link breaks only when this file changes folder.
+        return !staysInFolder && fs.existsSync(path.join(repoDir, target)) ? "stays" : null;
       },
     });
     return { file, ...result };
@@ -302,19 +311,27 @@ function noteState(file) {
   };
 }
 
+// Whether the text holds a wikilink to this note, with any text or section, and with the whole path or the end of one.
+function linksTo(text, link) {
+  const full = link.toLowerCase();
+  return [...text.matchAll(/\[\[([^\]|#\\]+)/g)].map((m) => m[1].trim().toLowerCase())
+    .some((t) => t === full || (t.includes("/") && full.endsWith(`/${t}`)));
+}
+
 // The project note with a line for each converted file whose kind is listed there and that it does not link yet.
-function projectNote(repoDir, repo, results) {
+function projectNote({ repoDir, values, linkName }, results) {
+  const { repo } = values;
   const rel = `docs/${repo}.md`;
   const before = fs.readFileSync(path.join(repoDir, rel), "utf8");
   const manual = [];
   let text = before;
   for (const { file, status } of results) {
     const list = file.kind.list;
-    const name = noteName(file.to);
-    if (!list || text.includes(`[[${name}]]`) || text.includes(`[[${name}|`)) continue;
-    const item = fillPattern(list.item, { ...file.match, name, status: status.replace(/\|/g, "\\|") });
+    const link = linkName(file.to);
+    if (!list || linksTo(text, link)) continue;
+    const item = fillPattern(list.item, { ...values, ...file.match, link, status: status.replace(/\|/g, "\\|") });
     const next = insertUnder(text, list.heading, item, (l) => l.startsWith(item[0]), list.header);
-    if (next === null) manual.push(`Link [[${name}]] from ${rel} (it has no "## ${list.heading}" section).`);
+    if (next === null) manual.push(`Link [[${link}]] from ${rel} (it has no "## ${list.heading}" section).`);
     else text = next;
   }
   return { note: text === before ? null : { from: rel, to: rel, text }, manual };
@@ -404,19 +421,16 @@ const attention = (p) => [
 
 function printPlan(p) {
   const where = `${p.project} (${p.folder === "." ? "this repo" : p.folder + "/"})`;
-  const ready = p.convert.filter((f) => f.ready);
-  console.log(ready.length ? `${where}: ${ready.length} to convert` : `${where}: nothing to convert`);
-  for (const type of new Set(ready.map((f) => f.type))) {
-    const files = ready.filter((f) => f.type === type);
-    console.log(section(type, files.map((f) => `${f.from} → ${f.to === f.from ? "same name" : f.to} (created ${f.created}, ` +
-      `status ${f.status}${{ file: "", checklist: ", from the checklist", default: ", none was written" }[f.statusFrom]}${f.blockers.length ? `, blocked by ${f.blockers.join(", ")}` : ""})`)));
+  console.log(p.convert.length ? `${where}: ${p.convert.length} to convert` : `${where}: nothing to convert`);
+  for (const type of new Set(p.convert.map((f) => f.type))) {
+    const files = p.convert.filter((f) => f.type === type);
+    console.log(section(type, files.map((f) => `${f.from} → ${f.to === f.from ? "same name" : f.to} (created ${f.created}` +
+      `${f.status ? `, status ${f.status}` : ""}${{ file: "", checklist: ", from the checklist", default: ", none was written" }[f.statusFrom]}${f.blockers.length ? `, blocked by ${f.blockers.join(", ")}` : ""})`)));
   }
-  const later = p.convert.filter((f) => !f.ready);
-  if (later.length) console.log(section("Existing files this version does not convert yet", later.map((f) => f.from)));
   if (p.notConverted.length) console.log(section("Not converted, left where they are", p.notConverted));
   if (attention(p)) console.log(attention(p));
   if (p.refusals.length) console.log(`\nCannot be applied yet:\n${p.refusals.join("\n")}`);
-  else if (ready.length) console.log(`\nPlan id: ${p.id}`);
+  else if (p.convert.length) console.log(`\nPlan id: ${p.id}`);
 }
 
 function applyPlan(vault, folder, id, answers, json) {

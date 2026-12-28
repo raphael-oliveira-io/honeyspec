@@ -36,15 +36,28 @@
       {
         "type": "spec", "from": ".scratch/{feature}/spec.md", "to": "docs/specs/{feature}/{feature} - spec.md",
         "parent": "{repo}", "checklist": "ticket",
-        "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | {status} | [[{name}]] |" }
+        "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | {status} | [[{link}]] |" }
       },
-      { "type": "map", "from": ".scratch/{feature}/map.md", "to": "docs/specs/{feature}/{feature} - map.md" },
+      {
+        "type": "map", "from": ".scratch/{feature}/map.md", "to": "docs/specs/{feature}/{feature} - map.md",
+        "parent": "{repo}",
+        "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | map | [[{link}]] |" }
+      },
       {
         "type": "ticket", "from": ".scratch/{feature}/issues/{number}-{slug}.md", "to": "docs/specs/{feature}/issues/{feature}-{number}-{slug}.md",
         "parent": "{feature} - spec"
       },
-      { "type": "adr", "from": "docs/adr/{number}-{slug}.md", "to": "docs/adr/{project}-{number}-{slug}.md" },
-      { "type": "glossary", "from": "{glossary}.md", "to": "{glossary}.md" }
+      {
+        "type": "adr", "from": "docs/adr/{number}-{slug}.md", "to": "docs/adr/{project}-{number}-{slug}.md",
+        "parent": "{repo}",
+        "status": { "default": "accepted", "known": ["proposed", "accepted", "deprecated", "superseded"] },
+        "list": { "heading": "Decisions", "item": "- [[{link}]]" }
+      },
+      {
+        "type": "glossary", "from": "{glossary}.md", "to": "{glossary}.md",
+        "parent": ["{repo}", "System Glossary"],
+        "list": { "heading": "Domain", "item": "- [[{link}|{repo} glossary]]" }
+      }
     ]
   },
   "fields": {
