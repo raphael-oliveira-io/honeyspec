@@ -45,6 +45,27 @@ test("a block with text from an older profile is outdated", () => {
   assert.deepStrictEqual(s.api.blocks, ["docs/agents/issue-tracker.md"]);
 });
 
+test("a vault with the ADR numbering rule of 0.2.2 is outdated, and update-vault's commands bring in today's", () => {
+  const vault = makeVault("api");
+  const domain = path.join(vault, "api", "docs", "agents", "domain.md");
+  const conventions = path.join(vault, "_Hub", "Note-Conventions.md");
+  const fresh = [domain, conventions].map((f) => fs.readFileSync(f, "utf8"));
+  fs.writeFileSync(domain, fresh[0].replace(/To number, .* Frontmatter:/, "To number, find the highest NNNN with the same prefix. Frontmatter:"));
+  fs.writeFileSync(conventions, fresh[1].replace(/(in `_Hub\/adr\/`\.) .*/, "$1 Numbering is sequential per prefix."));
+  assert.deepStrictEqual(status(vault).api.states, ["outdated-blocks"]);
+  assert.deepStrictEqual(status(vault).api.blocks, ["docs/agents/domain.md"]);
+
+  node(vault, "scaffold.js", "conventions", "--vault", ".");
+  node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "api", "--project", "api", "--folder", "api");
+  assert.deepStrictEqual(status(vault).api.states, ["up-to-date"]);
+  for (const [i, f] of [domain, conventions].entries()) {
+    const now = fs.readFileSync(f, "utf8");
+    assert.strictEqual(now, fresh[i]);
+    assert.doesNotMatch(now, /same prefix|per prefix/);
+    assert.match(now, /with or without the prefix/);
+  }
+});
+
 test("a new repo with the SDD set up but not the vault format is missing blocks and not registered", () => {
   const vault = makeVault("api");
   makeRepo(path.join(vault, "web"));
