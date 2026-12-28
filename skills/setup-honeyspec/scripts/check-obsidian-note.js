@@ -42,6 +42,9 @@ const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(text);
 
+// The text without its fenced code blocks.
+const withoutFences = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
+
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
   let filters = [];
@@ -125,7 +128,7 @@ function check(filePath) {
   // 2. Links. The entry note (note-type hub + tag moc) is the root and goes back to nothing.
   const isRootMoc = noteType === "hub" && /\bmoc\b/.test(tags);
   if (!isRootMoc && !hasBackLine(text)) error("Missing the navigation line 'Back to [[Parent Note]]' right below the title.");
-  const prose = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "").replace(/`[^`\n]*`/g, "");
+  const prose = withoutFences(text).replace(/`[^`\n]*`/g, "");
   const relMdLinks = [...prose.matchAll(/\]\((?!https?:)([^)]+\.md)(#[^)]*)?\)/g)].map((m) => m[1]);
   if (relMdLinks.length) error(`Relative markdown links between notes (use wikilinks [[...]]): ${relMdLinks.slice(0, 5).join(", ")}.`);
 
@@ -174,7 +177,7 @@ function ticketProgress(filePath, props, ticketsDirName) {
   const name = path.basename(filePath).replace(/\.md$/i, "");
   const fix = `Update the checklist in [[${specName}]] in the same change (and the "**Status:** … → **next: NN**" line).`;
 
-  const section = spec.match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
+  const section = withoutFences(spec).match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
   if (!section) return [`The spec [[${specName}]] has no "## Tickets" section with the ticket checklist. ${fix}`];
 
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

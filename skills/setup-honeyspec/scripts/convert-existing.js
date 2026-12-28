@@ -15,9 +15,11 @@
 // specs and tickets (READY); the other kinds are only listed. Nothing is committed.
 //
 // What the script knows about the SDD is the profile's `existing`:
-//   lines   how the status and blocker lines are written: label, the default status, the wordings for "no blocker"
-//   files   per kind of file { type, from, to, parent, list }. `from` and `to` are paths in the project, `parent` is
-//           the note it goes back to and `list` the line it gets in the project note. They hold placeholders:
+//   lines   how the status and blocker lines are written: label, the default and known statuses, the wordings for
+//           "no blocker"
+//   files   per kind of file { type, from, to, parent, list, checklist }. `from` and `to` are paths in the project, `parent` is
+//           the note it goes back to, `list` the line it gets in the project note and `checklist` the kind of file its
+//           `## Tickets` section lists. They hold placeholders:
 //           {project}, {repo} and {glossary} have one value per project; {feature}, {number} and {slug} are read from
 //           the file's current path; {name} and {status} are the new note's.
 // Every other file in the folders the `from` paths name is reported as not converted.
@@ -31,6 +33,7 @@ const { outsideCwd, walk, detectGlossary, insertUnder } = require("./vault");
 const { vaultStatus, describe } = require("./vault-status");
 const { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine } = require("./check-obsidian-note");
 const { convertText, yaml } = require("./convert-text");
+const { checklistStatuses, disagrees, alignChecklist, checkChecklist } = require("./convert-checklist");
 
 const READY = new Set(["spec", "ticket"]);
 const PLACEHOLDERS = { feature: "[^/]+", number: "\\d+", slug: "[^/]+" };
@@ -111,7 +114,7 @@ function unplannable(vault, folder, status, profile) {
 }
 
 const emptyPlan = (folder, refusal) =>
-  ({ folder, convert: [], notConverted: [], skipped: [], openBlockers: [], deadLinks: [], manual: [], refusals: [refusal], failed: true });
+  ({ folder, convert: [], notConverted: [], skipped: [], disagreements: [], openBlockers: [], deadLinks: [], manual: [], refusals: [refusal], failed: true });
 
 // The whole conversion of one project, computed in memory: what plan prints, plus `writes` for apply.
 function conversionPlan(vault, folder) {
@@ -145,11 +148,12 @@ function conversionPlan(vault, folder) {
   const writes = results.map((r) => ({ from: r.file.from, to: r.file.to, text: r.text }));
   const { note, manual } = projectNote(repoDir, repo, results);
   if (note) writes.push(note);
-  for (const { file, ...r } of results) Object.assign(file, { status: r.status, statusFound: r.statusFound, blockers: r.blockers });
+  for (const { file, ...r } of results) Object.assign(file, { status: r.status, statusFrom: r.statusFrom, blockers: r.blockers });
   const plan = {
     project, folder,
     convert: convert.filter((f) => !skipped.some((s) => s.from === f.from)).map(({ kind, match, ...f }) => f),
     notConverted, skipped,
+    disagreements: results.flatMap((r) => (r.disagreement ? [{ file: r.file.from, status: r.status, checklist: r.disagreement }] : [])),
     openBlockers: results.flatMap((r) => r.openBlockers.map((line) => ({ file: r.file.from, line }))),
     deadLinks: results.flatMap((r) => r.deadLinks.map((link) => ({ file: r.file.from, link }))),
     manual,
@@ -185,19 +189,21 @@ function findExisting(repoDir, layout, profile) {
   return { convert, notConverted };
 }
 
-// Each file's result from convertText, with the file it belongs to.
+// Each file's result from convertText, with the file it belongs to and, for a ticket, what its spec's checklist says when
+// that is something else. Specs come first, because a ticket with no status takes the checklist's, and they get their
+// checklist last, when every ticket's status is known.
 function convertAll(repoDir, files, layout, profile, values) {
   const text = (rel) => fs.readFileSync(path.join(repoDir, rel), "utf8");
   const byOldPath = new Map(files.map((f) => [f.from, f]));
   // Every numbered note a feature will have, converted now or there already, for blockers written as numbers.
   const numbered = layout.filter((k) => requiredFields(profile, k.type).includes("blocked-by"));
   const there = candidates(repoDir, numbered.map((k) => k.to))
-    .flatMap((rel) => numbered.map((k) => ({ to: rel, match: rel.match(k.toRe)?.groups })).filter((t) => t.match));
+    .flatMap((rel) => numbered.map((k) => ({ kind: k, to: rel, match: rel.match(k.toRe)?.groups })).filter((t) => t.match));
   const tickets = [...files.filter((f) => numbered.includes(f.kind)), ...there];
   const names = new Set([...files.map((f) => noteName(f.to)), ...candidates(repoDir, layout.map((k) => k.to)).map(noteName)]);
   const { status, "blocked-by": blockedBy } = profile.existing.lines;
 
-  return files.map((file) => {
+  const convertOne = (file, checklist) => {
     const raw = fs.readFileSync(path.join(repoDir, file.from));
     if (!Buffer.from(raw.toString("utf8")).equals(raw)) return { file, problem: "it is not UTF-8 text" };
     const parent = fillPattern(file.kind.parent, { ...values, ...file.match });
@@ -210,7 +216,7 @@ function convertAll(repoDir, files, layout, profile, values) {
       },
       // A ticket whose feature has no spec goes back to the project note.
       parent: names.has(parent) ? parent : values.repo,
-      status,
+      status: { ...status, checklist },
       blockers: { label: blockedBy.label, read: (value) => readBlockers(value, file.match.feature, tickets, blockedBy.none) },
       link(dest) {
         const target = path.posix.join(path.posix.dirname(file.from), dest.split("#")[0]);
@@ -220,7 +226,44 @@ function convertAll(repoDir, files, layout, profile, values) {
       },
     });
     return { file, ...result };
-  });
+  };
+
+  const results = new Map();
+  const said = new Map();
+  const listed = (spec) => tickets.filter((t) => t.kind.type === spec.kind.checklist && t.match.feature === spec.match.feature)
+    .map((t) => ({ name: noteName(t.to), stem: t.from && noteName(t.from), number: t.match.number, file: t }))
+    .sort((a, b) => a.number - b.number || (a.name < b.name ? -1 : 1));
+  const specs = files.filter((f) => f.kind.checklist);
+  for (const spec of specs) {
+    const r = convertOne(spec);
+    results.set(spec, r);
+    if (!r.problem) for (const [name, entry] of checklistStatuses(r.text, listed(spec), status.known)) said.set(name, entry);
+  }
+  for (const file of files.filter((f) => !f.kind.checklist)) {
+    const entry = said.get(noteName(file.to));
+    const r = convertOne(file, entry?.status);
+    if (entry && !r.problem && r.statusFrom === "file" && disagrees(entry, r.status)) r.disagreement = entry.text;
+    results.set(file, r);
+  }
+  for (const spec of specs) {
+    const r = results.get(spec);
+    if (r.problem) continue;
+    const listing = listed(spec).filter((t) => !results.get(t.file)?.problem)
+      .map((t) => ({ ...t, ...(results.get(t.file) || noteState(path.join(repoDir, t.file.to))) }));
+    const aligned = alignChecklist(r.text, listing, status.known);
+    r.problem = checkChecklist(r.text, aligned, listing, status.known);
+    r.text = aligned;
+  }
+  return files.map((f) => results.get(f));
+}
+
+// The status and blockers of a note already in the format.
+function noteState(file) {
+  const props = frontmatter(readNote(file)) || new Map();
+  return {
+    status: (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2"),
+    blockers: [...(props.get("blocked-by") || "").matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()),
+  };
 }
 
 // The notes a blocker line names by plain numbers in its own feature. Anything else in the line makes it not certain.
@@ -249,7 +292,7 @@ function projectNote(repoDir, repo, results) {
     const list = file.kind.list;
     const name = noteName(file.to);
     if (!list || text.includes(`[[${name}]]`) || text.includes(`[[${name}|`)) continue;
-    const item = fillPattern(list.item, { ...file.match, name, status: status.replace(/^"|"$/g, "").replace(/\|/g, "\\|") });
+    const item = fillPattern(list.item, { ...file.match, name, status: status.replace(/\|/g, "\\|") });
     const next = insertUnder(text, list.heading, item, (l) => l.startsWith(item[0]), list.header);
     if (next === null) manual.push(`Link [[${name}]] from ${rel} (it has no "## ${list.heading}" section).`);
     else text = next;
@@ -332,6 +375,7 @@ function undoCommands(created, changed) {
 const section = (title, lines) => (lines.length ? `\n${title} (${lines.length}):\n  ${lines.join("\n  ")}` : "");
 const attention = (p) => [
   section("Skipped, because the text could not be kept as it is", p.skipped.map((s) => `${s.from}: ${s.reason}`)),
+  section("Tickets whose spec's checklist says something else. The ticket's status is used", p.disagreements.map((d) => `${d.file}: ${d.status}, checklist: ${d.checklist}`)),
   section("Blockers not understood. The line stays in the text and `blocked-by` gets only the plain numbers", p.openBlockers.map((o) => `${o.file}: ${o.line}`)),
   section("Links to files that are not converted. They will point nowhere after the move", p.deadLinks.map((d) => `${d.file}: ${d.link}`)),
   section("To do by hand", p.manual),
@@ -344,7 +388,7 @@ function printPlan(p) {
   for (const type of new Set(ready.map((f) => f.type))) {
     const files = ready.filter((f) => f.type === type);
     console.log(section(type, files.map((f) => `${f.from} → ${f.to === f.from ? "same name" : f.to} (created ${f.created}, ` +
-      `status ${f.status}${f.statusFound ? "" : ", none was written"}${f.blockers.length ? `, blocked by ${f.blockers.join(", ")}` : ""})`)));
+      `status ${f.status}${{ file: "", checklist: ", from the checklist", default: ", none was written" }[f.statusFrom]}${f.blockers.length ? `, blocked by ${f.blockers.join(", ")}` : ""})`)));
   }
   const later = p.convert.filter((f) => !f.ready);
   if (later.length) console.log(section("Existing files this version does not convert yet", later.map((f) => f.from)));
@@ -370,10 +414,10 @@ function applyPlan(vault, folder, id, json) {
   }
   const checks = p.writes.map((w) => ({ file: w.to, problems: (check(path.join(repoDir, w.to))?.problems || []).map((x) => x.text) }))
     .filter((c) => c.problems.length);
-  const { skipped, openBlockers, deadLinks, manual } = p;
+  const { skipped, disagreements, openBlockers, deadLinks, manual } = p;
   const moved = p.writes.filter((w) => w.from !== w.to).map(({ from, to }) => ({ from, to }));
   const updated = p.writes.filter((w) => w.from === w.to).map((w) => w.to);
-  if (json) { console.log(JSON.stringify({ moved, updated, skipped, openBlockers, deadLinks, manual, checks }, null, 2)); return 0; }
+  if (json) { console.log(JSON.stringify({ moved, updated, skipped, disagreements, openBlockers, deadLinks, manual, checks }, null, 2)); return 0; }
   console.log(`Converted ${moved.length} files. Nothing is committed.` + section("Moved", moved.map((m) => `${m.from} → ${m.to}`)) +
     section("Updated", updated));
   if (attention(p)) console.log(attention(p));

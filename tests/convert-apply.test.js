@@ -12,7 +12,7 @@ test("specs and tickets are moved into the vault format", () => {
   const out = apply(vault);
   assert.strictEqual(read(repo, "docs/specs/login/login - spec.md"),
     `---\nnote-type: spec\nproject: api\ntags: [spec, api]\ncreated: ${DAY}\nfeature: login\nstatus: ready-for-agent\n---\n` +
-    "# Login\n\nBack to [[api]]\n\n## Problem\n\nNo login.\n\n## Tickets\n\n" +
+    "# Login\n\nBack to [[api]]\n\n## Problem\n\nNo login.\n\n## Tickets\n\n**Status:** 01 done → **next: 02**\n\n" +
     "- [x] [[login-01-form|01-form]] · `done`\n- [ ] [[login-02-cookie|02-cookie]] · `ready-for-agent` · blocked by 01\n");
   assert.strictEqual(read(repo, "docs/specs/login/issues/login-01-form.md"),
     `---\nnote-type: ticket\nproject: api\ntags: [ticket, api]\ncreated: ${DAY}\nfeature: login\nstatus: done\nblocked-by: []\n---\n` +

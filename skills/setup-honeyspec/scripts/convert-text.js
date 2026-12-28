@@ -90,11 +90,11 @@ function labelLine(lines, code, end, label) {
   return null;
 }
 
-// file: { text, fields, values, parent, status: { label, default }, blockers: { label, read(value) }, link(dest) }
+// file: { text, fields, values, parent, status: { label, default, checklist }, blockers: { label, read(value) }, link(dest) }
 //   fields: the frontmatter fields the note needs, in order. values: the ones known beforehand.
-//   read(value) gives { links: [note name], certain } for a blocker line. link(dest) gives { name, text } when dest is
+//   status.checklist is what the spec's checklist says, for a file with no status of its own. read(value) gives { links: [note name], certain } for a blocker line. link(dest) gives { name, text } when dest is
 //   another converted file, "stays" when it is any other file that exists, or null.
-// Returns { text, status, statusFound, blockers, openBlockers: [line], deadLinks: [link], problem }. With a problem,
+// Returns { text, status, statusFrom: "file" | "checklist" | "default", blockers, openBlockers: [line], deadLinks: [link], problem }. With a problem,
 // the file cannot be converted and the rest does not count.
 function convertText(file) {
   const { bom, head, close, body } = split(file.text);
@@ -109,12 +109,17 @@ function convertText(file) {
   const values = { ...file.values };
   const moved = new Set();
   const openBlockers = [], deadLinks = [];
-  let statusFound = props.has("status");
+  let status = (props.get("status") || "").replace(/^(["'])(.*)\1$/, "$2");
+  let statusFrom = "file";
   if (needs("status")) {
     const line = labelLine(lines, code, top, file.status.label);
-    statusFound = Boolean(line?.value);
-    if (statusFound) moved.add(line.index);
-    values.status = yaml(line?.value || file.status.default);
+    status = (line?.value || "").replace(/^`([^`]+)`$/, "$1");
+    if (status) moved.add(line.index);
+    else {
+      statusFrom = file.status.checklist ? "checklist" : "default";
+      status = file.status.checklist || file.status.default;
+    }
+    values.status = yaml(status);
   }
   let blockers = [];
   if (needs("blocked-by")) {
@@ -165,7 +170,7 @@ function convertText(file) {
   const added = file.fields.filter((f) => !props.has(f)).map((f) => `${f}: ${values[f]}${eol}`).join("");
   const text = bom + (head || `---${eol}`) + added + (close || `---${eol}`) + out.join("");
   problem ||= checkText(file, text, [...moved].map((i) => lines[i]));
-  return { text, status: props.get("status") ?? values.status, statusFound, blockers, openBlockers, deadLinks, problem };
+  return { text, status, statusFrom, blockers, openBlockers, deadLinks, problem };
 }
 
 // Compares the original with the result line by line, apart from the closed list of changes. Returns what is wrong, or "".
@@ -187,4 +192,4 @@ function checkText(file, result, movedLines) {
   return text(old) === text(now) ? "" : "its text would change in some other way";
 }
 
-module.exports = { convertText, yaml };
+module.exports = { convertText, yaml, linesOf, bare, blank, fenced };

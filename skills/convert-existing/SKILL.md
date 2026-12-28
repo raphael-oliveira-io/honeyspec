@@ -36,7 +36,8 @@ If `refusals` is not empty, the plan is good but cannot be applied yet. Show eac
 
 Run the same command without `--json` and show the user what it prints, whole: each file's current and new path, date and status are there for them to check. Then point out in a few lines what deserves a look first:
 
-- files whose status is `needs-triage` because none was written;
+- files with `statusFrom: "default"`: no status was written anywhere, so they get `needs-triage`;
+- `disagreements`: a ticket and its spec's checklist gave different statuses. The ticket's is used, and the checklist is corrected;
 - `openBlockers`: blockers that are not plain numbers. The line stays in the text;
 - `deadLinks`: links that will point nowhere after the move, for the user to fix afterwards;
 - `skipped`, `notConverted` and the kinds not converted yet: these files stay where they are.
@@ -56,6 +57,6 @@ node <scripts>/convert-existing.js apply --vault . --folder <folder> --plan <id>
 
 ## 5. Report
 
-The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Warnings that a spec has no `## Tickets` section, or that its checklist disagrees with a ticket, are expected in this version.
+The script runs the note check on every converted note. Show what it says; do not fix the notes yourself. Every converted note should pass.
 
 Tell the user how many files were converted, what is left to do by hand (blockers, dead links), and that **nothing is committed**: they review the diff and commit it. Do not commit.

@@ -26,13 +26,16 @@
   },
   "existing": {
     "lines": {
-      "status": { "label": "Status", "default": "needs-triage" },
+      "status": {
+        "label": "Status", "default": "needs-triage",
+        "known": ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix", "claimed", "resolved", "done"]
+      },
       "blocked-by": { "label": "Blocked by", "none": ["None", "None (can start immediately)"] }
     },
     "files": [
       {
         "type": "spec", "from": ".scratch/{feature}/spec.md", "to": "docs/specs/{feature}/{feature} - spec.md",
-        "parent": "{repo}",
+        "parent": "{repo}", "checklist": "ticket",
         "list": { "heading": "Specs", "header": ["| Feature | Stage | Note |", "|---|---|---|"], "item": "| {feature} | {status} | [[{name}]] |" }
       },
       { "type": "map", "from": ".scratch/{feature}/map.md", "to": "docs/specs/{feature}/{feature} - map.md" },

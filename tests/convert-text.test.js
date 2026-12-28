@@ -26,7 +26,7 @@ test("fields already in the frontmatter are kept, and so is the line that repeat
 });
 
 test("a ticket with no status gets needs-triage, and an unknown status is kept as written", () => {
-  const { vault, repo } = makeProject({ ...LOGIN, ".scratch/login/issues/01-form.md": "# 01: Form\n",
+  const { vault, repo } = makeProject({ ".scratch/login/spec.md": "# Login\n", ".scratch/login/issues/01-form.md": "# 01: Form\n",
     ".scratch/login/issues/02-cookie.md": "# 02: Cookie\n\n**Status:** done: see PR 4\n" });
   assert.match(convert(vault, "plan").stdout, /01-form\.md → .*status needs-triage, none was written/);
   apply(vault);
