@@ -20,7 +20,7 @@ The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/No
 - If this folder is not a vault but a folder above it is, tell the user to open a session in the vault folder (the one with `_Hub/`) and run `/honeyspec:convert-existing` there, and stop.
 - If no folder is a vault, point to `/honeyspec:setup-honeyspec`, and stop.
 
-Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each entry's `folder` is the `<folder>` below (`.` in a single-repo vault). With several projects and none named by the user, ask which one as a multiple-choice card.
+Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each entry's `folder` is the `<folder>` below (`.` in a single-repo vault). Skip an entry called `The vault folder`: it is no project. With several projects and none named by the user, ask which one as a multiple-choice card.
 
 ## 2. Make the plan
 

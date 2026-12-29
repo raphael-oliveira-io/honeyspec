@@ -18,7 +18,7 @@ With the Matt Pocock profile, a vault looks like this:
 ```
 <vault>/                       ← open as a vault in Obsidian
 ├── .obsidian/                 ← ignored folders (bin, obj, data…), graph look and colours
-├── CLAUDE.md                  ← imports _Hub/Note-Conventions.md in every session below it
+├── CLAUDE.md, AGENTS.md       ← the vault rules: read _Hub/Note-Conventions.md (CLAUDE.md also imports it)
 ├── _Hub/                      ← git repo: entry note, Architecture, System Glossary, Local Setup, adr/, Note-Conventions
 └── <Repo>/                    ← one git repo per project, set up with the SDD
     ├── CLAUDE.md or AGENTS.md ← the SDD's "Agent skills" block + a short vault block
@@ -31,12 +31,12 @@ With the Matt Pocock profile, a vault looks like this:
 
 ### One repo
 
-A system with one repo does not need a parent folder: the repo is the vault. `_Hub/` is a plain folder committed with the repo (never a nested git repo), the vault rules go into the repo's own `CLAUDE.md` as a marked block, and Obsidian's per-user files are added to the repo's `.gitignore`. The scaffold sees this on its own: a vault folder that is a git repo is a single-repo vault.
+A system with one repo does not need a parent folder: the repo is the vault. `_Hub/` is a plain folder committed with the repo (never a nested git repo), the vault rules go as a marked block into whichever of the repo's `CLAUDE.md` or `AGENTS.md` holds the SDD's "Agent skills" block (when that is `AGENTS.md`, `CLAUDE.md` imports it and Note-Conventions, for Claude Code), and Obsidian's per-user files are added to the repo's `.gitignore`. The scaffold sees this on its own: a vault folder that is a git repo is a single-repo vault.
 
 ```
 <Repo>/                        ← the repo, opened as a vault in Obsidian
 ├── .obsidian/
-├── CLAUDE.md                  ← the repo's own, plus a block that imports _Hub/Note-Conventions.md
+├── CLAUDE.md, AGENTS.md       ← the repo's own, plus the vault rules or the imports
 ├── _Hub/                      ← plain folder: entry note, Architecture, System Glossary, Local Setup, Note-Conventions
 └── docs/<Repo>.md, docs/specs/…
 ```
@@ -107,6 +107,7 @@ First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>
    - If the repo is not directly under the vault (for example `<vault>/services/collector`), add `--folder <path relative to the vault>`. `--repo` stays the name of the project note.
    - It reads the SDD from the vault, creates the profile's project files, registers the project in the entry note's Projects table and in Architecture, and writes the profile's marked blocks at the end of files the SDD's own setup wrote. Nothing else in those files changes. Running it again leaves the same result.
    - If this command or the hub one prints "Not written" with the graph's colours, the vault has its graph tab open in Obsidian, and the tab would write its old settings back. Ask the user to close the graph tab, wait for the answer and run the same command again: it only adds what is missing. If they say Obsidian is not running, add `--graph-closed`.
+   - If it prints "Tell the user" (a repo with a `.gemini/` folder), pass that on. Never change Gemini CLI's settings yourself.
    - Notes that already existed are never overwritten. If it prints "To do by hand" (for example the vault's own entry note has no `## Projects` section), do those edits, keeping the note's own structure.
 3. Ask whether Obsidian should hide this repo's **non-note files**: everything that is not a note, which means its code folders, its root files (`README.md`, `CLAUDE.md`, `package.json`…) and the SDD's config in `docs/agents/`. First run `node <skill>/scripts/non-notes.js list --vault . --folder <repo path relative to the vault, or . in a single-repo vault>` and show the user its lists: what would be hidden and what stays shown (`docs/`, `_Hub/` in a single-repo vault, folders that hold notes, and notes in the repo's root such as `GLOSSARY.md`). Ask it as one neutral question for the whole list, with no option marked as recommended, and let the user name folders or files from the hidden list to keep shown. Then:
    - hide: `node <skill>/scripts/non-notes.js hide --vault . --folder <path> [--keep "<folders and files to keep shown>"]`
@@ -133,7 +134,7 @@ Hiding works in two places, and the script keeps both:
 
 The repo's block in `honeyspec.css` records its `--keep` list and the entries `hide` added. `list` prints the keep list. `show` removes only those entries, so the data and build folders excluded with `--ignore` stay excluded. Obsidian picks the change up on its own; if not, the user can reload it. If Obsidian is open while the script runs, it may write its own settings back over the change: then run the command again.
 
-In a vault of several repos, the `CLAUDE.md` at the vault's root belongs to no repo, so it stays shown.
+In a vault of several repos, the `CLAUDE.md` and `AGENTS.md` at the vault's root belong to no repo, so they stay shown.
 
 ## Growing to several repos
 
@@ -141,9 +142,9 @@ A single-repo vault holds no other repo, and the scaffold refuses one. To add a 
 
 1. Create a parent folder for the system and move the repo into it.
 2. Move `_Hub/` and `.obsidian/` from the repo to the parent folder.
-3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
+3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md` (or `.claude/CLAUDE.md`) and in `AGENTS.md`, wherever there is one. If that removes `@AGENTS.md` from `CLAUDE.md`, write that line back. Then remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
 4. Run `git init -b main` in the moved `_Hub/` and commit its notes.
-5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its non-note files hidden, find its `--keep` list in the `honeyspec:record` line of `.obsidian/snippets/honeyspec.css` (without that line, ask the user what to keep shown), run `non-notes.js show --vault . --folder .` and then `non-notes.js hide --vault . --folder <repo folder> [--keep "<the same list>"]` in the parent folder: the old rule and excluded files were written for a single-repo vault.
+5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md`, `AGENTS.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its non-note files hidden, find its `--keep` list in the `honeyspec:record` line of `.obsidian/snippets/honeyspec.css` (without that line, ask the user what to keep shown), run `non-notes.js show --vault . --folder .` and then `non-notes.js hide --vault . --folder <repo folder> [--keep "<the same list>"]` in the parent folder: the old rule and excluded files were written for a single-repo vault.
 6. The graph still has the single-repo vault's colours, one per note type, and they win over the new colours by project. To get colours by project, delete the `note-type` groups in Obsidian's graph settings (Groups), close the graph tab, then run `node <skill>/scripts/scaffold.js views --vault .`, which adds the colour of the first repo if it is missing.
 
 Wikilinks use only file names, so no note needs to change.

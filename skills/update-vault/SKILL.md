@@ -32,7 +32,7 @@ Then list the views, graph colours and embeds the vault is missing. This writes 
 node <scripts>/scaffold.js views --vault . --dry-run
 ```
 
-The status returns one entry per repo: `folder` (relative to the vault, `.` in a single-repo vault), `repo` (the project note's name), `project` (its slug, when the repo has a project note), `states`, `blocks`, `steps` and `notices` (about hiding non-note files; a notice never changes the states).
+The status returns one entry per repo: `folder` (relative to the vault, `.` in a single-repo vault), `repo` (the project note's name), `project` (its slug, when the repo has a project note), `states`, `blocks`, `rules`, `steps` and `notices` (about hiding non-note files; a notice never changes the states).
 
 ## 3. Show the plan
 
@@ -41,6 +41,7 @@ One line per repo, from its states:
 - `up-to-date`: nothing to do.
 - `missing-blocks`: put the vault blocks back (name the files in `blocks`).
 - `outdated-blocks`: update the vault blocks to the installed plugin's text (name the files).
+- `vault-rules`: put the vault rules where every agent reads them (name the files in `rules`). In a vault of several repos this is an entry of its own, `The vault folder`, with folder `.` and no project: it is not a repo, so never set it up as one.
 - `not-registered` with a `project`: register the repo in the Hub.
 - `not-registered` without a `project` (a repo added to the vault later): set it up as a new project.
 - `no-sdd`: leave the repo alone and show its `steps`. They run in a session inside that repo; then run this skill again.
@@ -71,6 +72,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 ## 4. Apply
 
 - Hub: `node <scripts>/scaffold.js conventions --vault .`
+- The vault rules, when any entry has `vault-rules`: `node <scripts>/scaffold.js rules --vault .` It moves rules out of a file where they no longer belong, and keeps the rest of each file.
 - Every repo with `missing-blocks`, `outdated-blocks` or `not-registered` and a `project`:
   `node <scripts>/scaffold.js project --vault . --repo <repo> --project <project> --folder <folder>` (no `--feature`: nothing new is created, blocks are rewritten in place and the repo is registered if it was not).
 - Every new project:
@@ -83,7 +85,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 
 ## 5. Check and report
 
-Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date` (a `no-sdd` repo stays `no-sdd`), with no `outdated-exclusions`. If a repair created a root file, the notice can appear only now: run `hide` for that repo as in step 4. An `older-hide` line stays until the user runs its command. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step: fill in the brief, then `/grill-with-docs` on it from a session inside that repo.
+Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date`, and `The vault folder` must be gone from the list (a `no-sdd` repo stays `no-sdd`), with no `outdated-exclusions`. If a repair created a root file, the notice can appear only now: run `hide` for that repo as in step 4. An `older-hide` line stays until the user runs its command. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step: fill in the brief, then `/grill-with-docs` on it from a session inside that repo.
 
 ## 6. Suggest the conversion
 

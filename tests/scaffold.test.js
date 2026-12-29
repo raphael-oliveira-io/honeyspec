@@ -28,6 +28,9 @@ const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-scaffold-"));
 const hubArgs = (vault) => ["hub", "--vault", vault, "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY"];
 
+// What CLAUDE.md gets when the vault rules are in AGENTS.md and it imports neither file yet.
+const IMPORTS = "<!-- honeyspec:vault-begin -->\n@AGENTS.md\n@_Hub/Note-Conventions.md\n<!-- honeyspec:vault-end -->\n";
+
 test("a vault of several repos gets its own CLAUDE.md and a _Hub .gitignore", () => {
   const vault = tmp();
   makeRepo(path.join(vault, "repo-a"));
@@ -45,9 +48,7 @@ test("a single-repo vault keeps _Hub as a plain folder and writes the vault rule
   fs.writeFileSync(path.join(repo, ".gitignore"), "node_modules/\n");
   makeRepo(repo, "# App\n\nOwn notes.\n");
   assert.strictEqual(run("scaffold.js", ...hubArgs(repo)).status, 0);
-  const claude = read(repo, "CLAUDE.md");
-  assert.match(claude, /^# App\n\nOwn notes\.\n/);
-  assert.match(claude, /<!-- honeyspec:vault-begin -->[\s\S]*@_Hub\/Note-Conventions\.md[\s\S]*<!-- honeyspec:vault-end -->/);
+  assert.strictEqual(read(repo, "CLAUDE.md"), "# App\n\nOwn notes.\n\n" + IMPORTS);
   assert.ok(!fs.existsSync(path.join(repo, "_Hub", ".gitignore")));
   assert.strictEqual(read(repo, ".gitignore"), "node_modules/\n.obsidian/workspace*.json\n.trash/\n");
 
@@ -78,10 +79,10 @@ test("a repo that has only AGENTS.md gets a CLAUDE.md that imports it, because t
   fs.mkdirSync(path.join(repo, ".git"));
   makeRepo(repo);
   run("scaffold.js", ...hubArgs(repo));
-  assert.match(read(repo, "CLAUDE.md"), /^@AGENTS\.md\n\n<!-- honeyspec:vault-begin -->/);
+  assert.strictEqual(read(repo, "CLAUDE.md"), IMPORTS);
 });
 
-test("a repo with its own CLAUDE.md does not get an import of AGENTS.md", () => {
+test("in a vault of several repos, a repo with its own CLAUDE.md does not get an import of AGENTS.md", () => {
   const vault = tmp();
   makeRepo(path.join(vault, "api"), "# Mine\n");
   run("scaffold.js", ...hubArgs(vault));

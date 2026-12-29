@@ -122,7 +122,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 ```
 <vault>/                       ← open this folder in Obsidian
-├── CLAUDE.md                  ← points every session below it at the conventions
+├── CLAUDE.md, AGENTS.md       ← point the agent at the conventions
 ├── _Hub/                      ← entry note, architecture, system glossary, cross-project ADRs, Note-Conventions
 ├── collector/                 ← one git repo per project, already set up with the SDD
 │   ├── GLOSSARY.md, docs/adr/
@@ -137,7 +137,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
 - **Views of the work.** The Hub has three [Bases](https://obsidian.md/help/bases) views: Tickets, Specs and ADRs. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
 - **A readable graph.** A new vault's graph opens with arrows, larger nodes and no lone notes. With several repos, the Hub and each repo have their own color; with a single repo, each type of note has one. If the vault already has graph settings, the setup keeps them and only adds the missing colors after yours.
-- **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a one-line `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
+- **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/`, and whichever of `CLAUDE.md` or `AGENTS.md` holds the SDD's block), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a short `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
 ## Requirements
 

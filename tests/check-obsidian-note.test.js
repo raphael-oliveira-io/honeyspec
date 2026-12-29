@@ -106,6 +106,8 @@ function makeRootGlossary(projectBody) {
   const vault = makeVault();
   for (const repo of ["repo-a", "repo-b"]) fs.rmSync(path.join(vault, repo), { recursive: true });
   write(vault, "docs/repo-a.md", note("project", "", `# repo-a\n\nBack to [[Sys]]\n\n${projectBody}`));
+  // The rest of the vault's root is as the setup leaves it, so only the glossary can give a warning.
+  spawnSync(process.execPath, [path.join(path.dirname(HOOK), "scaffold.js"), "rules", "--vault", "."], { cwd: vault });
   return write(vault, "GLOSSARY.md", note("glossary", "", "# repo-a\n\nBack to [[repo-a]]"));
 }
 
