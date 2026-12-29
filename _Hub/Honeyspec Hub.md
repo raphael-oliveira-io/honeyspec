@@ -33,3 +33,17 @@ Every project follows the same cycle with Matt Pocock's skills:
 2. `/to-spec` writes `docs/specs/<feature>/<feature> - spec.md`.
 3. `/to-tickets` writes `docs/specs/<feature>/issues/<feature>-NN-<slug>.md`, with the dependencies between tickets.
 4. `/implement` implements the tickets.
+
+## Views
+
+Open tickets:
+
+![[Tickets.base#Open]]
+
+Specs:
+
+![[Specs.base#All]]
+
+Decisions:
+
+![[ADRs.base#All]]

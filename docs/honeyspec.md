@@ -39,3 +39,17 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
+
+## Views
+
+Tickets:
+
+![[Tickets.base#This project]]
+
+Specs:
+
+![[Specs.base#This project]]
+
+Decisions:
+
+![[ADRs.base#This project]]

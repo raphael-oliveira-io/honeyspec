@@ -5,8 +5,65 @@
   "showAttachments": false,
   "hideUnresolved": false,
   "showOrphans": true,
-  "collapse-color-groups": false,
-  "colorGroups": [],
+  "collapse-color-groups": true,
+  "colorGroups": [
+    {
+      "query": "[\"note-type\":hub]",
+      "color": {
+        "a": 1,
+        "rgb": 10980346
+      }
+    },
+    {
+      "query": "[\"note-type\":project]",
+      "color": {
+        "a": 1,
+        "rgb": 3907327
+      }
+    },
+    {
+      "query": "[\"note-type\":adr]",
+      "color": {
+        "a": 1,
+        "rgb": 16281969
+      }
+    },
+    {
+      "query": "[\"note-type\":glossary]",
+      "color": {
+        "a": 1,
+        "rgb": 2282478
+      }
+    },
+    {
+      "query": "[\"note-type\":spec]",
+      "color": {
+        "a": 1,
+        "rgb": 16751164
+      }
+    },
+    {
+      "query": "[\"note-type\":ticket]",
+      "color": {
+        "a": 1,
+        "rgb": 4906624
+      }
+    },
+    {
+      "query": "[\"note-type\":brief]",
+      "color": {
+        "a": 1,
+        "rgb": 16436245
+      }
+    },
+    {
+      "query": "[\"note-type\":map]",
+      "color": {
+        "a": 1,
+        "rgb": 16020150
+      }
+    }
+  ],
   "collapse-display": true,
   "showArrow": false,
   "textFadeMultiplier": 0,
@@ -17,6 +74,6 @@
   "repelStrength": 10,
   "linkStrength": 1,
   "linkDistance": 250,
-  "scale": 0.713275462622441,
+  "scale": 0.7132754626224402,
   "close": false
 }

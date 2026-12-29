@@ -1,0 +1,29 @@
+filters:
+  and:
+    - note["note-type"] == "ticket"
+views:
+  - type: table
+    name: Open
+    filters:
+      and:
+        - status != "done"
+        - status != "resolved"
+        - status != "wontfix"
+    groupBy:
+      property: note.status
+      direction: ASC
+    order:
+      - file.name
+      - note.project
+      - note.feature
+  - type: table
+    name: This project
+    filters:
+      and:
+        - project == this.project
+    groupBy:
+      property: note.status
+      direction: ASC
+    order:
+      - file.name
+      - note.feature
