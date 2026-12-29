@@ -71,8 +71,9 @@ function vaultNotes(vault, ignored) {
 }
 
 // Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
+// A link in code is only an example: Obsidian does not follow it, and Note-Conventions has some.
 function wikilinkTargets(text) {
-  return [...text.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
+  return [...withoutFences(text).replace(/`[^`\n]*`/g, "").matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
 }
 
 // Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope.

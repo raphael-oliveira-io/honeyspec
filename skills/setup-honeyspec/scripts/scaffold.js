@@ -97,12 +97,14 @@ function copyTree(srcDir, destDir, vars, report, skip = []) {
 // A missing file is created holding only the block.
 function upsertBlock(file, block, report) {
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  const wrapped = `${BEGIN}\n${block.trim()}\n${END}`;
+  // Keep the file's own line endings (git may check it out with CRLF), so an up-to-date block stays untouched.
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const wrapped = `${BEGIN}\n${block.trim()}\n${END}`.replace(/\r?\n/g, eol);
   const start = text.indexOf(BEGIN);
   const end = text.indexOf(END);
   let next;
   if (start !== -1 && end > start) next = text.slice(0, start) + wrapped + text.slice(end + END.length);
-  else next = (text.trim() ? text.replace(/\s*$/, "") + "\n\n" : "") + wrapped + "\n";
+  else next = (text.trim() ? text.replace(/\s*$/, "") + eol + eol : "") + wrapped + eol;
   if (next === text) { report.skipped.push(file + " (block up to date)"); return; }
   fs.writeFileSync(file, next);
   (text ? report.updated : report.created).push(file);

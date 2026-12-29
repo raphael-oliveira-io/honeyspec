@@ -399,3 +399,51 @@ test("a copy of only the skill folders, as npx skills installs them, scaffolds a
   // update-vault reaches the same scripts through the sibling folder.
   assert.ok(fs.existsSync(path.join(skills, "update-vault", "..", "setup-honeyspec", "scripts", "vault-status.js")));
 });
+
+test("the blocks in CRLF files keep CRLF, and an up-to-date one leaves the file untouched", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  const update = () => { const r = run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f"); assert.strictEqual(r.status, 0, r.stderr + r.stdout); };
+  update();
+  const files = ["AGENTS.md", "docs/agents/domain.md", "docs/agents/issue-tracker.md"].map((f) => path.join(vault, "repo-a", f));
+  const crlf = files.map((f) => read(f).replace(/\r?\n/g, "\r\n"));
+  files.forEach((f, i) => fs.writeFileSync(f, crlf[i]));
+  update();
+  assert.deepStrictEqual(files.map((f) => read(f)), crlf);
+  // An outdated block and a missing one come back with the file's line endings.
+  const block = /<!-- honeyspec:begin -->[\s\S]*<!-- honeyspec:end -->/;
+  fs.writeFileSync(files[0], crlf[0].replace(block, "<!-- honeyspec:begin -->\r\nOld.\r\n<!-- honeyspec:end -->"));
+  fs.writeFileSync(files[1], crlf[1].replace(block, ""));
+  update();
+  assert.strictEqual(read(files[0]), crlf[0]);
+  assert.match(read(files[1]), block);
+  for (const f of files) assert.doesNotMatch(read(f), /[^\r]\n/);
+});
+
+test("the conventions give a glossary link that resolves in a single-repo vault and in one of several repos", () => {
+  const link = (vault, repo, form, wrong) => {
+    run("scaffold.js", ...hubArgs(vault));
+    assert.strictEqual(run("scaffold.js", "project", "--vault", vault, "--folder", repo, "--repo", "Api", "--project", "api", "--feature", "f").status, 0);
+    assert.ok(read(vault, "_Hub", "Note-Conventions.md").includes(`\`${form.replace("Api/", "<Repo>/").replace("Api glossary", "<Repo> glossary")}\``));
+    const glossary = path.join(vault, repo, "GLOSSARY.md");
+    fs.writeFileSync(glossary, "---\nnote-type: glossary\nproject: api\ntags: [glossary, api]\ncreated: 2026-01-01\n---\n# Glossary\n\nBack to [[Api]]\n");
+    const project = path.join(vault, repo, "docs", "Api.md");
+    const before = read(project);
+    const said = (text) => {
+      fs.writeFileSync(project, before + text);
+      const r = run("check-obsidian-note.js", glossary, "--vault", vault);
+      return r.stdout + r.stderr;
+    };
+    // The examples in Note-Conventions, or any link in code, do not count as a link to the glossary.
+    for (const text of ["", `\n${wrong}\n`, `\n\`${form}\`\n`, `\n\`\`\`\n${form}\n\`\`\`\n`]) assert.match(said(text), /No note links to \[\[GLOSSARY\]\]/, text);
+    assert.strictEqual(said(`\n${form}\n`), "");
+  };
+  const single = tmp();
+  makeRepo(single);
+  fs.mkdirSync(path.join(single, ".git"));
+  link(single, ".", "[[GLOSSARY|Api glossary]]", "[[Api/GLOSSARY|Api glossary]]");
+  const several = tmp();
+  makeRepo(path.join(several, "Api"));
+  link(several, "Api", "[[Api/GLOSSARY|Api glossary]]", "[[Wrong/GLOSSARY|Api glossary]]");
+});
