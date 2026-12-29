@@ -88,7 +88,7 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - **Codex package.** `.codex-plugin/plugin.json` points at the shared skills and at `hooks/codex-hooks.json`. The hook reads every note from an `apply_patch`, and skips deleted ones.
 - **Antigravity package.** `.antigravity-plugin/plugin.json` and a `hooks.json` at the repo's root, which is the only place Antigravity reads a plugin's hooks from.
   - **Commands** use paths relative to the plugin's root, because Antigravity runs them from there.
-  - **`PostToolUse`:** the written file is in `toolCall.args`. The only documented way to answer is `overwriteResult`, which replaces the tool's result, so the hook returns the original result followed by the problems. With nothing to say it returns `{}`.
+  - **`PostToolUse`:** the written file is in `toolCall.args`. The only documented way to answer is `overwriteResult`, which replaces the tool's result, so the hook returns the original result followed by the problems. With nothing to say it returns `{}`. This needs `agy` 1.5.22 or later.
   - **`SessionStart`:** the warning goes back through `injectSteps`.
   - **Blocking:** Antigravity ignores a hook that fails, so `hook-mode: block` only warns there.
 - **Gemini CLI package.** Removed: the build script, its test, its `package.json` command and the release workflow.
@@ -141,21 +141,21 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 
 - Decided in ADR 0006, which amends ADR 0001's definition of "SDD configured" and its rules placement, and in ADR 0009, which amends 0006.
 - Reviewed on 2026-12-29 against the code already on the `other-agents` branch (0.3.0). Most of it had been built before the review.
-- Checked on 2026-12-29 with `agy` 1.4.12: `agy plugin install` accepts the Claude plugin and reports its hooks as installed, but copies them in Claude's format. A scratch copy with the Antigravity package described above passed `agy plugin validate` and installed. No hook has been seen firing in a real session yet.
+- Checked on 2026-12-29 with `agy` 1.4.12: `agy plugin install` accepts the Claude plugin and reports its hooks as installed, but copies them in Claude's format. A scratch copy with the Antigravity package described above passed `agy plugin validate` and installed. Later that day, with `agy` 1.6.5, the package's two hooks reached the agent in a real session.
 - The done review (done-review spec) and the `status-history` check (status-history-and-epics spec) must run through the shared check functions, so every agent's hook and the pre-commit command get them without extra work. If those specs land later, their tickets should add the checks there, not in the Claude hook alone.
 
 ## Tickets
 
-**Status:** 01–04, 09 done → **next: 06**
+**Status:** 01–04, 06, 09 done → **next: 10**
 
 - [x] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `done`
 - [x] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `done`
 - [x] [[other-agents-03-rules-in-the-sdd-file|03-rules-in-the-sdd-file]] · `done`
 - [x] [[other-agents-04-checks-apart-from-claude-io|04-checks-apart-from-claude-io]] · `done`
 - [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · next version
-- [ ] [[other-agents-06-antigravity-package|06-antigravity-package]] · `ready-for-agent`
+- [x] [[other-agents-06-antigravity-package|06-antigravity-package]] · `done`
 - [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05 · next version
-- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent` · blocked by 06, 10
+- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent` · blocked by 10
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
 - [ ] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `ready-for-agent`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human` · blocked by 08

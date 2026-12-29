@@ -237,3 +237,32 @@ test("hook-mode: block exits 2 for the other agents too", () => {
   assert.strictEqual(r.code, 2);
   assert.match(r.stderr, /Missing YAML frontmatter/);
 });
+
+// Antigravity's input and answer, as captured from a real session of its CLI.
+function antigravity(tool, file, extra = {}) {
+  const input = { conversationId: `c-${file}`, stepIdx: 3, error: "", result: "File written.", toolCall: { name: tool, args: { Path: file } }, ...extra };
+  const r = spawnSync(process.execPath, [AGENT_HOOK, "antigravity"], { input: JSON.stringify(input), encoding: "utf8" });
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stderr, "");
+  return JSON.parse(r.stdout);
+}
+
+test("Antigravity: a bad note gets the tool's own result followed by the problems Claude Code gets", () => {
+  for (const extra of ["sdd: mattpocock\n", "sdd: mattpocock\nhook-mode: block\n"]) {
+    const vault = makeVault(extra);
+    const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+    const byHand = spawnSync(process.execPath, [HOOK, file], { encoding: "utf8" }).stdout;
+    for (const tool of ["write_file", "edit_file"])
+      assert.deepStrictEqual(antigravity(tool, file), { overwriteResult: `File written.\n\n${byHand}` });
+  }
+});
+
+test("Antigravity: a good note, a file that is no note, a file outside a vault and a failed write get {}", () => {
+  const vault = makeVault();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
+  const bad = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  assert.deepStrictEqual(antigravity("write_file", path.join(vault, "repo-a/GLOSSARY.md")), {});
+  assert.deepStrictEqual(antigravity("write_file", write(vault, "repo-a/src/a.js", "1\n")), {});
+  assert.deepStrictEqual(antigravity("write_file", write(outside, "x.md", "no frontmatter")), {});
+  assert.deepStrictEqual(antigravity("edit_file", bad, { error: "Target not found" }), {});
+});

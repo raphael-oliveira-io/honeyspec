@@ -213,20 +213,30 @@ function review(filePath, sessionId, byHand = false) {
   return { msg, title, hasError, block: Boolean(result?.block), drift };
 }
 
+const texts = (reviews) => ({
+  msg: reviews.map((r) => r.msg).filter(Boolean).join("\n"),
+  drift: reviews.map((r) => r.drift).filter(Boolean).join("\n"),
+});
+
+// Everything the reviews of one tool call tell the agent, as one text, or "" when there is nothing to say.
+function contextText(reviews) {
+  const { msg, drift } = texts(reviews.filter(Boolean));
+  return msg + (drift ? `${msg ? "\n" : ""}${drift}\n` : "");
+}
+
 // The hook's answer for the reviews of the files one tool call wrote: { code, stdout, stderr }. A format error in a
 // vault with `hook-mode: block` exits 2 with the problems on stderr; anything else goes back as context with exit 0.
 // eventName is the agent's name for the event (PostToolUse in Claude Code and Codex, AfterTool in Gemini CLI).
 function hookReply(reviews, eventName) {
   const all = reviews.filter(Boolean);
   if (!all.length) return { code: 0, stdout: "", stderr: "" };
-  const msg = all.map((r) => r.msg).filter(Boolean).join("\n");
-  const drift = all.map((r) => r.drift).filter(Boolean).join("\n");
+  const { msg, drift } = texts(all);
   // Drift is never an error: it only rides along when a format error blocks.
   if (all.some((r) => r.block && r.hasError)) return { code: 2, stdout: "", stderr: msg + (drift ? `\n(not blocking) ${drift}\n` : "") };
   const title = all.length === 1 ? all[0].title : `Note check: ${all.length} notes`;
   const stdout = JSON.stringify({
     systemMessage: title,
-    hookSpecificOutput: { hookEventName: eventName, additionalContext: msg + (drift ? `${msg ? "\n" : ""}${drift}\n` : "") },
+    hookSpecificOutput: { hookEventName: eventName, additionalContext: contextText(all) },
   });
   return { code: 0, stdout, stderr: "" };
 }
@@ -267,4 +277,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences, review, hookReply };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences, review, hookReply, contextText };

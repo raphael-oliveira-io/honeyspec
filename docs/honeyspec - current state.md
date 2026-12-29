@@ -14,7 +14,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 - **Two skills.** `setup-honeyspec` sets up a vault, one repo at a time. `update-vault` finds every repo that drifted from the vault format and fixes them in one pass.
 - **Two hooks**, declared in `hooks/hooks.json`. After a `Write` or `Edit`, `check-obsidian-note.js` checks the note. At session start, `session-start.js` lists the repos that are out of the vault format. Outside a vault both do nothing.
-- **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`. A Gemini CLI extension is also built from this repo, and will be removed ([[other-agents-10-remove-gemini-extension]]).
+- **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`, and **Antigravity CLI** through `.antigravity-plugin/plugin.json` and the root `hooks.json`. A Gemini CLI extension is also built from this repo, and will be removed ([[other-agents-10-remove-gemini-extension]]).
 - **Scripts**, in `skills/setup-honeyspec/scripts/`, plain Node 22 with no dependencies:
 
 | Script | Job |
@@ -41,7 +41,7 @@ Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 - When a ticket is done, nothing tells the agent to update the notes that describe the system, and problems that span several notes go unnoticed (`done-review`).
 - A ticket does not record when its status changed, and a goal that spans projects has no note of its own (`status-history-and-epics`).
 - Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).
-- Outside Claude Code, Antigravity CLI has no working hooks, and nothing has been tested by hand in another agent yet (`other-agents`).
+- Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
 - Only Matt Pocock's skills are supported (`other-sdds`, `observe-mode`).
 - Two gaps in how the skills read the vault format back: blockers in another repo and literal `Status:` lines (`read-side`).
 
