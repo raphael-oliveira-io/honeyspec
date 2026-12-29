@@ -14,9 +14,25 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 | Feature | Stage | Note |
 |---|---|---|
 | convert-existing-specs | tickets → **next: 11, convert this repo** | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
+| cleaner-vault | ready-for-agent | [[cleaner-vault - spec]] |
+| code-docs | ready-for-agent | [[code-docs - spec]] |
+| done-review | ready-for-agent | [[done-review - spec]] |
+| observe-mode | ready-for-agent | [[observe-mode - spec]] |
+| other-agents | ready-for-agent | [[other-agents - spec]] |
+| other-sdds | needs-triage | [[other-sdds - spec]] |
+| read-side | needs-triage | [[read-side - spec]] |
+| repo-drift | done | [[repo-drift - spec]] |
+| status-history-and-epics | ready-for-agent | [[status-history-and-epics - spec]] |
 
 ## Decisions
 - [[honeyspec-0008-convert-existing-files-by-script]]
+- [[honeyspec-0001-profile-format-and-english]]
+- [[honeyspec-0002-representation-not-format]]
+- [[honeyspec-0003-cleaner-vault-views-and-non-note-files]]
+- [[honeyspec-0004-status-history-and-epics]]
+- [[honeyspec-0005-code-documentation-in-the-vault]]
+- [[honeyspec-0006-agents-beyond-claude-code]]
+- [[honeyspec-0007-steer-and-observe-modes]]
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
