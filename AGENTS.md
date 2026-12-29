@@ -1,3 +1,10 @@
+## Branches
+
+- `main` holds only tested releases. Never commit or merge into it unless the user asks for a release.
+- Create feature branches from an up-to-date `develop` and merge them back into `develop`.
+- Specs, tickets and ADRs are merged into `develop` before implementation starts.
+- An urgent fix starts from `main` and is merged into both `main` and `develop`.
+
 ## Agent skills
 
 ### Issue tracker
