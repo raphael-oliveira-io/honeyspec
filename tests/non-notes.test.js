@@ -124,7 +124,7 @@ test("hide hides root files and docs/agents in the snippet, and --keep leaves fi
 
   run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "README.md, docs/agents/ ,scripts/");
   const kept = read(vault, ".obsidian", "snippets", "honeyspec.css");
-  assert.doesNotMatch(kept, /README|docs\/agents/);
+  assert.doesNotMatch(kept, /data-path="[^"]*(README|docs\/agents)/);
   assert.match(kept, /nav-file-title\[data-path="repo-a\/package\.json"\]/);
   assert.match(kept, /:not\(\[data-path="repo-a\/scripts"\]\)/);
 });
@@ -139,4 +139,122 @@ test("in a single-repo vault the root files and docs/agents are hidden, and _Hub
   const css = read(repo, ".obsidian", "snippets", "honeyspec.css");
   assert.match(css, /\.nav-file-title\[data-path="README\.md"\]/);
   assert.match(css, /\.nav-folder-title\[data-path="docs\/agents"\]/);
+});
+
+const excluded = (vault) => JSON.parse(read(vault, ".obsidian", "app.json")).userIgnoreFilters;
+const record = (vault, folder) => {
+  const block = read(vault, ".obsidian", "snippets", "honeyspec.css").split(`honeyspec:begin ${folder} */`)[1].split("honeyspec:end")[0];
+  return JSON.parse(block.match(/honeyspec:record (.*) \*\//)[1]);
+};
+const setApp = (vault, app) => write(vault, ".obsidian/app.json", JSON.stringify(app));
+
+test("hide excludes the repo's hidden folders and files, and records them with the keep list", () => {
+  const vault = makeVault();
+  for (const f of ["README.md", "docs/agents/domain.md", "GLOSSARY.md"]) write(vault, `repo-a/${f}`);
+  setApp(vault, { userIgnoreFilters: ["bin/"], alwaysUpdateLinks: true });
+  run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "scripts");
+  const own = ["repo-a/docs/agents/", "repo-a/test/", "repo-a/README.md"];
+  assert.deepStrictEqual(excluded(vault), ["bin/", ...own]);
+  assert.strictEqual(JSON.parse(read(vault, ".obsidian", "app.json")).alwaysUpdateLinks, true);
+  assert.deepStrictEqual(record(vault, "repo-a"), { keep: ["scripts"], excluded: own });
+  assert.match(run("list", "--vault", vault, "--folder", "repo-a").stdout, /Its --keep list now: scripts\./);
+});
+
+test("hiding again with another keep list replaces the repo's entries, with no duplicate or stale one", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/README.md");
+  run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "scripts");
+  run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "README.md");
+  assert.deepStrictEqual(excluded(vault), ["repo-a/scripts/", "repo-a/test/"]);
+  const files = [["snippets", "honeyspec.css"], ["app.json"]].map((f) => read(vault, ".obsidian", ...f));
+  run("hide", "--vault", vault, "--folder", "repo-a", "--keep", "README.md");
+  assert.deepStrictEqual([["snippets", "honeyspec.css"], ["app.json"]].map((f) => read(vault, ".obsidian", ...f)), files);
+});
+
+test("two repos keep separate entries, and show removes only its own repo's", () => {
+  const vault = makeVault();
+  run("hide", "--vault", vault, "--folder", "repo-a");
+  run("hide", "--vault", vault, "--folder", "repo-b");
+  assert.deepStrictEqual(excluded(vault), ["repo-a/scripts/", "repo-a/test/", "repo-b/lib/"]);
+  run("show", "--vault", vault, "--folder", "repo-a");
+  assert.deepStrictEqual(excluded(vault), ["repo-b/lib/"]);
+  assert.deepStrictEqual(record(vault, "repo-b").excluded, ["repo-b/lib/"]);
+});
+
+test("show leaves the folders excluded at setup, also one that hide would have added", () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-"));
+  for (const f of ["data/a.csv", "src/a.js", "docs/x.md"]) write(repo, f);
+  setApp(repo, { userIgnoreFilters: ["bin/", "data/"] });
+  run("hide", "--vault", repo, "--folder", ".");
+  assert.deepStrictEqual(excluded(repo), ["bin/", "data/", "src/"]);
+  assert.deepStrictEqual(record(repo, ".").excluded, ["src/"]);
+  run("show", "--vault", repo, "--folder", ".");
+  assert.deepStrictEqual(excluded(repo), ["bin/", "data/"]);
+});
+
+test("a repo on the older hide is reported by list, and hiding again records it", () => {
+  const vault = makeVault();
+  run("hide", "--vault", vault, "--folder", "repo-a");
+  const css = path.join(vault, ".obsidian", "snippets", "honeyspec.css");
+  fs.writeFileSync(css, read(css).replace(/.*honeyspec:record.*\n/, ""));
+  setApp(vault, {});
+  assert.match(run("list", "--vault", vault, "--folder", "repo-a").stdout, /older hide/);
+  run("show", "--vault", vault, "--folder", "repo-a");
+  assert.doesNotMatch(read(css), /repo-a/);
+  run("hide", "--vault", vault, "--folder", "repo-a");
+  assert.doesNotMatch(run("list", "--vault", vault, "--folder", "repo-a").stdout, /older hide/);
+  assert.deepStrictEqual(record(vault, "repo-a").excluded, ["repo-a/scripts/", "repo-a/test/"]);
+});
+
+test("a hidden file whose name starts a shown path is not excluded, because Obsidian would exclude both", () => {
+  const vault = makeVault();
+  for (const f of ["doc", "notes.txt", "src/billing/CONTEXT.md"]) write(vault, `repo-a/${f}`);
+  run("hide", "--vault", vault, "--folder", "repo-a");
+  assert.deepStrictEqual(record(vault, "repo-a").excluded, ["repo-a/scripts/", "repo-a/test/", "repo-a/notes.txt"]);
+  assert.match(read(vault, ".obsidian", "snippets", "honeyspec.css"), /nav-file-title\[data-path="repo-a\/doc"\]/);
+});
+
+test("an app.json that cannot be read stops hide before it changes anything", () => {
+  const vault = makeVault();
+  write(vault, ".obsidian/app.json", "{ broken");
+  const r = run("hide", "--vault", vault, "--folder", "repo-a");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /app\.json is not valid JSON/);
+  assert.strictEqual(read(vault, ".obsidian", "app.json"), "{ broken");
+  assert.ok(!fs.existsSync(path.join(vault, ".obsidian", "snippets")));
+});
+
+test("after hide, the note hook still checks docs/research/ and the glossary, and skips the hidden root research/", () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-"));
+  write(repo, "_Hub/Note-Conventions.md", "---\nsdd: mattpocock\n---\n");
+  for (const f of ["research/a.md", "docs/research/b.md", "docs/data/c.md", "GLOSSARY.md"]) write(repo, f, "# No frontmatter\n");
+  setApp(repo, { userIgnoreFilters: ["data/"] });
+  run("hide", "--vault", repo, "--folder", ".");
+  assert.ok(excluded(repo).includes("research/"));
+  const problems = (f) => spawnSync(process.execPath, [path.join(path.dirname(SCRIPT), "check-obsidian-note.js"), path.join(repo, f)], { encoding: "utf8", cwd: repo }).stdout;
+  assert.match(problems("docs/research/b.md"), /Missing YAML frontmatter/);
+  assert.match(problems("GLOSSARY.md"), /Missing YAML frontmatter/);
+  assert.strictEqual(problems("research/a.md"), "");
+  assert.strictEqual(problems("docs/data/c.md"), "", "the user's own entries still match at any depth");
+});
+
+test("a folder given to --ignore after hide is the user's, so show leaves it excluded", () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-folders-"));
+  for (const f of ["dist/a.js", "src/a.js", "docs/x.md"]) write(repo, f);
+  run("hide", "--vault", repo, "--folder", ".");
+  const scaffold = path.join(path.dirname(SCRIPT), "scaffold.js");
+  const r = spawnSync(process.execPath, [scaffold, "hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--ignore", "dist/,cache/"], { encoding: "utf8", cwd: repo });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(record(repo, ".").excluded, ["src/"]);
+  run("show", "--vault", repo, "--folder", ".");
+  assert.ok(["dist/", "cache/"].every((f) => excluded(repo).includes(f)));
+  assert.ok(!excluded(repo).includes("src/"));
+});
+
+test("a folder written as ./repo-a/ is the same repo", () => {
+  const vault = makeVault();
+  run("hide", "--vault", vault, "--folder", "./repo-a/");
+  assert.deepStrictEqual(record(vault, "repo-a").excluded, ["repo-a/scripts/", "repo-a/test/"]);
+  run("show", "--vault", vault, "--folder", "repo-a");
+  assert.deepStrictEqual(excluded(vault), []);
 });

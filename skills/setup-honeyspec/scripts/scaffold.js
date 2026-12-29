@@ -47,6 +47,7 @@ const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNo
 const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph } = require("./graph");
 const { planViews, applyViews } = require("./views");
+const { disown } = require("./hide");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
@@ -121,7 +122,10 @@ function addLines(file, list, report) {
 }
 
 // Adds folders to Obsidian's ignore list (.obsidian/app.json → userIgnoreFilters), keeping what is there.
+// A folder that hiding a repo's non-note files already excluded becomes the user's, so "show" does not bring it back.
 function addIgnores(vault, list, report) {
+  const taken = disown(vault, list);
+  if (taken.length) report.updated.push(`${path.join(vault, ".obsidian", "snippets", "honeyspec.css")} (now ignored by choice: ${taken.join(", ")})`);
   const file = path.join(vault, ".obsidian", "app.json");
   let app = {};
   try { app = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}

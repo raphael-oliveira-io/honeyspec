@@ -20,6 +20,7 @@ const { loadProfile } = require("./profile");
 const { findVault } = require("./vault");
 const { IGNORED_DIRS, readNote, frontmatter } = require("./notes");
 const { driftWarning } = require("./vault-status");
+const { readHides } = require("./hide");
 
 const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
 const REQUIRED = ["note-type", "project", "tags", "created"];
@@ -44,12 +45,15 @@ function makeIgnored(vault, profileIgnore) {
     const app = JSON.parse(fs.readFileSync(path.join(vault, ".obsidian", "app.json"), "utf8"));
     filters = (app.userIgnoreFilters || []).map((f) => f.replace(/\\/g, "/").toLowerCase());
   } catch {}
+  // The entries that hiding a repo's non-note files added are full paths from the vault's root. The user's own folder
+  // entries, such as data/, match at any depth.
+  const fromRoot = new Set([...readHides(vault).values()].flatMap((h) => h?.excluded || []).map((f) => f.toLowerCase()));
   const subpaths = profileIgnore.map((p) => p.toLowerCase());
   return (relLower) => {
     if (IGNORED_NAMES.has(path.posix.basename(relLower))) return true;
     if (relLower.split("/").slice(0, -1).some((s) => IGNORED_DIRS.has(s))) return true;
     if (subpaths.some((p) => relLower.includes(p))) return true;
-    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || relLower.includes("/" + f) : relLower === f));
+    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || (!fromRoot.has(f) && relLower.includes("/" + f)) : relLower === f));
   };
 }
 

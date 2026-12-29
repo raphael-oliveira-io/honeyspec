@@ -1,4 +1,5 @@
-// What hiding a repo's non-note files covers. non-notes.js applies it.
+// What hiding a repo's non-note files covers, and what a hide left recorded in the vault. non-notes.js applies it; the
+// note hook and the vault status read it.
 
 const fs = require("fs");
 const path = require("path");
@@ -28,4 +29,63 @@ function planHide(repoDir, single, keep, profile) {
   return { shown, hidden };
 }
 
-module.exports = { planHide, normal };
+// The entries of Obsidian's excluded files that take the plan's hidden folders and files out of search and the graph.
+// others are the entries that are not the repo's own: one of them that covers the same thing is not added again.
+// Obsidian matches an entry as the start of a path, whatever its case, so a file whose name starts the path of
+// something shown (LICENSE, next to a LICENSES/ that stays) gets no entry.
+function exclusions(rel, { shown, hidden }, others) {
+  const prefix = rel === "." ? "" : `${rel}/`;
+  const taken = new Set(others.map((f) => f.toLowerCase()));
+  const paths = ({ folders, files }) => [...folders.map((d) => `${prefix}${d}/`), ...files.map((f) => prefix + f)];
+  const visible = paths(shown).map((p) => p.toLowerCase());
+  return paths(hidden).filter((p) => !taken.has(p.toLowerCase()) && !visible.some((v) => v.startsWith(p.toLowerCase())));
+}
+
+// The line in a repo's block of honeyspec.css that remembers its --keep list and the excluded entries hide added.
+function recordLine(keep, excluded) {
+  return `/* honeyspec:record ${JSON.stringify({ keep, excluded }).replaceAll("*/", "*\\/")} */`;
+}
+
+// Every repo that hides its files, from the blocks of honeyspec.css: its folder → { keep, excluded }, or → null for a
+// block without a record, which is the older hide that covers only folders.
+function readHides(vault) {
+  const file = ["honeyspec.css", "sdd-vault.css"].map((f) => path.join(vault, ".obsidian", "snippets", f)).find((f) => fs.existsSync(f));
+  const css = file ? fs.readFileSync(file, "utf8").replaceAll("/* sdd-vault:", "/* honeyspec:") : "";
+  const hides = new Map();
+  for (const [, rel, block] of css.matchAll(/\/\* honeyspec:begin (.+?) \*\/([\s\S]*?)\/\* honeyspec:end \1 \*\//g)) {
+    let record = null;
+    try { record = JSON.parse(block.match(/\/\* honeyspec:record (.*) \*\//)[1]); } catch {}
+    hides.set(rel, Array.isArray(record?.keep) && Array.isArray(record?.excluded) ? record : null);
+  }
+  return hides;
+}
+
+// Takes the entries out of every repo's record, so they are the user's own from now on and "show" leaves them. Returns
+// the ones a record held.
+function disown(vault, entries) {
+  const file = path.join(vault, ".obsidian", "snippets", "honeyspec.css");
+  if (!fs.existsSync(file)) return [];
+  const wanted = new Set(entries.map((e) => e.toLowerCase()));
+  const held = [];
+  const css = fs.readFileSync(file, "utf8");
+  const next = css.replace(/\/\* honeyspec:record (.*) \*\//g, (line, json) => {
+    let record;
+    try { record = JSON.parse(json); } catch { return line; }
+    if (!Array.isArray(record?.excluded)) return line;
+    const own = record.excluded.filter((e) => !wanted.has(e.toLowerCase()));
+    if (own.length === record.excluded.length) return line;
+    held.push(...record.excluded.filter((e) => wanted.has(e.toLowerCase())));
+    return recordLine(record.keep, own);
+  });
+  if (held.length) fs.writeFileSync(file, next);
+  return held;
+}
+
+// Obsidian's settings with its excluded files: { file, app, filters }. Throws when app.json is there but not readable.
+function readExcluded(vault) {
+  const file = path.join(vault, ".obsidian", "app.json");
+  const app = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) : {};
+  return { file, app, filters: app.userIgnoreFilters || [] };
+}
+
+module.exports = { planHide, exclusions, recordLine, readHides, disown, readExcluded };

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Shows or hides a repo's non-note files in Obsidian's file explorer: its code folders, its root files and the SDD's
-// config in docs/agents/. Nothing on disk moves: a CSS snippet, .obsidian/snippets/honeyspec.css, holds one block per
-// repo, and the snippet is switched on in .obsidian/appearance.json while any repo has its files hidden.
+// Shows or hides a repo's non-note files in Obsidian: its code folders, its root files and the SDD's config in
+// docs/agents/. Nothing on disk moves. For the file explorer, a CSS snippet, .obsidian/snippets/honeyspec.css, holds one
+// block per repo, and the snippet is switched on in .obsidian/appearance.json while any repo has its files hidden. For
+// search and the graph, each hidden folder and file is an entry of Obsidian's excluded files, in .obsidian/app.json.
 //
 // Usage:
 //   node non-notes.js list --vault <dir> --folder <repo path relative to the vault, "." for a single-repo vault> [--keep a,b]
@@ -12,13 +13,17 @@
 // --keep list, plus docs/agents/ and the root files that are not notes (see notes.js), minus the --keep list. Folders
 // are hidden by exclusion, so code folders added later are hidden too. Run "hide" again with another --keep to change
 // the list, or "show" to bring everything back.
+//
+// Excluded files is a plain list, so there a folder added later is only excluded when "hide" runs again. The repo's
+// block records the --keep list and the entries "hide" added: "hide" replaces those, "show" removes them, and any other
+// entry stays (see hide.js).
 
 const fs = require("fs");
 const path = require("path");
 const { outsideCwd } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { loadProfile, vaultSdd } = require("./profile");
-const { planHide } = require("./hide");
+const { planHide, exclusions, recordLine, readHides, readExcluded } = require("./hide");
 
 const SNIPPET = "honeyspec";
 
@@ -59,7 +64,7 @@ const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
 const outside = outsideCwd(vault);
 if (outside) { console.error(outside); process.exit(1); }
-const rel = a.folder === "." ? "." : a.folder.replace(/\\/g, "/").replace(/\/+$/, "");
+const rel = path.posix.normalize(a.folder.replace(/\\/g, "/")).replace(/(.)\/+$/, "$1");
 const repoDir = path.join(vault, rel);
 if (!fs.existsSync(repoDir)) { console.error(`No folder ${repoDir}.`); process.exit(1); }
 const single = rel === ".";
@@ -81,6 +86,23 @@ const css = fs.existsSync(file) ? fs.readFileSync(file, "utf8")
 const at = css.indexOf(begin);
 const blockEnd = at === -1 ? -1 : css.indexOf(end, at);
 
+const hide = readHides(vault).get(rel);
+const own = hide?.excluded || [];
+let excluded;
+try { excluded = readExcluded(vault); } catch (e) {
+  console.error(`${path.join(vault, ".obsidian", "app.json")} is not valid JSON, so nothing was changed: ${e.message}`);
+  process.exit(1);
+}
+const others = excluded.filters.filter((f) => !own.includes(f));
+
+// Puts the repo's entries in Obsidian's excluded files, after the ones that are not its own.
+function writeExcluded(entries) {
+  const next = [...others, ...entries];
+  if (JSON.stringify(next) === JSON.stringify(excluded.filters)) return;
+  excluded.app.userIgnoreFilters = next;
+  fs.writeFileSync(excluded.file, JSON.stringify(excluded.app, null, 2) + "\n");
+}
+
 function setEnabled(on) {
   let app = {};
   try { app = JSON.parse(fs.readFileSync(appearance, "utf8")); } catch {}
@@ -93,11 +115,14 @@ function setEnabled(on) {
 if (cmd === "list") {
   const { shown, hidden } = plan();
   console.log(`Now: ${at === -1 ? "every folder and file is shown" : "non-note files are hidden"} in ${where}.`);
+  if (hide === null) console.log(`It uses the older hide, which covers only folders and only the explorer. Run "hide" to cover all of them.`);
+  if (hide?.keep.length) console.log(`Its --keep list now: ${hide.keep.join(", ")}.`);
   console.log(`Hidden by "hide": ${names(hidden) || "none"}, and any code folder added later.`);
   console.log(`Still shown: ${names(shown)}.`);
 } else if (cmd === "hide") {
   const { shown, hidden } = plan();
-  const block = `${begin}\n${rule(rel, { shown, hidden })}\n${end}`;
+  const entries = exclusions(rel, { shown, hidden }, others);
+  const block = `${begin}\n${recordLine(keep, entries)}\n${rule(rel, { shown, hidden })}\n${end}`;
   const header = "/* Written by honeyspec: hides non-note files from Obsidian's file explorer. The files themselves are not changed.\n" +
     "   Change it with the setup-honeyspec skill, or turn it off in Settings → Appearance → CSS snippets. */\n";
   const next = at !== -1 && blockEnd !== -1
@@ -106,6 +131,7 @@ if (cmd === "list") {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, next);
   setEnabled(true);
+  writeExcluded(entries);
   console.log(`Hidden in ${where}: ${names(hidden) || "none yet"}, and any code folder added later.`);
   console.log(`Still shown: ${names(shown)}.`);
 } else {
@@ -113,5 +139,6 @@ if (cmd === "list") {
   const next = (css.slice(0, at).replace(/\s*$/, "") + "\n" + css.slice(blockEnd + end.length).replace(/^\s*/, "\n")).replace(/\n{3,}/g, "\n\n");
   fs.writeFileSync(file, next);
   if (!next.includes("/* honeyspec:begin ")) setEnabled(false);
+  writeExcluded([]);
   console.log(`Every folder and file of ${where} is shown again.`);
 }
