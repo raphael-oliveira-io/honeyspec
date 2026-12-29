@@ -15,7 +15,7 @@ tags: [hub, moc]
 
 | Project | Role | State | Note |
 |---|---|---|---|
-| [[honeyspec]] | Claude Code plugin that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook. | set up | `./` |
+| [[honeyspec]] | Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook. | set up | `./` |
 
 ## System notes
 

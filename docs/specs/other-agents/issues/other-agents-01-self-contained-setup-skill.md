@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 01: Self-contained setup skill
@@ -18,6 +18,6 @@ Back to [[other-agents - spec]]
 
 See [[other-agents - spec|the spec]].
 
-- [ ] All existing tests pass with the profiles in their new place
-- [ ] A test that copies only the two skill folders side by side runs the scaffold successfully from that copy
-- [ ] `update-vault` names its scripts as the sibling setup skill's scripts
+- [x] All existing tests pass with the profiles in their new place
+- [x] A test that copies only the two skill folders side by side runs the scaffold successfully from that copy
+- [x] `update-vault` names its scripts as the sibling setup skill's scripts
