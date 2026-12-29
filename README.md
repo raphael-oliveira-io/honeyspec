@@ -160,7 +160,7 @@ You do not have to remember any of this: when a session opens in a repo that is 
 
 With a single repo, the repo itself becomes the vault: `_Hub/` is a folder inside it and nothing moves. When a second repo comes along, the skill walks you through moving both under a parent folder.
 
-The setup asks whether Obsidian's file explorer should hide each repo's code folders (`src/`, `tests/`…), shows you which ones, and lets you keep some shown. A CSS snippet does it, so the files are not touched. Ask Claude to show or hide them again any time.
+The setup asks whether Obsidian should hide each repo's non-note files: everything that is not a note, such as code folders (`src/`, `tests/`…), root files (`README.md`, `package.json`…) and the SDD's config in `docs/agents/`. It shows you exactly what would be hidden and lets you keep some of it shown. Notes always stay shown, including a `GLOSSARY.md` in the repo's root. A CSS snippet hides them in the file explorer, so the files are not touched. Ask Claude to show or hide them again any time.
 
 When it finishes, the setup says how many specs, tickets and other files the repo already had outside the vault format. It leaves them as they are: see [Convert existing files](#convert-existing-files).
 

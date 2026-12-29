@@ -22,7 +22,7 @@ What the code does at version 0.2.1, when this repo became its own vault. The te
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `check-obsidian-note.js` | Validates one note |
 | `vault-status.js` | Reports the state of each repo in the vault |
-| `non-notes.js` | Shows or hides code folders in Obsidian's explorer, with a CSS snippet |
+| `non-notes.js` | Shows or hides a repo's non-note files in Obsidian |
 | `migrate.js` | Renames what the plugin wrote under its old name, sdd-vault |
 | `profile.js`, `vault.js`, `session-start.js` | Profile loading, shared vault logic, session-start warning |
 
