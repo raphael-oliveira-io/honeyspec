@@ -48,10 +48,11 @@ const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
 const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
-const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(text);
+// An example in a code block is not the note's own line.
+const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
 
-// The text without its fenced code blocks.
-const withoutFences = (text) => text.replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
+// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
+const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
 
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
