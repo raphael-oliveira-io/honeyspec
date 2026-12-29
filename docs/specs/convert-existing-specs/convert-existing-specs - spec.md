@@ -2,7 +2,7 @@
 note-type: spec
 project: honeyspec
 feature: convert-existing-specs
-status: ready-for-agent
+status: done
 created: 2026-12-28
 tags: [spec, honeyspec]
 ---
@@ -196,7 +196,7 @@ The central decision is in [[honeyspec-0008-convert-existing-files-by-script]].
 
 ## Tickets
 
-**Status:** 01–10, 12 done → **next: 11**
+**Status:** 01–12 done
 
 - [x] [[convert-existing-specs-01-root-glossary-link]] · `done`
 - [x] [[convert-existing-specs-02-adr-numbering]] · `done`
@@ -208,5 +208,5 @@ The central decision is in [[honeyspec-0008-convert-existing-files-by-script]].
 - [x] [[convert-existing-specs-08-old-name-references]] · `done` · blocked by 07
 - [x] [[convert-existing-specs-09-run-again]] · `done` · blocked by 05, 06, 07
 - [x] [[convert-existing-specs-10-suggest-conversion]] · `done` · blocked by 08, 09
-- [ ] [[convert-existing-specs-11-convert-this-repo]] · `ready-for-human` · blocked by 01, 08, 09, 12
+- [x] [[convert-existing-specs-11-convert-this-repo]] · `done` · blocked by 01, 08, 09, 12
 - [x] [[convert-existing-specs-12-back-line-in-code-block]] · `done`

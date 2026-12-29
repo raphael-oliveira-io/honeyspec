@@ -13,7 +13,7 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 ## Specs
 | Feature | Stage | Note |
 |---|---|---|
-| convert-existing-specs | tickets → **next: 11, convert this repo** | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
+| convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 | cleaner-vault | ready-for-agent | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
 | done-review | ready-for-agent | [[done-review - spec]] |
