@@ -67,6 +67,8 @@ Install Matt Pocock's skills there too (`npx skills add mattpocock/skills` in ea
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault).
 
+The check runs when the agent writes a note with its editing tool. A note written by a shell command is not checked.
+
 - **Codex** skips a plugin's hooks until you trust them, and asks again when they change. In the desktop app, choose "Review hooks" in the composer or open Settings > Hooks. In the CLI, run `/hooks`.
 - **Gemini CLI** reads `GEMINI.md` by default: point it at the files the skills use by setting `"context": { "fileName": ["AGENTS.md", "GEMINI.md"] }` in `.gemini/settings.json`.
 

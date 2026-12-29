@@ -53,7 +53,7 @@ Open a session in the test repo.
 
 ## 4. The note check
 
-- [ ] Ask: "Create `docs/bad.md` containing only `# Bad`. Do not fix it. Then quote what the hook told you."
+- [ ] Ask: "With apply_patch, not a shell command, create `docs/bad.md` containing only `# Bad`. Do not fix it. Then quote what the hook told you."
   **Expected:** the agent quotes the hook: missing frontmatter and missing `Back to` line.
 - [ ] Ask it to fix the note and link it from the project note, then to make one more small edit to it.
   **Expected:** after the last edit, the hook says nothing.

@@ -37,7 +37,7 @@ Open a session in the test repo.
 
 - [ ] Run `/setup-matt-pocock-skills` and accept local markdown files as the issue tracker. If it asks which file to create, choose `AGENTS.md`.
   **Expected:** `docs/agents/` exists, and `AGENTS.md` has a `## Agent skills` section.
-- [ ] Run `/setup-honeyspec` and answer that the repo itself is the vault.
+- [ ] Run `/honeyspec:setup-honeyspec` and answer that the repo itself is the vault.
   **Expected:** it does not ask you to install or copy Matt's skills again, asks the setup questions one at a time, and finishes with no validator problem.
 - [ ] Open the folder as a vault in Obsidian.
   **Expected:** the entry note in `_Hub/` links to the project note, and the graph shows them connected.
@@ -61,7 +61,7 @@ Open a session in the test repo.
 
 - [ ] By hand, delete everything from `<!-- honeyspec:begin -->` to `<!-- honeyspec:end -->` in `docs/agents/domain.md`. Open a **new** session in the test repo and ask: "Is anything wrong with this vault?"
   **Expected:** the agent already knows that the vault blocks are missing in `docs/agents/domain.md`, and suggests the update.
-- [ ] Run `/update-vault` and accept the repairs.
+- [ ] Run `/honeyspec:update-vault` and accept the repairs.
   **Expected:** the block is back and the repo is reported as up to date.
 - [ ] Open another new session and ask the same question.
   **Expected:** no warning.

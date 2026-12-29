@@ -19,7 +19,7 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 - Claude Code installed and signed in.
 - Node.js 22 or later (`node --version`), git and Obsidian 1.9 or later.
-- An empty folder made a git repo: `git init -b main`, plus a short `README.md` that describes any small app. This is the test repo.
+- An empty folder made a git repo: `git init -b main`, plus a short `README.md` that describes any small app. This is the test repo. Keep it out of the system's temporary folder: Claude Code did not load `CLAUDE.md` from there.
 
 ## 1. Install
 
