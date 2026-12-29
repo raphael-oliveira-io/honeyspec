@@ -5,7 +5,7 @@ tags: [ticket, honeyspec]
 created: 2026-12-28
 feature: convert-existing-specs
 status: ready-for-human
-blocked-by: ["[[convert-existing-specs-01-root-glossary-link]]", "[[convert-existing-specs-08-old-name-references]]", "[[convert-existing-specs-09-run-again]]"]
+blocked-by: ["[[convert-existing-specs-01-root-glossary-link]]", "[[convert-existing-specs-08-old-name-references]]", "[[convert-existing-specs-09-run-again]]", "[[convert-existing-specs-12-back-line-in-code-block]]"]
 ---
 # 11: Convert this repo's own files
 

@@ -13,7 +13,7 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 ## Specs
 | Feature | Stage | Note |
 |---|---|---|
-| convert-existing-specs | tickets → **next: 11, convert this repo** | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
+| convert-existing-specs | tickets → **next: 12, bug: `Back to` line in a code block** | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 
 ## Decisions
 - [[honeyspec-0008-convert-existing-files-by-script]]
