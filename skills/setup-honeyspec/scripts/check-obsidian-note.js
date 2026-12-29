@@ -258,4 +258,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences };

@@ -150,7 +150,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-honeyspec` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-honeyspec` again afterwards to put the blocks back.
 
-You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. It never runs the SDD's own setup.
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views and graph colors existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
 
 `/setup-honeyspec` works in three steps and stops when one does not pass:
 

@@ -6,6 +6,7 @@
 //   node scaffold.js project --vault <dir> --repo <RepoName> --project <slug> [--feature <slug>]
 //                            [--description "<text>"] [--folder <repo path relative to the vault>]
 //   node scaffold.js conventions --vault <dir>
+//   node scaffold.js views --vault <dir> [--dry-run]
 //   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
 //   The project mode reads the SDD from `sdd:` in _Hub/Note-Conventions.md unless --sdd is given.
 //
@@ -24,7 +25,11 @@
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
 //
-// Every mode first renames what an older version of the plugin wrote under its old name (see migrate.js).
+// The views mode gives a vault set up before they existed the views and colours it is missing, in one run: the
+// .base files, the graph's colour groups, and a "## Views" section in the entry note and in each project note that
+// does not embed a view's .base yet (see views.js). With --dry-run it lists what it would add and writes nothing.
+//
+// Every mode that writes first renames what an older version of the plugin wrote under its old name (see migrate.js).
 //
 // The project repo is <vault>/<RepoName>, or <vault>/<folder> when it is nested
 // (for example --repo Collector --folder services/collector). <RepoName> is always the name of the
@@ -41,6 +46,7 @@ const { loadProfile, vaultSdd } = require("./profile");
 const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph } = require("./graph");
+const { planViews, applyViews } = require("./views");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
@@ -54,7 +60,8 @@ const OBSIDIAN_GITIGNORE = [".obsidian/workspace*.json", ".trash/"];
 function args(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
+    if (argv[i] === "--dry-run") out["dry-run"] = true;
+    else if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
     else out._.push(argv[i]);
   }
   return out;
@@ -152,10 +159,12 @@ function registerIn(file, heading, line, repo, belongs, report) {
 
 const a = args(process.argv.slice(2));
 const mode = a._[0];
-if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
-  console.error("Usage: scaffold.js hub|project|conventions --vault <dir> ... (see the header of this script)");
+if (!["hub", "project", "conventions", "views"].includes(mode) || !a.vault) {
+  console.error("Usage: scaffold.js hub|project|conventions|views --vault <dir> ... (see the header of this script)");
   process.exit(1);
 }
+
+if (a["dry-run"] && mode !== "views") { console.error("Only the views mode takes --dry-run."); process.exit(1); }
 
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
@@ -180,7 +189,22 @@ const vars = {
 };
 const report = { created: [], updated: [], skipped: [], missing: [], manual: [] };
 
-for (const file of migrateVault(vault)) report.updated.push(`${file} (sdd-vault renamed to honeyspec)`);
+if (mode === "views" && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
+  console.error(`${vault} has no _Hub/Note-Conventions.md. Run the 'hub' mode first.`);
+  process.exit(1);
+}
+
+if (!a["dry-run"]) for (const file of migrateVault(vault)) report.updated.push(`${file} (sdd-vault renamed to honeyspec)`);
+
+if (mode === "views") {
+  const plan = planViews(vault, profile);
+  if (!a["dry-run"]) applyViews(plan);
+  const verb = a["dry-run"] ? "Would add" : "Added";
+  console.log(plan.list.length ? `${verb} (${plan.list.length}):\n  ${plan.list.join("\n  ")}` : "No view, colour or embed is missing.");
+  if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));
+  if (plan.manual.length) console.log(`To do by hand (${plan.manual.length}):\n  ` + plan.manual.join("\n  "));
+  process.exit(0);
+}
 
 if (mode === "conventions") {
   const file = path.join(vault, "_Hub", "Note-Conventions.md");

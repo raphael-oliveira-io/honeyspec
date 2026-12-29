@@ -161,4 +161,4 @@ function main() {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { vaultStatus, vaultRepos, describe, driftWarning };
+module.exports = { vaultStatus, vaultRepos, projectNote, describe, driftWarning };

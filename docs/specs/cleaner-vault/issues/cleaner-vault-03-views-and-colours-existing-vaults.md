@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: cleaner-vault
-status: ready-for-agent
+status: done
 blocked-by: ["[[cleaner-vault-01-bases-views-new-vaults]]", "[[cleaner-vault-02-graph-colours]]"]
 ---
 # 03: Views and colours in existing vaults
@@ -19,9 +19,16 @@ Back to [[cleaner-vault - spec]]
 
 See [[cleaner-vault - spec|the spec]].
 
-- [ ] An older vault gets the three `.base` files, the colour groups and the `## Views` sections, also when every repo is `up-to-date`
-- [ ] A note that already embeds a view gets no second embed of it
-- [ ] Running it twice adds nothing the second time
-- [ ] `--dry-run` lists every addition and leaves the vault unchanged
-- [ ] The orphans setting of an existing `graph.json` does not change
-- [ ] `update-vault` asks about the additions on their own, and refusing them still applies the repairs
+- [x] An older vault gets the three `.base` files, the colour groups and the `## Views` sections, also when every repo is `up-to-date`
+- [x] A note that already embeds a view gets no second embed of it
+- [x] Running it twice adds nothing the second time
+- [x] `--dry-run` lists every addition and leaves the vault unchanged
+- [x] The orphans setting of an existing `graph.json` does not change
+- [x] `update-vault` asks about the additions on their own, and refusing them still applies the repairs
+
+## Implementation notes
+
+- In an existing note, the embeds join its `## Views` section. Without one, the section goes at the end of the note. The rest of the note keeps its bytes.
+- An embed counts as present whatever its view, alias or path. One in a code block or in inline code does not.
+- Repos with no project note are left out: the setup gives them their colour and embeds. A project that `update-vault` sets up as new also brings its own, even when the user refuses the additions to the rest of the vault.
+- `--dry-run` does not rename what the plugin wrote under its old name either, because it writes nothing. The other modes refuse the option.
