@@ -16,6 +16,11 @@
 // same path in the repo, and config-block.md goes to the file that holds the profile's config block heading. A
 // block is replaced in place on later runs; the rest of the file is never touched.
 //
+// Both modes also add the graph's missing colour groups to .obsidian/graph.json (see graph.js), and write the graph's
+// look when the vault has no such file. The hub mode adds the group of _Hub, or one group per note type in a
+// single-repo vault. The project mode adds the project's group, only with --feature: without it the repo was already
+// set up, and a group missing there may have been deleted on purpose.
+//
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
 //
@@ -35,6 +40,7 @@ const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
 const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
+const { planGraph, writeGraph } = require("./graph");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
@@ -121,6 +127,17 @@ function addIgnores(vault, list, report) {
   report.updated.push(`${file} (ignored: ${added.join(", ")})`);
 }
 
+// Adds the graph's missing colour groups, and its look when the vault has no graph.json yet.
+function addGraph(vault, profile, wanted, report) {
+  const plan = planGraph(vault, profile, wanted);
+  if (plan.unreadable) { report.manual.push(`${plan.file} is not valid JSON, so the graph colours were not added.`); return; }
+  if (!plan.isNew && !plan.added.length) { report.skipped.push(`${plan.file} (colour groups already there)`); return; }
+  writeGraph(plan);
+  const colours = plan.added.map((g) => `${g.query} ${g.hex}`).join(", ");
+  if (plan.isNew) report.created.push(`${plan.file} (colours: ${colours})`);
+  else report.updated.push(`${plan.file} (colours: ${colours})`);
+}
+
 // Inserts `line` as the last line of the block that follows `## <heading>` and whose lines match `belongs`,
 // unless the note already links to the repo.
 function registerIn(file, heading, line, repo, belongs, report) {
@@ -192,6 +209,7 @@ if (mode === "conventions") {
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
   // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
   copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
+  addGraph(vault, profile, { single: singleRepo, hub: true }, report);
   if (singleRepo) {
     keepAgentsLoaded(vault, report);
     upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),
@@ -242,6 +260,7 @@ if (mode === "conventions") {
   }
 
   const folder = path.relative(vault, repoDir).split(path.sep).join("/") || ".";
+  if (a.feature) addGraph(vault, profile, { single: singleRepo, folders: [folder] }, report);
   const role = a.description || "";
   registerIn(path.join(hubDir, hubMoc), "Projects", `| [[${a.repo}]] | ${role} | set up | \`${folder}/\` |`, a.repo, (l) => l.startsWith("|"), report);
   registerIn(path.join(hubDir, "Architecture.md"), "Projects", `- [[${a.repo}]]: ${role}`, a.repo, (l) => l.startsWith("- "), report);

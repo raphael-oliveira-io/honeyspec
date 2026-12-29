@@ -156,10 +156,10 @@ Following ADR 0003:
 
 ## Tickets
 
-**Status:** 01 done → **next: 02**
+**Status:** 01–02 done → **next: 03**
 
 - [x] [[cleaner-vault-01-bases-views-new-vaults|01-bases-views-new-vaults]] · `done`
-- [ ] [[cleaner-vault-02-graph-colours|02-graph-colours]] · `ready-for-agent`
+- [x] [[cleaner-vault-02-graph-colours|02-graph-colours]] · `done`
 - [ ] [[cleaner-vault-03-views-and-colours-existing-vaults|03-views-and-colours-existing-vaults]] · `ready-for-agent` · blocked by 01, 02
 - [ ] [[cleaner-vault-04-rename-to-non-notes|04-rename-to-non-notes]] · `ready-for-agent`
 - [ ] [[cleaner-vault-05-hide-root-files-and-agents-config|05-hide-root-files-and-agents-config]] · `ready-for-agent` · blocked by 04

@@ -104,7 +104,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 ![Obsidian graph with the notes of both repos linked to each other](assets/screenshots/graph.webp)
 
-<sub>The colors are graph groups set by hand in Obsidian for this example. The plugin does not set them.</sub>
+<sub>The plugin sets this look and these colors in a new vault: one color for the Hub and one per repo. You can change them in Obsidian's graph settings.</sub>
 
 ## What you get
 
@@ -124,6 +124,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
 - **Views of the work.** The Hub has three [Bases](https://obsidian.md/help/bases) views: Tickets, Specs and ADRs. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
+- **A readable graph.** A new vault's graph opens with arrows, larger nodes and no lone notes. With several repos, the Hub and each repo have their own color; with a single repo, each type of note has one. If the vault already has graph settings, the setup keeps them and only adds the missing colors after yours.
 - **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a one-line `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
 ## Requirements

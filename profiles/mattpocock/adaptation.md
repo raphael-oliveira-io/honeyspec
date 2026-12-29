@@ -5,6 +5,7 @@ What `/setup-honeyspec` does to a repo that already runs Matt Pocock's skills. R
 ## What the scaffold writes
 
 - **Three Bases views** in `_Hub/`, `Tickets.base`, `Specs.base` and `ADRs.base`, from `views/`. The entry note embeds the vault-wide views (from `views.md`) and the project note embeds "This project". A `.base` file that exists is never changed: once written, it is the user's.
+- **Graph colours** in `.obsidian/graph.json`. With several repos, `_Hub` and each project have a group. In a single-repo vault there is one group per note type, and `graph-colors` in `profile.json` has the colours of `spec`, `ticket`, `brief` and `map`. A vault with no `graph.json` also gets the graph's look. Groups and settings that exist are never changed.
 - **Project note** `docs/<Repo>.md` and the first brief `docs/specs/<feature>/<feature> - brief.md`, from `templates/project/`.
 - **An "Obsidian format" block** at the end of `docs/agents/issue-tracker.md` and `docs/agents/domain.md` (from `append/docs/agents/`), and a short "Obsidian vault" block at the end of the `CLAUDE.md` or `AGENTS.md` that holds `## Agent skills` (from `config-block.md`). The blocks sit between `<!-- honeyspec:begin -->` and `<!-- honeyspec:end -->` and are replaced in place on later runs. `triage-labels.md` gets no block: the label strings need no change.
 - **A `CLAUDE.md` that imports `AGENTS.md`** (`@AGENTS.md`), only in a repo that has an `AGENTS.md` and no `CLAUDE.md`. Claude Code skips `AGENTS.md` when a `CLAUDE.md` sits in that folder or above it, and the vault adds one.

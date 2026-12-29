@@ -17,7 +17,7 @@ With the Matt Pocock profile, a vault looks like this:
 
 ```
 <vault>/                       ← open as a vault in Obsidian
-├── .obsidian/app.json         ← ignored folders (bin, obj, data…)
+├── .obsidian/                 ← ignored folders (bin, obj, data…), graph look and colours
 ├── CLAUDE.md                  ← imports _Hub/Note-Conventions.md in every session below it
 ├── _Hub/                      ← git repo: entry note, Architecture, System Glossary, Local Setup, adr/, Note-Conventions
 └── <Repo>/                    ← one git repo per project, set up with the SDD
@@ -35,7 +35,7 @@ A system with one repo does not need a parent folder: the repo is the vault. `_H
 
 ```
 <Repo>/                        ← the repo, opened as a vault in Obsidian
-├── .obsidian/app.json
+├── .obsidian/
 ├── CLAUDE.md                  ← the repo's own, plus a block that imports _Hub/Note-Conventions.md
 ├── _Hub/                      ← plain folder: entry note, Architecture, System Glossary, Local Setup, Note-Conventions
 └── docs/<Repo>.md, docs/specs/…
