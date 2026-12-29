@@ -17,6 +17,13 @@ test("text and line endings are kept, with LF and with CRLF", () => {
   }
 });
 
+test("a back line inside a code block does not stand for the ticket's own", () => {
+  const body = "Example:\n\n```markdown\n# Note\n\nBack to [[Note]]\n```\n";
+  const { vault, repo } = makeProject({ ...LOGIN, ".scratch/login/issues/01-form.md": `# 01: Form\n\nStatus: done\n\n${body}` });
+  assert.match(apply(vault), /Note check: no problems/);
+  assert.ok(ticket(repo).endsWith(`# 01: Form\n\nBack to [[login - spec]]\n\n${body}`), ticket(repo));
+});
+
 test("fields already in the frontmatter are kept, and so is the line that repeats one of them", () => {
   const { vault, repo } = makeProject({ ...LOGIN,
     ".scratch/login/issues/01-form.md": "---\nowner: Ana   # lead\nstatus: claimed\n---\n# 01: Form\n\nStatus: done\n" });

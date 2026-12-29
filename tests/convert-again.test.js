@@ -95,6 +95,20 @@ test("a file with its new name gains only the fields or the back line it lacks",
   assert.match(read(repo, "docs/specs/login/issues/login-02-cookie.md"), /^blocked-by: \["\[\[login-01-form\]\]"\]$/m);
 });
 
+test("a converted file whose only back line is in a code block gains its own, and one that has both is finished", () => {
+  const { vault, repo } = converted(LOGIN);
+  const file = "docs/specs/login/issues/login-01-form.md";
+  const whole = read(repo, file) + "\n```markdown\nBack to [[Note]]\n```\n";
+  write(repo, { [file]: whole });
+  commitAll(repo, `${DAY}T14:00:00Z`);
+  assert.deepStrictEqual(plan(vault).convert, []);
+  write(repo, { [file]: whole.replace("Back to [[login - spec]]\n\n", "") });
+  commitAll(repo, `${DAY}T15:00:00Z`);
+  assert.deepStrictEqual(froms(plan(vault)), [file]);
+  apply(vault);
+  assert.strictEqual(read(repo, file), whole);
+});
+
 test("a blocker left unresolved is not a file to convert, and the ticket is still not the next one", () => {
   const { vault, repo } = converted({ ".scratch/login/spec.md": "# Login\n", ".scratch/login/issues/01-a.md": "# 01\n\n**Blocked by:** the wiki\n\n**Status:** ready-for-agent\n",
     ".scratch/login/issues/02-b.md": "# 02\n\n**Status:** ready-for-agent\n" });

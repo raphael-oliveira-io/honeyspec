@@ -68,6 +68,22 @@ test("missing frontmatter and back-link are reported, as a warning by default", 
   assert.match(r.context, /Fix the note now/);
 });
 
+test("a back-link inside a code block is not the note's own", () => {
+  const vault = makeVault();
+  const example = "```markdown\nBack to [[repo-a]]\n```";
+  const r = hook(write(vault, "repo-a/docs/example.md", note("note", "", `# example\n\nSee [[example]].\n\n${example}`)));
+  assert.match(r.context, /Back to \[\[Parent Note\]\]/);
+  const own = hook(write(vault, "repo-a/docs/example.md", note("note", "", `# example\n\nBack to [[repo-a]]\n\n${example}`)));
+  assert.doesNotMatch(own.context, /Back to \[\[Parent Note\]\]/);
+});
+
+test("a code block inside another one ends with the outer one", () => {
+  const vault = makeVault();
+  const r = hook(write(vault, "repo-a/docs/example.md", note("note", "",
+    "# example\n\nSee [[example]].\n\n````markdown\n# Inner\n\n```markdown\nBack to [[repo-a]]\n```\n````")));
+  assert.match(r.context, /Back to \[\[Parent Note\]\]/);
+});
+
 test("a relative markdown link between notes is reported", () => {
   const vault = makeVault();
   const r = hook(write(vault, "repo-a/docs/rel.md", note("note", "", "# rel\n\nBack to [[repo-a]]\n\nSee [spec](specs/feat/feat%20-%20spec.md) and [[rel]].")));
