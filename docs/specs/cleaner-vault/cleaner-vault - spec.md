@@ -4,7 +4,7 @@ project: honeyspec
 tags: [spec, honeyspec]
 created: 2026-11-20
 feature: cleaner-vault
-status: ready-for-agent
+status: done
 ---
 # Cleaner vault: views by default, hiding non-note files by choice
 
@@ -150,7 +150,7 @@ Following ADR 0003:
 
 - Decided in [[honeyspec-0003-cleaner-vault-views-and-non-note-files|ADR 0003]], which amends ADR 0001's code-folders decision. The glossary terms are **Note** and **Non-note files**.
 - Reviewed on 2026-12-29 against version 0.2.13 and the `honeyspec-example` vault.
-- Two things about Obsidian were assumed and must be checked in the app while building ticket 02: that the first matching colour group wins, and that a graph group can query the `note-type` property.
+- Two things about Obsidian were assumed, and checked in Obsidian 1.16.2 while building ticket 02: the first matching colour group wins, and a graph group can query the `note-type` property.
 - The `CLAUDE.md` at the root of a vault with several repos belongs to no project, so no hide choice covers it. It stays in the explorer.
 - If Obsidian is open while the scaffold or the script writes its settings, Obsidian may write its in-memory settings back over them. The setup already tells the user to reload; the same applies here.
 
