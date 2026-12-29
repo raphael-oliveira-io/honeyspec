@@ -37,6 +37,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
+- Manual tests before a release: [[manual-test-claude-code]], [[manual-test-codex-app]] and [[manual-test-antigravity-cli]]
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]

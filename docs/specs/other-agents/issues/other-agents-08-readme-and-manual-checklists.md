@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: ["[[other-agents-02-sdd-detection-any-agent]]", "[[other-agents-03-rules-in-the-sdd-file]]", "[[other-agents-06-antigravity-package]]", "[[other-agents-10-remove-gemini-extension]]"]
 ---
 # 08: README and a manual checklist per agent
@@ -26,7 +26,11 @@ Back to [[other-agents - spec]]
 
 See [[other-agents - spec|the spec]].
 
-- [ ] The README states the tested and expected agents, their install commands and how to trust the Codex hooks
-- [ ] Each tested agent has its own checklist in English
-- [ ] The checklists hold no personal information
-- [ ] The checklists follow Note-Conventions and are linked from the project note
+- [x] The README states the tested and expected agents, their install commands and how to trust the Codex hooks
+- [x] Each tested agent has its own checklist in English
+- [x] The checklists hold no personal information
+- [x] The checklists follow Note-Conventions and are linked from the project note
+
+Decided while building it:
+- The checklists install the branch under test from a local clone, because `main` still holds the previous release until 0.3.0 is out. The README gives the commands for users.
+- The boxes in the checklists stay unticked in git: whoever runs one ticks a copy, or ticket 11.
