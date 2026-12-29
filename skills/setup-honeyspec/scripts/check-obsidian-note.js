@@ -226,7 +226,7 @@ function contextText(reviews) {
 
 // The hook's answer for the reviews of the files one tool call wrote: { code, stdout, stderr }. A format error in a
 // vault with `hook-mode: block` exits 2 with the problems on stderr; anything else goes back as context with exit 0.
-// eventName is the agent's name for the event (PostToolUse in Claude Code and Codex, AfterTool in Gemini CLI).
+// eventName is the agent's name for the event (PostToolUse in Claude Code and Codex).
 function hookReply(reviews, eventName) {
   const all = reviews.filter(Boolean);
   if (!all.length) return { code: 0, stdout: "", stderr: "" };

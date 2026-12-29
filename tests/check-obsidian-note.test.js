@@ -180,7 +180,7 @@ test("by hand it takes a path and exits 1 on a problem", () => {
   assert.match(r.stdout, /Missing YAML frontmatter/);
 });
 
-// hook.js: the same check for Codex (apply_patch, paths in the patch) and Gemini CLI (write_file|replace).
+// hook.js: the same check for Codex (apply_patch, paths in the patch) and Antigravity.
 const AGENT_HOOK = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "hook.js");
 
 function agentHook(event, input) {
@@ -188,15 +188,6 @@ function agentHook(event, input) {
   const out = r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : {};
   return { code: r.status, event: out.hookEventName, context: out.additionalContext || "", stderr: r.stderr };
 }
-
-test("Gemini CLI: a write_file of a bad note gets the problems back as AfterTool context", () => {
-  const vault = makeVault();
-  const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
-  const r = agentHook("AfterTool", { hook_event_name: "AfterTool", tool_name: "write_file", cwd: vault, tool_input: { file_path: file } });
-  assert.strictEqual(r.code, 0);
-  assert.strictEqual(r.event, "AfterTool");
-  assert.match(r.context, /Missing YAML frontmatter/);
-});
 
 test("Codex: every note in an apply_patch is checked, with paths relative to the session folder", () => {
   const vault = makeVault();
@@ -230,10 +221,10 @@ test("a moved note is checked at its new path", () => {
   assert.match(r.context, /new\.md/);
 });
 
-test("hook-mode: block exits 2 for the other agents too", () => {
+test("Codex: hook-mode: block exits 2 with the problems on stderr", () => {
   const vault = makeVault("sdd: mattpocock\nhook-mode: block\n");
-  const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
-  const r = agentHook("AfterTool", { cwd: vault, tool_input: { file_path: file } });
+  write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  const r = agentHook("PostToolUse", { cwd: vault, tool_input: { command: "*** Begin Patch\n*** Add File: repo-a/docs/bad.md\n+# Bad\n*** End Patch\n" } });
   assert.strictEqual(r.code, 2);
   assert.match(r.stderr, /Missing YAML frontmatter/);
 });

@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-12-29
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 10: Remove the Gemini CLI extension
@@ -21,6 +21,6 @@ Its test also fails on Windows from Git Bash, whose `tar` rejects `C:` paths. Re
 
 See [[other-agents - spec|the spec]].
 
-- [ ] No Gemini build, workflow or hook code is left
-- [ ] All tests pass, from Git Bash on Windows too
-- [ ] The README no longer offers a Gemini CLI extension
+- [x] No Gemini build, workflow or hook code is left
+- [x] All tests pass, from Git Bash on Windows too
+- [x] The README no longer offers a Gemini CLI extension

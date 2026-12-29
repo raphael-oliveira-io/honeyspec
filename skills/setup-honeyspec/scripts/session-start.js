@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SessionStart hook of Claude Code, Codex, Gemini CLI and Antigravity: when the session opens inside a vault, tells the agent which repos are out of
+// SessionStart hook of Claude Code, Codex and Antigravity: when the session opens inside a vault, tells the agent which repos are out of
 // the vault format and how to fix them (vault-status.js decides). It never blocks and says nothing when the
 // vault is up to date or the session is outside a vault.
 // Antigravity (run as `session-start.js antigravity`) takes the text in injectSteps, and its versions before 1.5.4

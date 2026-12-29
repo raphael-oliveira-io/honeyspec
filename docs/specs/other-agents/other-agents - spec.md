@@ -146,7 +146,7 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 
 ## Tickets
 
-**Status:** 01–04, 06, 09 done → **next: 10**
+**Status:** 01–04, 06, 09, 10 done → **next: 08**
 
 - [x] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `done`
 - [x] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `done`
@@ -155,7 +155,7 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · next version
 - [x] [[other-agents-06-antigravity-package|06-antigravity-package]] · `done`
 - [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05 · next version
-- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent` · blocked by 10
+- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent`
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
-- [ ] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `ready-for-agent`
+- [x] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `done`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human` · blocked by 08
