@@ -7,7 +7,7 @@ description: Converts a project's existing specs, tickets, maps, ADRs and glossa
 
 Converts one project of the vault per run. A script does all the reading, moving and rewriting. Never edit, move or rename the files yourself, and never run the SDD's own skills. Nothing is written outside the folder this session runs in.
 
-Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-honeyspec/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
+Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder (`../setup-honeyspec/scripts/` from here, in a plugin and in an `npx skills` install alike). Below it is `<scripts>`. Run them with `node`, from the session's folder.
 
 ## 0. Check Node
 

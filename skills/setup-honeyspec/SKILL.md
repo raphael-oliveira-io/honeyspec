@@ -90,7 +90,7 @@ node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir> --agent <
 
 Pass `--agent claude` when you are Claude Code and `--agent other` in any other agent (Codex, Gemini CLI, OpenCode and so on): Claude Code reads skills only from `.claude/skills/`, other agents also from `.agents/skills/` and their own folders. Use the same `--agent` wherever this skill runs `check-sdd.js`.
 
-- Exit 2: the skills are not in the repo, so they may come from a plugin. Do what the output says: look at the skills available in this session and run the check again with `--skills-loaded yes` or `--skills-loaded no`.
+- Exit 2: the skills are not where this agent reads them in the repo, so they may come from a plugin or, outside Claude Code, be installed for the user. Do what the output says: look for the skills and run the check again with `--skills-loaded yes` or `--skills-loaded no`. In Claude Code they count only with the plugin's prefix. In any other agent, the skills the output names count with or without a prefix, also when the session does not list them but their folders are in the agent's user-level or plugin skills: many agents hide the skills that only the user can call.
 - Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
 - Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
 

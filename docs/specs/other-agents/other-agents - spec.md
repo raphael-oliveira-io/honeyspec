@@ -76,7 +76,7 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - **SDD check.**
   - The setup says which kind of agent runs it: Claude Code or another.
   - Claude Code counts skills in `.claude/skills/` or the enabled plugin. Other agents count any folder the profile lists.
-  - When the skills are not in the repo, the agent looks at the skills available in its session. In Claude Code they must carry the plugin's prefix. In another agent, the required skills count with or without a prefix.
+  - When the skills are not in the repo, the agent looks at the skills available in its session, and outside Claude Code also in its user-level skill folders, because some agents do not list the skills that only the user can call. In Claude Code they must carry the plugin's prefix. In another agent, the required skills count with or without a prefix.
   - The copy step is offered only in Claude Code, when the skills are in `.agents/skills/` and nowhere Claude Code reads.
 - **Rules placement.**
   - **Which file:** in a single-repo vault, the scaffold puts the vault rules in the file that holds the SDD's config block, `CLAUDE.md` or `AGENTS.md`. In a vault of several repos, each repo's block already goes in that file, and the vault's root gets both `CLAUDE.md` and `AGENTS.md`.
@@ -146,16 +146,16 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 
 ## Tickets
 
-**Status:** 01, 04, 09 done → **next: 02**
+**Status:** 01, 02, 04, 09 done → **next: 03**
 
 - [x] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `done`
-- [ ] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `ready-for-agent`
+- [x] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `done`
 - [ ] [[other-agents-03-rules-in-the-sdd-file|03-rules-in-the-sdd-file]] · `ready-for-agent`
 - [x] [[other-agents-04-checks-apart-from-claude-io|04-checks-apart-from-claude-io]] · `done`
 - [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · next version
 - [ ] [[other-agents-06-antigravity-package|06-antigravity-package]] · `ready-for-agent`
 - [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05 · next version
-- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent` · blocked by 02, 03, 06, 10
+- [ ] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `ready-for-agent` · blocked by 03, 06, 10
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
 - [ ] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `ready-for-agent`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human` · blocked by 08

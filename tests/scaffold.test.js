@@ -382,9 +382,9 @@ test("--ignore keeps the settings of an app.json with a BOM, and leaves one it c
   }
 });
 
-test("a copy of only the two skill folders, as npx skills installs them, scaffolds a vault", () => {
+test("a copy of only the skill folders, as npx skills installs them, scaffolds a vault", () => {
   const skills = path.join(tmp(), ".agents", "skills");
-  for (const s of ["setup-honeyspec", "update-vault"])
+  for (const s of ["setup-honeyspec", "update-vault", "convert-existing"])
     fs.cpSync(path.join(__dirname, "..", "skills", s), path.join(skills, s), { recursive: true });
   const scripts = path.join(skills, "setup-honeyspec", "scripts");
   const vault = tmp();

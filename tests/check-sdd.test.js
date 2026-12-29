@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { node, makeRepo } = require("./vault-helpers");
+const { SKILLS, node, makeRepo } = require("./vault-helpers");
 
 const check = (repo, ...argv) => node(repo, "check-sdd.js", "--sdd", "mattpocock", "--repo", ".", ...argv);
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-check-"));
@@ -44,7 +44,9 @@ test("for another agent, skills only in .agents/skills/ count as configured, wit
   const other = check(repo, "--agent", "other");
   assert.strictEqual(other.status, 0, other.stdout + other.stderr);
   assert.match(other.stdout, /skills in \.agents\/skills\//);
-  // Claude Code does not read .agents/, so there the copy step stays.
+  // Claude Code does not read .agents/, so there the copy step stays, unless the plugin brings the skills.
+  assert.strictEqual(check(repo).status, 2);
+  assert.strictEqual(check(repo, "--skills-loaded", "yes").status, 0);
   const claude = check(repo, "--skills-loaded", "no");
   assert.strictEqual(claude.status, 1);
   assert.match(claude.stdout, /Copy \.agents\/skills\/ to \.claude\/skills\//);
@@ -58,4 +60,24 @@ test("for another agent with no skills anywhere, the install step leaves out the
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /npx skills add mattpocock\/skills/);
   assert.doesNotMatch(r.stdout, /\.claude\/skills/);
+});
+
+test("for another agent, the question names the required skills and accepts them without a prefix", () => {
+  const repo = tmp();
+  makeRepo(repo);
+  fs.rmSync(path.join(repo, ".claude"), { recursive: true });
+  const asked = check(repo, "--agent", "other");
+  assert.strictEqual(asked.status, 2);
+  assert.match(asked.stdout, /with or without a prefix/);
+  // Codex does not list the skills that only the user can call, so the list alone would say they are missing.
+  assert.match(asked.stdout, /<name>\/SKILL\.md is in one of your user-level or plugin skill folders/);
+  for (const s of SKILLS) assert.ok(asked.stdout.includes(s), s);
+  const yes = check(repo, "--agent", "other", "--skills-loaded", "yes");
+  assert.strictEqual(yes.status, 0, yes.stdout + yes.stderr);
+  assert.match(yes.stdout, /skills available in the session/);
+  // Claude Code still asks for the plugin's prefix only.
+  const claude = check(repo, "--agent", "claude");
+  assert.strictEqual(claude.status, 2);
+  assert.match(claude.stdout, /starts with "mattpocock-skills:"/);
+  assert.doesNotMatch(claude.stdout, /without a prefix/);
 });

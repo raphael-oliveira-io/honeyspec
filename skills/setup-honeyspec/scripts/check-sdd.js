@@ -6,7 +6,8 @@
 // --agent says which agent runs the setup (default claude). Claude Code reads skills only from .claude/skills/;
 // any other agent counts the skills in any folder the profile lists under anyAgentDirs.
 // Exit 0 = configured (prints the glossary file name the skills use); exit 1 = something is missing;
-// exit 2 = the skills are not in the repo, so Claude has to say whether they come from a plugin (--skills-loaded).
+// exit 2 = the skills are not in the repo, so the agent has to say whether its session has them (--skills-loaded): from
+// the plugin in Claude Code, or installed for the user or by a plugin in any other agent.
 
 const fs = require("fs");
 const path = require("path");
@@ -18,8 +19,9 @@ function arg(name) {
   return i === -1 ? undefined : process.argv[i + 1];
 }
 
-// The SDD check for one repo: { ok, steps, found, glossary }. Reads files only. The skills may also ship as a Claude
-// Code plugin, which the repo does not show: skillsLoaded says so ("yes" or "no"), and without it `ask` is set.
+// The SDD check for one repo: { ok, steps, found, glossary }. Reads files only. The skills may also come from a plugin
+// or, outside Claude Code, be installed for the user, which the repo does not show: skillsLoaded says so ("yes" or
+// "no"), and without it `ask` is set.
 // agent is "claude" (the default) or "other".
 function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   const v = profile.validation;
@@ -34,10 +36,14 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   const dirs = claude ? [skills.dir] : (skills.anyAgentDirs || [skills.dir]);
   const dir = dirs.find((d) => hasAll(path.join(repo, d)));
   if (dir) found.push(`skills in ${dir}/`);
+  else if (!claude && skillsLoaded === "yes") found.push("skills available in the session");
   else if (skills.plugin && skillsLoaded === "yes") found.push(`skills from the ${skills.plugin} plugin`);
-  else if (claude && skills.installDir && hasAll(path.join(repo, skills.installDir))) steps.push(v.steps.copy);
-  else {
+  else if (claude && skills.installDir && hasAll(path.join(repo, skills.installDir))) {
+    // The plugin may be on as well, and then nothing has to be copied.
     ask = Boolean(skills.plugin) && !skillsLoaded;
+    steps.push(v.steps.copy);
+  } else {
+    ask = (!claude || Boolean(skills.plugin)) && !skillsLoaded;
     steps.push(claude ? v.steps.install : (v.steps.installAnyAgent || v.steps.install));
   }
 
@@ -62,8 +68,17 @@ function main() {
   const repo = path.resolve(arg("repo"));
   const r = checkSdd(profile, repo, arg("skills-loaded"), arg("agent"));
   if (r.ask) {
-    const prefix = `${profile.validation.skills.plugin}:`;
-    console.log(`The ${profile.name} skills are not in ${repo}, so they may come from a plugin. Look at the skills available in this ` +
+    const { plugin, required } = profile.validation.skills;
+    if (arg("agent") === "other") {
+      console.log(`The ${profile.name} skills are not in ${repo}, so they may be installed for the user or come from a plugin. Look for these: ` +
+        `${required.join(", ")}. Each one counts, with or without a prefix such as "${plugin}:", if this session lists it or if ` +
+        `<name>/SKILL.md is in one of your user-level or plugin skill folders (such as ~/.agents/skills/). Check the folders before ` +
+        `you say one is missing: many agents do not list the skills that only the user can call. Then run this again, with the same ` +
+        `arguments plus --skills-loaded yes if all of them are there, or --skills-loaded no if any is not.`);
+      return 2;
+    }
+    const prefix = `${plugin}:`;
+    console.log(`The ${profile.name} skills are not where Claude Code reads them in ${repo}, so they may come from a plugin. Look at the skills available in this ` +
       `session and run this again, with the same arguments plus --skills-loaded yes if any name starts with "${prefix}", or --skills-loaded no if none does.`);
     return 2;
   }
