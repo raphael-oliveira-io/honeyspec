@@ -7,7 +7,7 @@ description: Converts a project's existing specs, tickets, maps, ADRs and glossa
 
 Converts one project of the vault per run. A script does all the reading, moving and rewriting. Never edit, move or rename the files yourself, and never run the SDD's own skills. Nothing is written outside the folder this session runs in.
 
-Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder: `<plugin>/skills/setup-honeyspec/scripts/`. Below it is `<scripts>`. Run them with `node`, from the session's folder.
+Scripts are in the `setup-honeyspec` skill's `scripts/` folder, next to this skill's folder (`../setup-honeyspec/scripts/` from here, in a plugin and in an `npx skills` install alike). Below it is `<scripts>`. Run them with `node`, from the session's folder.
 
 ## 0. Check Node
 
@@ -20,7 +20,7 @@ The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/No
 - If this folder is not a vault but a folder above it is, tell the user to open a session in the vault folder (the one with `_Hub/`) and run `/honeyspec:convert-existing` there, and stop.
 - If no folder is a vault, point to `/honeyspec:setup-honeyspec`, and stop.
 
-Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each entry's `folder` is the `<folder>` below (`.` in a single-repo vault). With several projects and none named by the user, ask which one as a multiple-choice card.
+Run `node <scripts>/vault-status.js --vault . --json` to list the projects. Each entry's `folder` is the `<folder>` below (`.` in a single-repo vault). Skip an entry called `The vault folder`: it is no project. With several projects and none named by the user, ask which one as a multiple-choice card.
 
 ## 2. Make the plan
 

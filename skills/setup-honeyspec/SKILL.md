@@ -11,14 +11,14 @@ A **system** made of one or more **projects** (repos), where:
 - **`_Hub/`** (its own repo, or a plain folder of the repo in a single-repo vault) holds the system view: the entry note, the architecture, the shared glossary (`System Glossary.md`), cross-project ADRs and **`Note-Conventions.md`**, the writing rules for every note.
 - Each **project** is a repo already set up with the SDD. This setup only changes **how the SDD's files are written** (folder, file names, frontmatter, links) so Obsidian can show them. It never changes what a skill does, and never edits or copies the SDD's skills.
 - The plugin's **hook** checks every note written inside the vault and tells the agent what to fix.
-- Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in the plugin: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
+- Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in this skill's folder: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
 
 With the Matt Pocock profile, a vault looks like this:
 
 ```
 <vault>/                       ← open as a vault in Obsidian
 ├── .obsidian/                 ← ignored folders (bin, obj, data…), graph look and colours
-├── CLAUDE.md                  ← imports _Hub/Note-Conventions.md in every session below it
+├── CLAUDE.md, AGENTS.md       ← the vault rules: read _Hub/Note-Conventions.md (CLAUDE.md also imports it)
 ├── _Hub/                      ← git repo: entry note, Architecture, System Glossary, Local Setup, adr/, Note-Conventions
 └── <Repo>/                    ← one git repo per project, set up with the SDD
     ├── CLAUDE.md or AGENTS.md ← the SDD's "Agent skills" block + a short vault block
@@ -31,12 +31,12 @@ With the Matt Pocock profile, a vault looks like this:
 
 ### One repo
 
-A system with one repo does not need a parent folder: the repo is the vault. `_Hub/` is a plain folder committed with the repo (never a nested git repo), the vault rules go into the repo's own `CLAUDE.md` as a marked block, and Obsidian's per-user files are added to the repo's `.gitignore`. The scaffold sees this on its own: a vault folder that is a git repo is a single-repo vault.
+A system with one repo does not need a parent folder: the repo is the vault. `_Hub/` is a plain folder committed with the repo (never a nested git repo), the vault rules go as a marked block into whichever of the repo's `CLAUDE.md` or `AGENTS.md` holds the SDD's "Agent skills" block (when that is `AGENTS.md`, `CLAUDE.md` imports it and Note-Conventions, for Claude Code), and Obsidian's per-user files are added to the repo's `.gitignore`. The scaffold sees this on its own: a vault folder that is a git repo is a single-repo vault.
 
 ```
 <Repo>/                        ← the repo, opened as a vault in Obsidian
 ├── .obsidian/
-├── CLAUDE.md                  ← the repo's own, plus a block that imports _Hub/Note-Conventions.md
+├── CLAUDE.md, AGENTS.md       ← the repo's own, plus the vault rules or the imports
 ├── _Hub/                      ← plain folder: entry note, Architecture, System Glossary, Local Setup, Note-Conventions
 └── docs/<Repo>.md, docs/specs/…
 ```
@@ -62,7 +62,7 @@ The vault is always the folder this session runs in. Never create, move or chang
 
 **Ask the layout first, on its own** (on the first run, right after step 1 picks the SDD): one multiple-choice question, before any name or description. Never decide the layout for the user from what the folder looks like; say what you see as context for the question. First look at the folder:
 
-1. Run `check-sdd.js --sdd <profile id> --repo .` on the session folder (its exit codes are in [step 2](#2-check-that-the-sdd-is-configured-in-this-repo)), and list its subfolders that are git repos (`<folder>/.git` exists).
+1. Run `check-sdd.js --sdd <profile id> --repo . --agent <claude|other>` on the session folder (its exit codes are in [step 2](#2-check-that-the-sdd-is-configured-in-this-repo)), and list its subfolders that are git repos (`<folder>/.git` exists).
 2. Ask: is this folder the parent folder that holds the system's repos (several repos), or is it the repo itself, which then is the vault (one repo)? Add what you saw, for example "this folder is not a git repo and holds one repo, `api`".
 3. Then follow the answer:
    - **Several repos**, and the session folder is a git repo or holds the SDD's config itself: create nothing; this folder is a project, so the session must run in the folder above. Give the order below.
@@ -85,16 +85,18 @@ Run once per repo. Confirm the names with the user before creating anything: the
 ### 2. Check that the SDD is configured in this repo
 
 ```
-node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir>
+node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir> --agent <claude|other>
 ```
 
-- Exit 2: the skills are not in the repo, so they may come from a plugin. Do what the output says: look at the skills available in this session and run the check again with `--skills-loaded yes` or `--skills-loaded no`.
+Pass `--agent claude` when you are Claude Code and `--agent other` in any other agent (Codex, Antigravity CLI, Gemini CLI, OpenCode and so on): Claude Code reads skills only from `.claude/skills/`, other agents also from `.agents/skills/` and their own folders. Use the same `--agent` wherever this skill runs `check-sdd.js`.
+
+- Exit 2: the skills are not where this agent reads them in the repo, so they may come from a plugin or, outside Claude Code, be installed for the user. Do what the output says: look for the skills and run the check again with `--skills-loaded yes` or `--skills-loaded no`. In Claude Code they count only with the plugin's prefix. In any other agent, the skills the output names count with or without a prefix, also when the session does not list them but their folders are in the agent's user-level or plugin skills: many agents hide the skills that only the user can call.
 - Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
 - Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
 
 ### 3. Apply the Obsidian adaptation
 
-First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
+First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
 
 1. First run in this vault only (no `_Hub/` yet):
    `node <skill>/scripts/scaffold.js hub --vault . --sdd <profile id> --system <Name> --description "<1–2 sentences>" --glossary <value from step 2> --ignore "<data and build folders, comma-separated>"`
@@ -105,6 +107,7 @@ First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>
    - If the repo is not directly under the vault (for example `<vault>/services/collector`), add `--folder <path relative to the vault>`. `--repo` stays the name of the project note.
    - It reads the SDD from the vault, creates the profile's project files, registers the project in the entry note's Projects table and in Architecture, and writes the profile's marked blocks at the end of files the SDD's own setup wrote. Nothing else in those files changes. Running it again leaves the same result.
    - If this command or the hub one prints "Not written" with the graph's colours, the vault has its graph tab open in Obsidian, and the tab would write its old settings back. Ask the user to close the graph tab, wait for the answer and run the same command again: it only adds what is missing. If they say Obsidian is not running, add `--graph-closed`.
+   - If it prints "Tell the user" (a repo with a `.gemini/` folder), pass that on. Never change Gemini CLI's settings yourself.
    - Notes that already existed are never overwritten. If it prints "To do by hand" (for example the vault's own entry note has no `## Projects` section), do those edits, keeping the note's own structure.
 3. Ask whether Obsidian should hide this repo's **non-note files**: everything that is not a note, which means its code folders, its root files (`README.md`, `CLAUDE.md`, `package.json`…) and the SDD's config in `docs/agents/`. First run `node <skill>/scripts/non-notes.js list --vault . --folder <repo path relative to the vault, or . in a single-repo vault>` and show the user its lists: what would be hidden and what stays shown (`docs/`, `_Hub/` in a single-repo vault, folders that hold notes, and notes in the repo's root such as `GLOSSARY.md`). Ask it as one neutral question for the whole list, with no option marked as recommended, and let the user name folders or files from the hidden list to keep shown. Then:
    - hide: `node <skill>/scripts/non-notes.js hide --vault . --folder <path> [--keep "<folders and files to keep shown>"]`
@@ -131,7 +134,7 @@ Hiding works in two places, and the script keeps both:
 
 The repo's block in `honeyspec.css` records its `--keep` list and the entries `hide` added. `list` prints the keep list. `show` removes only those entries, so the data and build folders excluded with `--ignore` stay excluded. Obsidian picks the change up on its own; if not, the user can reload it. If Obsidian is open while the script runs, it may write its own settings back over the change: then run the command again.
 
-In a vault of several repos, the `CLAUDE.md` at the vault's root belongs to no repo, so it stays shown.
+In a vault of several repos, the `CLAUDE.md` and `AGENTS.md` at the vault's root belong to no repo, so they stay shown.
 
 ## Growing to several repos
 
@@ -139,9 +142,9 @@ A single-repo vault holds no other repo, and the scaffold refuses one. To add a 
 
 1. Create a parent folder for the system and move the repo into it.
 2. Move `_Hub/` and `.obsidian/` from the repo to the parent folder.
-3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
+3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md` (or `.claude/CLAUDE.md`) and in `AGENTS.md`, wherever there is one. If that removes `@AGENTS.md` from `CLAUDE.md`, write that line back. Then remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
 4. Run `git init -b main` in the moved `_Hub/` and commit its notes.
-5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its non-note files hidden, find its `--keep` list in the `honeyspec:record` line of `.obsidian/snippets/honeyspec.css` (without that line, ask the user what to keep shown), run `non-notes.js show --vault . --folder .` and then `non-notes.js hide --vault . --folder <repo folder> [--keep "<the same list>"]` in the parent folder: the old rule and excluded files were written for a single-repo vault.
+5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md`, `AGENTS.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its non-note files hidden, find its `--keep` list in the `honeyspec:record` line of `.obsidian/snippets/honeyspec.css` (without that line, ask the user what to keep shown), run `non-notes.js show --vault . --folder .` and then `non-notes.js hide --vault . --folder <repo folder> [--keep "<the same list>"]` in the parent folder: the old rule and excluded files were written for a single-repo vault.
 6. The graph still has the single-repo vault's colours, one per note type, and they win over the new colours by project. To get colours by project, delete the `note-type` groups in Obsidian's graph settings (Groups), close the graph tab, then run `node <skill>/scripts/scaffold.js views --vault .`, which adds the colour of the first repo if it is missing.
 
 Wikilinks use only file names, so no note needs to change.

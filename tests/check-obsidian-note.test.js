@@ -106,6 +106,8 @@ function makeRootGlossary(projectBody) {
   const vault = makeVault();
   for (const repo of ["repo-a", "repo-b"]) fs.rmSync(path.join(vault, repo), { recursive: true });
   write(vault, "docs/repo-a.md", note("project", "", `# repo-a\n\nBack to [[Sys]]\n\n${projectBody}`));
+  // The rest of the vault's root is as the setup leaves it, so only the glossary can give a warning.
+  spawnSync(process.execPath, [path.join(path.dirname(HOOK), "scaffold.js"), "rules", "--vault", "."], { cwd: vault });
   return write(vault, "GLOSSARY.md", note("glossary", "", "# repo-a\n\nBack to [[repo-a]]"));
 }
 
@@ -176,4 +178,82 @@ test("by hand it takes a path and exits 1 on a problem", () => {
   const r = spawnSync(process.execPath, [HOOK, file], { encoding: "utf8" });
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /Missing YAML frontmatter/);
+});
+
+// hook.js: the same check for Codex (apply_patch, paths in the patch) and Antigravity.
+const AGENT_HOOK = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "hook.js");
+
+function agentHook(event, input) {
+  const r = spawnSync(process.execPath, [AGENT_HOOK, event], { input: JSON.stringify(input), encoding: "utf8" });
+  const out = r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : {};
+  return { code: r.status, event: out.hookEventName, context: out.additionalContext || "", stderr: r.stderr };
+}
+
+test("Codex: every note in an apply_patch is checked, with paths relative to the session folder", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  write(vault, "repo-a/docs/worse.md", "# Worse\n");
+  const patch = "*** Begin Patch\n*** Add File: repo-a/docs/bad.md\n+# Bad\n*** Update File: repo-a/docs/worse.md\n@@\n-x\n+# Worse\n" +
+    "*** Update File: repo-a/GLOSSARY.md\n@@\n-a\n+a\n*** End Patch\n";
+  const r = agentHook("PostToolUse", { hook_event_name: "PostToolUse", tool_name: "apply_patch", cwd: vault, tool_input: { command: patch } });
+  assert.strictEqual(r.code, 0);
+  assert.strictEqual(r.event, "PostToolUse");
+  assert.match(r.context, /bad\.md/);
+  assert.match(r.context, /worse\.md/);
+  assert.doesNotMatch(r.context, /GLOSSARY/);
+});
+
+test("Codex: a valid patch, a deleted note or a file outside a vault says nothing", () => {
+  const vault = makeVault();
+  const ok = "*** Begin Patch\n*** Update File: repo-a/GLOSSARY.md\n@@\n-a\n+a\n*** Delete File: repo-a/docs/gone.md\n*** End Patch\n";
+  assert.deepStrictEqual(agentHook("PostToolUse", { cwd: vault, tool_input: { command: ok } }), { code: 0, event: undefined, context: "", stderr: "" });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
+  write(dir, "x.md", "no frontmatter");
+  const out = "*** Begin Patch\n*** Add File: x.md\n+no frontmatter\n*** End Patch\n";
+  assert.strictEqual(agentHook("PostToolUse", { cwd: dir, tool_input: { command: out } }).context, "");
+});
+
+test("a moved note is checked at its new path", () => {
+  const vault = makeVault();
+  write(vault, "repo-a/docs/new.md", "# New\n");
+  const patch = "*** Begin Patch\n*** Update File: repo-a/docs/old.md\n*** Move to: repo-a/docs/new.md\n@@\n-a\n+# New\n*** End Patch\n";
+  const r = agentHook("PostToolUse", { cwd: vault, tool_input: { command: patch } });
+  assert.match(r.context, /new\.md/);
+});
+
+test("Codex: hook-mode: block exits 2 with the problems on stderr", () => {
+  const vault = makeVault("sdd: mattpocock\nhook-mode: block\n");
+  write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  const r = agentHook("PostToolUse", { cwd: vault, tool_input: { command: "*** Begin Patch\n*** Add File: repo-a/docs/bad.md\n+# Bad\n*** End Patch\n" } });
+  assert.strictEqual(r.code, 2);
+  assert.match(r.stderr, /Missing YAML frontmatter/);
+});
+
+// Antigravity's input and answer, as captured from a real session of its CLI.
+function antigravity(tool, file, extra = {}) {
+  const input = { conversationId: `c-${file}`, stepIdx: 3, error: "", result: "File written.", toolCall: { name: tool, args: { Path: file } }, ...extra };
+  const r = spawnSync(process.execPath, [AGENT_HOOK, "antigravity"], { input: JSON.stringify(input), encoding: "utf8" });
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stderr, "");
+  return JSON.parse(r.stdout);
+}
+
+test("Antigravity: a bad note gets the tool's own result followed by the problems Claude Code gets", () => {
+  for (const extra of ["sdd: mattpocock\n", "sdd: mattpocock\nhook-mode: block\n"]) {
+    const vault = makeVault(extra);
+    const file = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+    const byHand = spawnSync(process.execPath, [HOOK, file], { encoding: "utf8" }).stdout;
+    for (const tool of ["write_file", "edit_file"])
+      assert.deepStrictEqual(antigravity(tool, file), { overwriteResult: `File written.\n\n${byHand}` });
+  }
+});
+
+test("Antigravity: a good note, a file that is no note, a file outside a vault and a failed write get {}", () => {
+  const vault = makeVault();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
+  const bad = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  assert.deepStrictEqual(antigravity("write_file", path.join(vault, "repo-a/GLOSSARY.md")), {});
+  assert.deepStrictEqual(antigravity("write_file", write(vault, "repo-a/src/a.js", "1\n")), {});
+  assert.deepStrictEqual(antigravity("write_file", write(outside, "x.md", "no frontmatter")), {});
+  assert.deepStrictEqual(antigravity("edit_file", bad, { error: "Target not found" }), {});
 });

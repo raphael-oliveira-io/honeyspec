@@ -75,3 +75,14 @@ test("a note-format problem and drift come together in one message", () => {
   assert.match(context, /frontmatter/i);
   assert.match(context, /update-vault/);
 });
+
+test("in Antigravity the drift warning comes once per conversation, after the tool's own result", () => {
+  const vault = driftedVault();
+  const file = write(path.join(vault, "api", ".scratch", "f", "spec.md"), "# spec\n");
+  const conversationId = newSession();
+  const after = () => JSON.parse(spawnSync(process.execPath, [path.join(SCRIPTS, "hook.js"), "antigravity"], {
+    input: JSON.stringify({ conversationId, error: "", result: "Saved.", toolCall: { name: "write_file", args: { Path: file } } }), encoding: "utf8",
+  }).stdout);
+  assert.match(after().overwriteResult, /^Saved\.\n\nhoneyspec: api is not in the vault format/);
+  assert.deepStrictEqual(after(), {});
+});

@@ -8,7 +8,7 @@ tags: [project, honeyspec]
 
 Back to [[Honeyspec Hub]] · [[Architecture]]
 
-Claude Code plugin that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook.
+Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook.
 
 ## Specs
 | Feature | Stage | Note |
@@ -33,9 +33,11 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 - [[honeyspec-0005-code-documentation-in-the-vault]]
 - [[honeyspec-0006-agents-beyond-claude-code]]
 - [[honeyspec-0007-steer-and-observe-modes]]
+- [[honeyspec-0009-each-agent-package-carries-its-hooks]]
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
+- Manual tests before a release: [[manual-test-claude-code]], [[manual-test-codex-app]] and [[manual-test-antigravity-cli]]
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]

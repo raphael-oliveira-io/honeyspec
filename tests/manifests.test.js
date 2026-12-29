@@ -1,0 +1,39 @@
+// The plugin manifests for each agent agree, and every hook points at a script that exists.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.join(__dirname, "..");
+const json = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), "utf8"));
+
+test("every agent's manifest carries the same name and version", () => {
+  const claude = json(".claude-plugin/plugin.json");
+  const codex = json(".codex-plugin/plugin.json");
+  const antigravity = json(".antigravity-plugin/plugin.json");
+  const listed = json(".claude-plugin/marketplace.json").plugins.find((p) => p.name === claude.name);
+  assert.strictEqual(codex.name, claude.name);
+  assert.strictEqual(codex.version, claude.version);
+  assert.strictEqual(antigravity.name, claude.name);
+  assert.strictEqual(antigravity.version, claude.version);
+  assert.strictEqual(listed.version, claude.version);
+});
+
+test("every hook command of every agent runs a script that exists", () => {
+  const codex = json(".codex-plugin/plugin.json");
+  for (const file of ["hooks/hooks.json", codex.hooks, "hooks.json"]) {
+    const scripts = JSON.stringify(json(file)).match(/skills\/setup-honeyspec\/scripts\/[\w-]+\.js/g);
+    assert.ok(scripts && scripts.length, file);
+    for (const s of scripts) assert.ok(fs.existsSync(path.join(ROOT, s)), `${file}: ${s}`);
+  }
+});
+
+test("Antigravity's hooks use its own events, tool names and paths from the plugin's root", () => {
+  const [check, start] = Object.values(json("hooks.json"));
+  assert.strictEqual(check.PostToolUse[0].matcher, "write_file|edit_file");
+  // SessionStart takes the commands directly, with no matcher group.
+  for (const h of [check.PostToolUse[0].hooks[0], start.SessionStart[0]]) {
+    assert.strictEqual(h.type, "command");
+    assert.match(h.command, /^node \.\/skills\/setup-honeyspec\/scripts\/[\w-]+\.js antigravity$/);
+  }
+});

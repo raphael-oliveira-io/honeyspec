@@ -51,4 +51,4 @@ function commitAll(dir, date) {
   git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "commit", "-q", "-m", "test");
 }
 
-module.exports = { SCRIPTS, node, makeRepo, makeVault, commitAll };
+module.exports = { SCRIPTS, SKILLS, node, makeRepo, makeVault, commitAll };

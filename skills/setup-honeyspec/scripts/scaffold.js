@@ -6,6 +6,7 @@
 //   node scaffold.js project --vault <dir> --repo <RepoName> --project <slug> [--feature <slug>]
 //                            [--description "<text>"] [--folder <repo path relative to the vault>]
 //   node scaffold.js conventions --vault <dir>
+//   node scaffold.js rules --vault <dir>
 //   node scaffold.js views --vault <dir> [--dry-run]
 //   Every mode that writes graph colours takes [--graph-closed] (see below).
 //   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
@@ -30,6 +31,9 @@
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
 //
+// The rules mode puts the vault rules where the agents read them (see rules.js), moving them out of a file where they
+// no longer belong. The hub mode does the same.
+//
 // The views mode gives a vault set up before they existed the views and colours it is missing, in one run: the
 // .base files, the graph's colour groups, and a "## Views" section in the entry note and in each project note that
 // does not embed a view's .base yet (see views.js). With --dry-run it lists what it would add and writes nothing.
@@ -41,8 +45,8 @@
 // project note, and the paths to the Hub in the generated files are computed from the folder.
 //
 // Single-repo vault: when <vault> is itself a git repo, the repo is the vault. The hub mode then leaves
-// _Hub a plain folder of that repo, writes the vault rules as a marked block in the repo's CLAUDE.md
-// instead of a separate CLAUDE.md, and adds Obsidian's per-user files to the repo's .gitignore. The
+// _Hub a plain folder of that repo, writes the vault rules as a marked block in the repo's own CLAUDE.md or
+// AGENTS.md (see rules.js), and adds Obsidian's per-user files to the repo's .gitignore. The
 // project mode takes --folder . and refuses any other repo until the vault is split (see SKILL.md).
 
 const fs = require("fs");
@@ -53,11 +57,9 @@ const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
 const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
+const { planRules, applyRules } = require("./rules");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
-// The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
-const VAULT_BEGIN = "<!-- honeyspec:vault-begin -->";
-const VAULT_END = "<!-- honeyspec:vault-end -->";
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
 const PROFILE_BEGIN = "<!-- honeyspec:profile:begin -->";
 const PROFILE_END = "<!-- honeyspec:profile:end -->";
@@ -93,13 +95,13 @@ function copyTree(srcDir, destDir, vars, report, skip = []) {
 
 // Writes the block between the honeyspec markers at the end of the file, or replaces it if it is already there.
 // A missing file is created holding only the block.
-function upsertBlock(file, block, report, begin = BEGIN, end_ = END) {
+function upsertBlock(file, block, report) {
   const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  const wrapped = `${begin}\n${block.trim()}\n${end_}`;
-  const start = text.indexOf(begin);
-  const end = text.indexOf(end_);
+  const wrapped = `${BEGIN}\n${block.trim()}\n${END}`;
+  const start = text.indexOf(BEGIN);
+  const end = text.indexOf(END);
   let next;
-  if (start !== -1 && end > start) next = text.slice(0, start) + wrapped + text.slice(end + end_.length);
+  if (start !== -1 && end > start) next = text.slice(0, start) + wrapped + text.slice(end + END.length);
   else next = (text.trim() ? text.replace(/\s*$/, "") + "\n\n" : "") + wrapped + "\n";
   if (next === text) { report.skipped.push(file + " (block up to date)"); return; }
   fs.writeFileSync(file, next);
@@ -158,6 +160,13 @@ function addGraph(vault, profile, wanted, report) {
   else report.updated.push(`${plan.file} (colours: ${colours})`);
 }
 
+// Puts the vault rules in the root files the agents read.
+function writeRules() {
+  const plan = planRules(vault, profile, (entryNote(vault) || "").replace(/\.md$/, "") || a.system);
+  if (plan.length) applyRules(vault, plan, report);
+  else report.skipped.push(`${vault} (vault rules up to date)`);
+}
+
 // Inserts `line` as the last line of the block that follows `## <heading>` and whose lines match `belongs`,
 // unless the note already links to the repo.
 function registerIn(file, heading, line, repo, belongs, report) {
@@ -172,8 +181,8 @@ function registerIn(file, heading, line, repo, belongs, report) {
 
 const a = args(process.argv.slice(2));
 const mode = a._[0];
-if (!["hub", "project", "conventions", "views"].includes(mode) || !a.vault) {
-  console.error("Usage: scaffold.js hub|project|conventions|views --vault <dir> ... (see the header of this script)");
+if (!["hub", "project", "conventions", "rules", "views"].includes(mode) || !a.vault) {
+  console.error("Usage: scaffold.js hub|project|conventions|rules|views --vault <dir> ... (see the header of this script)");
   process.exit(1);
 }
 
@@ -203,7 +212,7 @@ const vars = {
 };
 const report = { created: [], updated: [], skipped: [], missing: [], manual: [], held: [] };
 
-if (mode === "views" && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
+if (["rules", "views"].includes(mode) && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
   console.error(`${vault} has no _Hub/Note-Conventions.md. Run the 'hub' mode first.`);
   process.exit(1);
 }
@@ -241,24 +250,23 @@ if (mode === "conventions") {
   const next = text.slice(0, start + PROFILE_BEGIN.length) + eol + section + eol + text.slice(end);
   if (next === text) report.skipped.push(`${file} (profile section up to date)`);
   else { fs.writeFileSync(file, next); report.updated.push(`${file} (profile section)`); }
+} else if (mode === "rules") {
+  if (!entryNote(vault)) { console.error("No _Hub entry note found (tagged moc, or linked from Note-Conventions)."); process.exit(1); }
+  writeRules();
 } else if (mode === "hub") {
   if (!a.system) { console.error("--system is required"); process.exit(1); }
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
   vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
-  // A single-repo vault has no CLAUDE.md of its own and no _Hub repo to ignore files in: the repo's files do it.
-  const skip = singleRepo ? ["CLAUDE.md", path.join("_Hub", ".gitignore")].map((f) => path.join(TEMPLATES, "hub", f)) : [];
+  // A single-repo vault has no _Hub repo to ignore files in: the repo's own .gitignore does it.
+  const skip = singleRepo ? [path.join(TEMPLATES, "hub", "_Hub", ".gitignore")] : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
   // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
   copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
   addGraph(vault, profile, { single: singleRepo, hub: true }, report);
-  if (singleRepo) {
-    keepAgentsLoaded(vault, report);
-    upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),
-      report, VAULT_BEGIN, VAULT_END);
-    addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);
-  }
+  writeRules();
+  if (singleRepo) addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);
 } else {
   for (const k of ["repo", "project"]) if (!a[k]) { console.error(`--${k} is required`); process.exit(1); }
   const hubDir = path.join(vault, "_Hub");
@@ -316,6 +324,10 @@ if (report.updated.length) console.log(`Obsidian block written (${report.updated
 if (report.skipped.length) console.log(`Already there, left untouched (${report.skipped.length}):\n  ` + report.skipped.join("\n  "));
 if (report.held.length) console.log(`Not written (${report.held.length}):\n  ` + report.held.join("\n  ") + `\n${GRAPH_TAB_ADVICE}`);
 if (report.manual.length) console.log(`To do by hand (${report.manual.length}):\n  ` + report.manual.join("\n  "));
+// Gemini CLI does not read AGENTS.md by default. Its settings are the user's, so the setup only says what to set.
+if (mode === "project" && a.feature && fs.existsSync(path.join(vault, a.folder || a.repo, ".gemini"))) {
+  console.log(`Tell the user: this repo has a .gemini/ folder. For Gemini CLI to read AGENTS.md, set "context": { "fileName": ["AGENTS.md", "GEMINI.md"] } in .gemini/settings.json.`);
+}
 if (report.missing.length) {
   console.log(`Missing, written by the SDD's own setup (${report.missing.length}):\n  ` + report.missing.join("\n  "));
   process.exit(2);
