@@ -381,3 +381,20 @@ test("--ignore keeps the settings of an app.json with a BOM, and leaves one it c
     assert.strictEqual(read(app), broken);
   }
 });
+
+test("a copy of only the two skill folders, as npx skills installs them, scaffolds a vault", () => {
+  const skills = path.join(tmp(), ".agents", "skills");
+  for (const s of ["setup-honeyspec", "update-vault"])
+    fs.cpSync(path.join(__dirname, "..", "skills", s), path.join(skills, s), { recursive: true });
+  const scripts = path.join(skills, "setup-honeyspec", "scripts");
+  const vault = tmp();
+  makeRepo(path.join(vault, "api"));
+  const go = (...argv) => spawnSync(process.execPath, [path.join(scripts, "scaffold.js"), ...argv], { encoding: "utf8", cwd: vault });
+  const hub = go(...hubArgs("."));
+  assert.strictEqual(hub.status, 0, hub.stdout + hub.stderr);
+  const project = go("project", "--vault", ".", "--repo", "api", "--project", "api", "--feature", "first");
+  assert.strictEqual(project.status, 0, project.stdout + project.stderr);
+  assert.ok(fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md")));
+  // update-vault reaches the same scripts through the sibling folder.
+  assert.ok(fs.existsSync(path.join(skills, "update-vault", "..", "setup-honeyspec", "scripts", "vault-status.js")));
+});
