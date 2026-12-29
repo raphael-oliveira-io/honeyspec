@@ -15,8 +15,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
+        # One Mac of each chip. The Apple chip runners often have no machine free, so only one job waits for them.
+        include:
+          - { os: macos-15-intel, node: 22 }
+          - { os: macos-latest, node: 24 }
     steps:
       # Windows checks the files out with CRLF line endings, so that case is covered too.
       - uses: actions/checkout@v7
