@@ -55,13 +55,13 @@ Install it for your user (the default), not only for the vault folder's project 
 
 ### Other agents
 
-Each release is tested by hand in Claude Code, in the Codex desktop app and in Antigravity CLI. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
+Honeyspec is tested in Claude Code, Codex CLI and Antigravity CLI. The Codex desktop app has not been tested yet. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
 
 Install Matt Pocock's skills there too (`npx skills add mattpocock/skills` in each repo), then Honeyspec, from your terminal:
 
 | Agent | Status | Install | Automatic note check |
 | --- | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex) | Tested in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
+| [Codex](https://developers.openai.com/codex) | Tested in the CLI, not yet in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
 | [Antigravity CLI](https://antigravity.google) 1.5.22 or later | Tested | `agy plugin install https://github.com/raphael-oliveira-io/honeyspec` | Yes. It only warns, also with `hook-mode: block` |
 | Any agent that reads `SKILL.md` (Gemini CLI, OpenCode, Cursor, Copilot and others) | Expected to work | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
 

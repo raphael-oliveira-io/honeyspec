@@ -25,7 +25,7 @@ An agent followed the checklists in headless sessions on throwaway repos, with 0
 
 - **Claude Code 2.1.358 and Antigravity CLI 1.6.5:** every step passed, except looking at the graph in Obsidian, which needs a person.
 - **Claude Code, beyond the checklist:** a vault of two repos, `convert-existing` on an old spec and ticket, `hook-mode: block`, and the repair of a missing root `AGENTS.md` passed too.
-- **Codex CLI 0.158.0:** the setup, spec and tickets passed, with Matt's skills installed only for the user. It knows the vault rules from `AGENTS.md`, and `update-vault` put a deleted block back. Still to do: trust the hooks, see them fire, and use the desktop app itself.
+- **Codex CLI 0.158.0:** the setup, spec and tickets passed, with Matt's skills installed only for the user. It knows the vault rules from `AGENTS.md`, and `update-vault` put a deleted block back. With the two hooks trusted, the real model received the complaint about a bad note, the hook went quiet once the note was fixed and linked, and the session-start warning appeared after a block was deleted. Without trust, the model received nothing. Trust was set through Codex's configuration interface, so the `/hooks` screen was not seen. Still to do: the desktop app itself.
 
 Found and fixed:
 - The conventions gave a glossary link that does not resolve when the repo itself is the vault. Codex followed it to the letter.
