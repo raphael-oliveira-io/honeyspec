@@ -14,7 +14,7 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 | Feature | Stage | Note |
 |---|---|---|
 | convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
-| cleaner-vault | ready-for-agent | [[cleaner-vault - spec]] |
+| cleaner-vault | done | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
 | done-review | ready-for-agent | [[done-review - spec]] |
 | observe-mode | ready-for-agent | [[observe-mode - spec]] |
@@ -39,3 +39,17 @@ Claude Code plugin that lays an Obsidian vault over a system of one or more repo
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
+
+## Views
+
+Tickets:
+
+![[Tickets.base#This project]]
+
+Specs:
+
+![[Specs.base#This project]]
+
+Decisions:
+
+![[ADRs.base#This project]]

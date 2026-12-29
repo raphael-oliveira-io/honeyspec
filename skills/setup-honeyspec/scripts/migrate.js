@@ -1,5 +1,5 @@
 // The plugin was called sdd-vault up to 0.1.2, and vaults made by it carry that name: in the markers around its
-// blocks, in one line of Note-Conventions and in the CSS snippet that hides code folders. migrateVault renames them
+// blocks, in one line of Note-Conventions and in the CSS snippet that hides non-note files. migrateVault renames them
 // in place and leaves the text around them alone. Running it twice gives the same result.
 
 const fs = require("fs");

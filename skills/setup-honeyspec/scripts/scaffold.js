@@ -6,20 +6,35 @@
 //   node scaffold.js project --vault <dir> --repo <RepoName> --project <slug> [--feature <slug>]
 //                            [--description "<text>"] [--folder <repo path relative to the vault>]
 //   node scaffold.js conventions --vault <dir>
+//   node scaffold.js views --vault <dir> [--dry-run]
+//   Every mode that writes graph colours takes [--graph-closed] (see below).
 //   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
 //   The project mode reads the SDD from `sdd:` in _Hub/Note-Conventions.md unless --sdd is given.
 //
-// The hub mode writes the core templates (templates/hub/) with the profile's conventions.md and workflow.md
-// filled in. The project mode copies the profile's templates/project/, registers the repo in the entry
-// note's Projects table and in Architecture, and appends a marked block to files the SDD's own setup wrote:
-// each file under the profile's append/ goes to the same path in the repo, and config-block.md goes to the
-// file that holds the profile's config block heading. A block is replaced in place on later runs; the rest
-// of the file is never touched.
+// The hub mode writes the core templates (templates/hub/) with the profile's conventions.md, workflow.md and
+// views.md filled in, and copies the profile's Bases views (views/*.base) to _Hub/. The project mode copies the
+// profile's templates/project/, registers the repo in the entry note's Projects table and in Architecture, and
+// appends a marked block to files the SDD's own setup wrote: each file under the profile's append/ goes to the
+// same path in the repo, and config-block.md goes to the file that holds the profile's config block heading. A
+// block is replaced in place on later runs; the rest of the file is never touched.
+//
+// Both modes also add the graph's missing colour groups to .obsidian/graph.json (see graph.js), and write the graph's
+// look when the vault has no such file. The hub mode adds the group of _Hub, or one group per note type in a
+// single-repo vault. The project mode adds the project's group, only with --feature: without it the repo was already
+// set up, and a group missing there may have been deleted on purpose.
+//
+// While the vault has a graph tab open in Obsidian, the graph is not written, because the tab would write its old settings
+// back. The rest is, and the output says so: close the tab and run the same command again, or pass --graph-closed
+// when Obsidian is not running.
 //
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
 //
-// Every mode first renames what an older version of the plugin wrote under its old name (see migrate.js).
+// The views mode gives a vault set up before they existed the views and colours it is missing, in one run: the
+// .base files, the graph's colour groups, and a "## Views" section in the entry note and in each project note that
+// does not embed a view's .base yet (see views.js). With --dry-run it lists what it would add and writes nothing.
+//
+// Every mode that writes first renames what an older version of the plugin wrote under its old name (see migrate.js).
 //
 // The project repo is <vault>/<RepoName>, or <vault>/<folder> when it is nested
 // (for example --repo Collector --folder services/collector). <RepoName> is always the name of the
@@ -33,8 +48,11 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
+const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
+const { planViews, applyViews } = require("./views");
+const { disown } = require("./hide");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The vault rules in a single-repo vault's CLAUDE.md, apart from the profile's config block in the same file.
@@ -48,7 +66,8 @@ const OBSIDIAN_GITIGNORE = [".obsidian/workspace*.json", ".trash/"];
 function args(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
+    if (["--dry-run", "--graph-closed"].includes(argv[i])) out[argv[i].slice(2)] = true;
+    else if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
     else out._.push(argv[i]);
   }
   return out;
@@ -108,10 +127,16 @@ function addLines(file, list, report) {
 }
 
 // Adds folders to Obsidian's ignore list (.obsidian/app.json → userIgnoreFilters), keeping what is there.
+// A folder that hiding a repo's non-note files already excluded becomes the user's, so "show" does not bring it back.
 function addIgnores(vault, list, report) {
   const file = path.join(vault, ".obsidian", "app.json");
-  let app = {};
-  try { app = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
+  let app;
+  try { app = readSettings(file); } catch {
+    report.manual.push(`${file} is not valid JSON, so it was left as it is. Add these to Obsidian's excluded files: ${list.join(", ")}`);
+    return;
+  }
+  const taken = disown(vault, list);
+  if (taken.length) report.updated.push(`${path.join(vault, ".obsidian", "snippets", "honeyspec.css")} (now ignored by choice: ${taken.join(", ")})`);
   const current = app.userIgnoreFilters || [];
   const added = list.filter((f) => !current.includes(f));
   if (!added.length) return;
@@ -119,6 +144,18 @@ function addIgnores(vault, list, report) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(app, null, 2) + "\n");
   report.updated.push(`${file} (ignored: ${added.join(", ")})`);
+}
+
+// Adds the graph's missing colour groups, and its look when the vault has no graph.json yet.
+function addGraph(vault, profile, wanted, report) {
+  const plan = planGraph(vault, profile, wanted);
+  if (plan.unreadable) { report.manual.push(`${plan.file} is not valid JSON, so the graph colours were not added.`); return; }
+  if (!plan.isNew && !plan.added.length) { report.skipped.push(`${plan.file} (colour groups already there)`); return; }
+  const colours = plan.added.map((g) => `${g.query} ${g.hex}`).join(", ");
+  if (graphHeld) { report.held.push(`${plan.file} (colours: ${colours})`); return; }
+  writeGraph(plan);
+  if (plan.isNew) report.created.push(`${plan.file} (colours: ${colours})`);
+  else report.updated.push(`${plan.file} (colours: ${colours})`);
 }
 
 // Inserts `line` as the last line of the block that follows `## <heading>` and whose lines match `belongs`,
@@ -135,15 +172,18 @@ function registerIn(file, heading, line, repo, belongs, report) {
 
 const a = args(process.argv.slice(2));
 const mode = a._[0];
-if (!["hub", "project", "conventions"].includes(mode) || !a.vault) {
-  console.error("Usage: scaffold.js hub|project|conventions --vault <dir> ... (see the header of this script)");
+if (!["hub", "project", "conventions", "views"].includes(mode) || !a.vault) {
+  console.error("Usage: scaffold.js hub|project|conventions|views --vault <dir> ... (see the header of this script)");
   process.exit(1);
 }
+
+if (a["dry-run"] && mode !== "views") { console.error("Only the views mode takes --dry-run."); process.exit(1); }
 
 const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
 const outside = outsideCwd(vault);
 if (outside) { console.error(outside); process.exit(1); }
+const graphHeld = !a["graph-closed"] && graphTabOpen(vault);
 const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
 const profile = sdd && loadProfile(sdd);
@@ -161,9 +201,29 @@ const vars = {
   FEATURE: a.feature,
   PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
 };
-const report = { created: [], updated: [], skipped: [], missing: [], manual: [] };
+const report = { created: [], updated: [], skipped: [], missing: [], manual: [], held: [] };
 
-for (const file of migrateVault(vault)) report.updated.push(`${file} (sdd-vault renamed to honeyspec)`);
+if (mode === "views" && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
+  console.error(`${vault} has no _Hub/Note-Conventions.md. Run the 'hub' mode first.`);
+  process.exit(1);
+}
+
+if (!a["dry-run"]) for (const file of migrateVault(vault)) report.updated.push(`${file} (sdd-vault renamed to honeyspec)`);
+
+if (mode === "views") {
+  const plan = planViews(vault, profile);
+  if (!a["dry-run"]) applyViews(plan, !graphHeld);
+  const held = graphHeld && plan.graphList.length > 0;
+  // The dry run lists the graph's additions either way, and says when they would have to wait.
+  const lines = held && !a["dry-run"] ? plan.list : [...plan.list, ...plan.graphList];
+  if (lines.length) console.log(`${a["dry-run"] ? "Would add" : "Added"} (${lines.length}):\n  ${lines.join("\n  ")}`);
+  else if (!held) console.log("No view, colour or embed is missing.");
+  if (held && !a["dry-run"]) console.log(`Not written (${plan.graphList.length}):\n  ${plan.graphList.join("\n  ")}`);
+  if (held) console.log(a["dry-run"] ? GRAPH_TAB_DRY_RUN : GRAPH_TAB_ADVICE);
+  if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));
+  if (plan.manual.length) console.log(`To do by hand (${plan.manual.length}):\n  ` + plan.manual.join("\n  "));
+  process.exit(0);
+}
 
 if (mode === "conventions") {
   const file = path.join(vault, "_Hub", "Note-Conventions.md");
@@ -185,10 +245,14 @@ if (mode === "conventions") {
   if (!a.system) { console.error("--system is required"); process.exit(1); }
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
+  vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
   // A single-repo vault has no CLAUDE.md of its own and no _Hub repo to ignore files in: the repo's files do it.
   const skip = singleRepo ? ["CLAUDE.md", path.join("_Hub", ".gitignore")].map((f) => path.join(TEMPLATES, "hub", f)) : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
+  // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
+  copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
+  addGraph(vault, profile, { single: singleRepo, hub: true }, report);
   if (singleRepo) {
     keepAgentsLoaded(vault, report);
     upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),
@@ -239,6 +303,7 @@ if (mode === "conventions") {
   }
 
   const folder = path.relative(vault, repoDir).split(path.sep).join("/") || ".";
+  if (a.feature) addGraph(vault, profile, { single: singleRepo, folders: [folder] }, report);
   const role = a.description || "";
   registerIn(path.join(hubDir, hubMoc), "Projects", `| [[${a.repo}]] | ${role} | set up | \`${folder}/\` |`, a.repo, (l) => l.startsWith("|"), report);
   registerIn(path.join(hubDir, "Architecture.md"), "Projects", `- [[${a.repo}]]: ${role}`, a.repo, (l) => l.startsWith("- "), report);
@@ -249,6 +314,7 @@ if (a.ignore) addIgnores(vault, a.ignore.split(",").map((f) => f.trim()).filter(
 console.log(`Created (${report.created.length}):\n  ` + report.created.join("\n  "));
 if (report.updated.length) console.log(`Obsidian block written (${report.updated.length}):\n  ` + report.updated.join("\n  "));
 if (report.skipped.length) console.log(`Already there, left untouched (${report.skipped.length}):\n  ` + report.skipped.join("\n  "));
+if (report.held.length) console.log(`Not written (${report.held.length}):\n  ` + report.held.join("\n  ") + `\n${GRAPH_TAB_ADVICE}`);
 if (report.manual.length) console.log(`To do by hand (${report.manual.length}):\n  ` + report.manual.join("\n  "));
 if (report.missing.length) {
   console.log(`Missing, written by the SDD's own setup (${report.missing.length}):\n  ` + report.missing.join("\n  "));

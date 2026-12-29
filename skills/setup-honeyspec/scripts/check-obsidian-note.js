@@ -18,32 +18,16 @@ const os = require("os");
 const path = require("path");
 const { loadProfile } = require("./profile");
 const { findVault } = require("./vault");
+const { IGNORED_DIRS, readNote, frontmatter } = require("./notes");
 const { driftWarning } = require("./vault-status");
+const { readHides } = require("./hide");
 
 const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
-const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scratch", ".trash", "bin", "obj", "node_modules", "templates"]);
 const REQUIRED = ["note-type", "project", "tags", "created"];
-
-function frontmatter(text) {
-  const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
-  if (!fm) return null;
-  const props = new Map();
-  let last;
-  for (const line of fm[1].split("\n")) {
-    const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/);
-    const item = line.match(/^\s*-\s+(.*)$/);
-    // A comment ends a value that is not in quotes or brackets.
-    if (m) props.set(last = m[1], (/^["'[{]/.test(m[2]) ? m[2] : m[2].replace(/(^|\s)#.*$/, "")).trim());
-    // A list with one item per line reads as "a, b".
-    else if (item && last) props.set(last, [props.get(last), item[1].trim()].filter(Boolean).join(", "));
-  }
-  return props;
-}
 
 // What a status means, in lower case: "done" for "**done**", "Done." and "done (PR 12)". With more words it is the whole text.
 const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[.!]?[*_`]*$|\s*\()/)?.[1] || status).toLowerCase();
 
-const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
@@ -61,12 +45,15 @@ function makeIgnored(vault, profileIgnore) {
     const app = JSON.parse(fs.readFileSync(path.join(vault, ".obsidian", "app.json"), "utf8"));
     filters = (app.userIgnoreFilters || []).map((f) => f.replace(/\\/g, "/").toLowerCase());
   } catch {}
+  // The entries that hiding a repo's non-note files added are full paths from the vault's root. The user's own folder
+  // entries, such as data/, match at any depth.
+  const fromRoot = new Set([...readHides(vault).values()].flatMap((h) => h?.excluded || []).map((f) => f.toLowerCase()));
   const subpaths = profileIgnore.map((p) => p.toLowerCase());
   return (relLower) => {
     if (IGNORED_NAMES.has(path.posix.basename(relLower))) return true;
     if (relLower.split("/").slice(0, -1).some((s) => IGNORED_DIRS.has(s))) return true;
     if (subpaths.some((p) => relLower.includes(p))) return true;
-    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || relLower.includes("/" + f) : relLower === f));
+    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || (!fromRoot.has(f) && relLower.includes("/" + f)) : relLower === f));
   };
 }
 
@@ -258,4 +245,4 @@ function driftOnce(file, session) {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord };
+module.exports = { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine, statusWord, withoutFences };

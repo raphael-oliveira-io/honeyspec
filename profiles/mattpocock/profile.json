@@ -67,6 +67,12 @@
     "ticket": ["feature", "status", "blocked-by"],
     "adr": ["status"]
   },
+  "graph-colors": {
+    "spec": "#FF9A3C",
+    "ticket": "#4ADE80",
+    "brief": "#FACC15",
+    "map": "#F472B6"
+  },
   "rules": {
     "ignore": ["docs/agents/"],
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],

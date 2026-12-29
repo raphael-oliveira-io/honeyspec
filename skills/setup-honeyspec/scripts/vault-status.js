@@ -13,12 +13,17 @@
 //   not-registered   the repo has no project note, or the entry note does not link it
 //   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
 // A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
+//
+// A repo that hides its non-note files can also have a notice beside its states, which never changes them (see
+// hideNotice in hide.js): outdated-exclusions or older-hide. Only this command computes notices, because it means
+// looking for notes in the repo's folders. The hooks and convert-existing do not.
 
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
 const { checkSdd } = require("./check-sdd");
 const { findVault, detectGlossary, entryNote, profileBlocks, blockIn } = require("./vault");
+const { hideNotice } = require("./hide");
 
 // The project note in a repo's docs/ folder: { name, project } from its file name and `project:` field.
 function projectNote(repoDir) {
@@ -58,6 +63,12 @@ function vaultRepos(vault, entry) {
     }
   }
   return [...folders].sort();
+}
+
+// vaultStatus(vault) with each repo's notices: [{ notice, … }], empty for most repos.
+function vaultStatusWithNotices(vault) {
+  const profile = loadProfile(vaultSdd(vault) || "");
+  return vaultStatus(vault).map((s) => ({ ...s, notices: [hideNotice(vault, s.folder, profile)].filter(Boolean) }));
 }
 
 // [{ folder, repo, project, states, blocks, steps }] for every repo of the vault, or [] outside a honeyspec vault.
@@ -147,18 +158,25 @@ function driftWarning(dir) {
     `Tell the user, and to run /honeyspec:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
 }
 
+function describeNotice({ notice, add, remove }) {
+  if (notice === "older-hide") return "older-hide: it hides only folders, and only in the explorer. Hiding now also covers root files, docs/agents/, search and the graph.";
+  const parts = [add.length && `to exclude: ${add.join(", ")}`, remove.length && `to show again: ${remove.join(", ")}`];
+  return `outdated-exclusions: ${parts.filter(Boolean).join("; ")}`;
+}
+
 function main() {
   const i = process.argv.indexOf("--vault");
   if (i === -1) { console.error("Usage: vault-status.js --vault <dir> [--json]"); return 1; }
-  const status = vaultStatus(process.argv[i + 1]);
+  const status = vaultStatusWithNotices(path.resolve(process.argv[i + 1]));
   if (process.argv.includes("--json")) { console.log(JSON.stringify(status, null, 2)); return 0; }
   for (const s of status) {
     const detail = s.states.includes("no-sdd") ? `: ${s.steps.join(" ")}` : s.blocks.length ? ` (${s.blocks.join(", ")})` : "";
     console.log(`${s.repo} (${s.folder === "." ? "this repo" : s.folder + "/"}): ${s.states.join(", ")}${detail}`);
+    for (const n of s.notices) console.log(`  ${describeNotice(n)}`);
   }
   return 0;
 }
 
 if (require.main === module) process.exit(main());
 
-module.exports = { vaultStatus, vaultRepos, describe, driftWarning };
+module.exports = { vaultStatus, vaultRepos, projectNote, describe, driftWarning };

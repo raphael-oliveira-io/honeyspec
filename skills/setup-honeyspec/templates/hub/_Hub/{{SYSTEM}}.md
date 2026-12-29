@@ -16,6 +16,8 @@ tags: [hub, moc]
 | Project | Role | State | Note |
 |---|---|---|---|
 
+{{SDD_VIEWS}}
+
 ## System notes
 
 - [[Architecture]]: how the projects connect and how data flows

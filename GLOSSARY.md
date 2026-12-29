@@ -26,8 +26,12 @@ _Avoid_: root repo, docs repo
 One repo of the system inside the vault, with its own SDD setup and its own project note.
 _Avoid_: module, service, app
 
+**Note**:
+A markdown file written in the vault format, or a project's glossary. Other markdown, such as a README, is a non-note file.
+_Avoid_: document, page, markdown file
+
 **Non-note files**:
-Everything in a project that is not a note: code, configuration, the repo's root files and the SDD's own config. The user chooses per project whether to hide them from Obsidian's explorer, search and graph.
+Everything in a project that is not a note: code, configuration, root files such as the README, and the SDD's own config. The user chooses per project whether to hide them from Obsidian's explorer, search and graph.
 _Avoid_: code folders (too narrow), clutter
 
 **Epic**:

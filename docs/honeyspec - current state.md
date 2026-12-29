@@ -8,7 +8,7 @@ tags: [note, honeyspec]
 
 Back to [[honeyspec]]
 
-What the code does at version 0.2.1, when this repo became its own vault. The terms are defined in `GLOSSARY.md`.
+What the code does. Written at version 0.2.1, when this repo became its own vault, and updated for the vault's views, graph and hidden files at 0.2.17. The terms are defined in `GLOSSARY.md`.
 
 ## What it does today
 
@@ -18,11 +18,13 @@ What the code does at version 0.2.1, when this repo became its own vault. The te
 
 | Script | Job |
 |---|---|
-| `scaffold.js` | Creates the Hub and project notes, writes the marked blocks, registers the repo |
+| `scaffold.js` | Creates the Hub and project notes, the Bases views and the graph's look and colours, writes the marked blocks, registers the repo. Its `views` mode adds missing views and colours to an existing vault. While Obsidian has the graph tab open it holds the graph's changes, because the tab would write its old settings back |
+| `graph.js`, `views.js` | What the graph and the views of a vault are missing |
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `check-obsidian-note.js` | Validates one note |
-| `vault-status.js` | Reports the state of each repo in the vault |
-| `code-folders.js` | Shows or hides code folders in Obsidian's explorer, with a CSS snippet |
+| `vault-status.js` | Reports the state of each repo in the vault, and notices about its hidden files |
+| `non-notes.js` | Shows or hides a repo's non-note files in Obsidian's explorer, search and graph |
+| `hide.js`, `notes.js` | What hiding covers and records, and what counts as a note |
 | `migrate.js` | Renames what the plugin wrote under its old name, sdd-vault |
 | `profile.js`, `vault.js`, `session-start.js` | Profile loading, shared vault logic, session-start warning |
 
@@ -33,7 +35,6 @@ What the code does at version 0.2.1, when this repo became its own vault. The te
 
 Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
-- Root files and the SDD's config clutter the explorer, hidden code folders still show in search and in the graph, and no view gives an overview of the work (`cleaner-vault`).
 - When a ticket is done, nothing tells the agent to update the notes that describe the system, and problems that span several notes go unnoticed (`done-review`).
 - A ticket does not record when its status changed, and a goal that spans projects has no note of its own (`status-history-and-epics`).
 - Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).

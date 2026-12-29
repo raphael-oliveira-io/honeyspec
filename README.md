@@ -104,7 +104,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 
 ![Obsidian graph with the notes of both repos linked to each other](assets/screenshots/graph.webp)
 
-<sub>The colors are graph groups set by hand in Obsidian for this example. The plugin does not set them.</sub>
+<sub>The plugin sets this look and these colors in a new vault: one color for the Hub and one per repo. You can change them in Obsidian's graph settings.</sub>
 
 ## What you get
 
@@ -123,13 +123,15 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Specs and tickets are visible in Obsidian.** They move from the hidden `.scratch/` folder to `docs/specs/`, with names that are unique across the vault so wikilinks always resolve.
 - **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
+- **Views of the work.** The Hub has three [Bases](https://obsidian.md/help/bases) views: Tickets, Specs and ADRs. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
+- **A readable graph.** A new vault's graph opens with arrows, larger nodes and no lone notes. With several repos, the Hub and each repo have their own color; with a single repo, each type of note has one. If the vault already has graph settings, the setup keeps them and only adds the missing colors after yours.
 - **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a one-line `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
 ## Requirements
 
 - Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
-- [Obsidian](https://obsidian.md), to look at the result.
+- [Obsidian](https://obsidian.md) 1.9 or later, to look at the result. The Tickets, Specs and ADRs views need Bases, which arrived in 1.9, and their grouping needs 1.10. Before 1.9 the views do not show and the rest works as usual.
 
 ## Set up a vault
 
@@ -148,7 +150,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-honeyspec` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-honeyspec` again afterwards to put the blocks back.
 
-You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. It never runs the SDD's own setup.
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views and graph colors existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
 
 `/setup-honeyspec` works in three steps and stops when one does not pass:
 
@@ -158,7 +160,7 @@ You do not have to remember any of this: when a session opens in a repo that is 
 
 With a single repo, the repo itself becomes the vault: `_Hub/` is a folder inside it and nothing moves. When a second repo comes along, the skill walks you through moving both under a parent folder.
 
-The setup asks whether Obsidian's file explorer should hide each repo's code folders (`src/`, `tests/`…), shows you which ones, and lets you keep some shown. A CSS snippet does it, so the files are not touched. Ask Claude to show or hide them again any time.
+The setup asks whether Obsidian should hide each repo's non-note files: everything that is not a note, such as code folders (`src/`, `tests/`…), root files (`README.md`, `package.json`…) and the SDD's config in `docs/agents/`. It shows you exactly what would be hidden and lets you keep some of it shown. Notes always stay shown, including a `GLOSSARY.md` in the repo's root. Hidden files leave Obsidian's file explorer, search and graph, through a CSS snippet and Obsidian's excluded files. The files themselves are not touched. Ask Claude to show or hide them again any time. A code folder you add later leaves the explorer by itself, but still shows in search and the graph. A root file you add later shows in all three. `/honeyspec:update-vault` finds both and hides them.
 
 When it finishes, the setup says how many specs, tickets and other files the repo already had outside the vault format. It leaves them as they are: see [Convert existing files](#convert-existing-files).
 

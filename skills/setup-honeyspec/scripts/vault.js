@@ -107,9 +107,18 @@ function blockIn(file) {
   return start !== -1 && end > start ? text.slice(start + BEGIN.length, end).trim() : null;
 }
 
+// One of Obsidian's settings files in .obsidian/, or {} when it is not there yet. Throws when it is there but does not
+// hold settings, so that no caller writes over what it could not read.
+function readSettings(file) {
+  if (!fs.existsSync(file)) return {};
+  const settings = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("it does not hold an object");
+  return settings;
+}
+
 // Text with the markers of the plugin's old name, sdd-vault, turned into today's (see migrate.js).
 function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };
