@@ -26,7 +26,7 @@ ADR 0001 let the user hide a repo's code folders from Obsidian's file explorer w
 - **Each repo's keep list and excluded entries are recorded in its block of `honeyspec.css`**, so `hide` can run again with the same choice and `show` knows what to remove. A block without this record is the older, folders-only hide.
 - **The script is renamed** from `code-folders.js` to `non-notes.js`, with the same `list`, `hide` and `show` commands.
 - **Bases views live in the profile.** "Tickets by status" and "specs by project" depend on the profile's note types and `status` field, so the view definitions ship with the profile, like `workflow.md`. The core ships none for now. There are three `.base` files in `_Hub/`:
-  - **Tickets:** an "Open" view (not `done` or `wontfix`, grouped by status) and a "This project" view.
+  - **Tickets:** an "Open" view (not `done`, `resolved` or `wontfix`, grouped by status) and a "This project" view.
   - **Specs:** an "All" view (grouped by project) and a "This project" view.
   - **ADRs:** an "All" view (grouped by project) and a "This project" view.
 

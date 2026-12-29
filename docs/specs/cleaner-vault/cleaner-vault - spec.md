@@ -156,9 +156,9 @@ Following ADR 0003:
 
 ## Tickets
 
-**Status:** none done → **next: 01**
+**Status:** 01 done → **next: 02**
 
-- [ ] [[cleaner-vault-01-bases-views-new-vaults|01-bases-views-new-vaults]] · `ready-for-agent`
+- [x] [[cleaner-vault-01-bases-views-new-vaults|01-bases-views-new-vaults]] · `done`
 - [ ] [[cleaner-vault-02-graph-colours|02-graph-colours]] · `ready-for-agent`
 - [ ] [[cleaner-vault-03-views-and-colours-existing-vaults|03-views-and-colours-existing-vaults]] · `ready-for-agent` · blocked by 01, 02
 - [ ] [[cleaner-vault-04-rename-to-non-notes|04-rename-to-non-notes]] · `ready-for-agent`

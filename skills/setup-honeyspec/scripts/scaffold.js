@@ -9,12 +9,12 @@
 //   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
 //   The project mode reads the SDD from `sdd:` in _Hub/Note-Conventions.md unless --sdd is given.
 //
-// The hub mode writes the core templates (templates/hub/) with the profile's conventions.md and workflow.md
-// filled in. The project mode copies the profile's templates/project/, registers the repo in the entry
-// note's Projects table and in Architecture, and appends a marked block to files the SDD's own setup wrote:
-// each file under the profile's append/ goes to the same path in the repo, and config-block.md goes to the
-// file that holds the profile's config block heading. A block is replaced in place on later runs; the rest
-// of the file is never touched.
+// The hub mode writes the core templates (templates/hub/) with the profile's conventions.md, workflow.md and
+// views.md filled in, and copies the profile's Bases views (views/*.base) to _Hub/. The project mode copies the
+// profile's templates/project/, registers the repo in the entry note's Projects table and in Architecture, and
+// appends a marked block to files the SDD's own setup wrote: each file under the profile's append/ goes to the
+// same path in the repo, and config-block.md goes to the file that holds the profile's config block heading. A
+// block is replaced in place on later runs; the rest of the file is never touched.
 //
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
@@ -185,10 +185,13 @@ if (mode === "conventions") {
   if (!a.system) { console.error("--system is required"); process.exit(1); }
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
+  vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
   // A single-repo vault has no CLAUDE.md of its own and no _Hub repo to ignore files in: the repo's files do it.
   const skip = singleRepo ? ["CLAUDE.md", path.join("_Hub", ".gitignore")].map((f) => path.join(TEMPLATES, "hub", f)) : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
+  // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
+  copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
   if (singleRepo) {
     keepAgentsLoaded(vault, report);
     upsertBlock(path.join(vault, "CLAUDE.md"), fill(fs.readFileSync(path.join(TEMPLATES, "single-repo-vault.md"), "utf8"), vars),

@@ -197,3 +197,52 @@ test("the project mode without --feature refuses a new repo, whose project note 
   assert.match(r.stderr, /--feature is required/);
   assert.ok(!fs.existsSync(path.join(vault, "repo-a", "docs", "repo-a.md")));
 });
+
+// The embeds of Bases views in a note, as "File#View".
+const embeds = (...p) => [...read(...p).matchAll(/!\[\[([^\]]+)\.base#([^\]]+)\]\]/g)].map((m) => `${m[1]}#${m[2]}`);
+
+test("a new vault has the three Bases views in the Hub", () => {
+  const vault = tmp();
+  assert.strictEqual(run("scaffold.js", ...hubArgs(vault)).status, 0);
+  const views = (file) => [...read(vault, "_Hub", file).matchAll(/^    name: (.+)$/gm)].map((m) => m[1]);
+  assert.deepStrictEqual(views("Tickets.base"), ["Open", "This project"]);
+  assert.deepStrictEqual(views("Specs.base"), ["All", "This project"]);
+  assert.deepStrictEqual(views("ADRs.base"), ["All", "This project"]);
+  const open = read(vault, "_Hub", "Tickets.base").split("name: This project")[0];
+  for (const s of ["done", "resolved", "wontfix"]) assert.ok(open.includes(`status != "${s}"`), s);
+});
+
+test("the entry note embeds the vault-wide views and a new project note embeds its own", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f");
+  assert.deepStrictEqual(embeds(vault, "_Hub", "Sys.md"), ["Tickets#Open", "Specs#All", "ADRs#All"]);
+  assert.deepStrictEqual(embeds(vault, "repo-a", "docs", "repo-a.md"), ["Tickets#This project", "Specs#This project", "ADRs#This project"]);
+  assert.doesNotMatch(read(vault, "_Hub", "Sys.md"), /\{\{/);
+});
+
+test("a second hub run leaves an edited view untouched and puts back a missing one", () => {
+  const vault = tmp();
+  run("scaffold.js", ...hubArgs(vault));
+  const tickets = path.join(vault, "_Hub", "Tickets.base");
+  const specs = path.join(vault, "_Hub", "Specs.base");
+  const fresh = read(specs);
+  fs.writeFileSync(tickets, "views: []\n");
+  fs.rmSync(specs);
+  assert.strictEqual(run("scaffold.js", ...hubArgs(vault)).status, 0);
+  assert.strictEqual(read(tickets), "views: []\n");
+  assert.strictEqual(read(specs), fresh);
+});
+
+test("the note hook reports nothing for the views, nor for the notes that embed them", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "repo-a"));
+  run("scaffold.js", ...hubArgs(vault));
+  run("scaffold.js", "project", "--vault", vault, "--repo", "repo-a", "--project", "a", "--feature", "f");
+  const files = ["Tickets.base", "Specs.base", "ADRs.base", "Sys.md"].map((f) => path.join(vault, "_Hub", f));
+  for (const file of [...files, path.join(vault, "repo-a", "docs", "repo-a.md")]) {
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, "check-obsidian-note.js"), file], { encoding: "utf8", cwd: vault });
+    assert.deepStrictEqual([r.status, r.stdout], [0, ""], file);
+  }
+});

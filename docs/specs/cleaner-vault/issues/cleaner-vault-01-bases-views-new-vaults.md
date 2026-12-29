@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: cleaner-vault
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 01: Bases views in new vaults
@@ -21,10 +21,10 @@ Back to [[cleaner-vault - spec]]
 
 See [[cleaner-vault - spec|the spec]].
 
-- [ ] A new vault has the three `.base` files in the Hub, with the views named above
-- [ ] "Open" does not list `done`, `resolved` or `wontfix` tickets
-- [ ] The entry note and a new project note embed the right views
-- [ ] In Obsidian, "This project" in a project note lists only that project's notes
-- [ ] A second hub run leaves an edited `.base` file untouched
-- [ ] The note hook does not report `.base` files
-- [ ] The README states the minimum Obsidian version
+- [x] A new vault has the three `.base` files in the Hub, with the views named above
+- [x] "Open" does not list `done`, `resolved` or `wontfix` tickets
+- [x] The entry note and a new project note embed the right views
+- [x] In Obsidian, "This project" in a project note lists only that project's notes
+- [x] A second hub run leaves an edited `.base` file untouched
+- [x] The note hook does not report `.base` files
+- [x] The README states the minimum Obsidian version

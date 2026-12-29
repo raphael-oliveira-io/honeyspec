@@ -21,3 +21,17 @@ Back to [[{{SYSTEM}}]] · [[Architecture]]
 - Project glossary: `{{GLOSSARY}}.md`, written during the grilling
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
+
+## Views
+
+Tickets:
+
+![[Tickets.base#This project]]
+
+Specs:
+
+![[Specs.base#This project]]
+
+Decisions:
+
+![[ADRs.base#This project]]

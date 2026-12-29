@@ -123,13 +123,14 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Specs and tickets are visible in Obsidian.** They move from the hidden `.scratch/` folder to `docs/specs/`, with names that are unique across the vault so wikilinks always resolve.
 - **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
+- **Views of the work.** The Hub has three [Bases](https://obsidian.md/help/bases) views: Tickets, Specs and ADRs. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
 - **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/` and the repo's `CLAUDE.md` or `AGENTS.md`), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a one-line `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
 ## Requirements
 
 - Claude Code and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
 - [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
-- [Obsidian](https://obsidian.md), to look at the result.
+- [Obsidian](https://obsidian.md) 1.9 or later, to look at the result. The Tickets, Specs and ADRs views need Bases, which arrived in 1.9, and their grouping needs 1.10. Before 1.9 the views do not show and the rest works as usual.
 
 ## Set up a vault
 
