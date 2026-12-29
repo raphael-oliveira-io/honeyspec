@@ -126,7 +126,7 @@ The user can change the choice any time, for any repo in the vault, without runn
 Hiding works in two places, and the script keeps both:
 
 - **Explorer:** `.obsidian/snippets/honeyspec.css` has one block per repo, and the script switches the snippet on in `.obsidian/appearance.json` while any repo hides its files. A new code folder is hidden at once. The user can switch the whole snippet off in Settings → Appearance → CSS snippets.
-- **Search and graph:** each hidden folder and file is an entry of Obsidian's excluded files (`.obsidian/app.json`). It is a plain list, so a folder or root file added later needs `hide` to run again, with the same `--keep`.
+- **Search and graph:** each hidden folder and file is an entry of Obsidian's excluded files (`.obsidian/app.json`). It is a plain list, so a folder or root file added later needs `hide` to run again, with the same `--keep`. `/honeyspec:update-vault` finds such files and does it.
 
 The repo's block in `honeyspec.css` records its `--keep` list and the entries `hide` added. `list` prints the keep list. `show` removes only those entries, so the data and build folders excluded with `--ignore` stay excluded. Obsidian picks the change up on its own; if not, the user can reload it. If Obsidian is open while the script runs, it may write its own settings back over the change: then run the command again.
 

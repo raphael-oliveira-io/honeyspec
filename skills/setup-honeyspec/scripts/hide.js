@@ -88,4 +88,23 @@ function readExcluded(vault) {
   return { file, app, filters: app.userIgnoreFilters || [] };
 }
 
-module.exports = { planHide, exclusions, recordLine, readHides, disown, readExcluded };
+// What is out of date in how a repo hides its non-note files, or null when nothing is or it hides nothing:
+//   { notice: "older-hide" }  the block has no record, so it still hides only folders, and only in the explorer
+//   { notice: "outdated-exclusions", add, remove, keep }  running hide again with keep would exclude the entries in
+//     add (a new top-level folder or root file) and take out those in remove (a hidden folder that now holds notes)
+// An entry whose folder or file is gone from the disk changes nothing in Obsidian, so it is not reported.
+function hideNotice(vault, rel, profile) {
+  const hides = readHides(vault);
+  if (!hides.has(rel)) return null;
+  const record = hides.get(rel);
+  if (!record) return { notice: "older-hide" };
+  let filters;
+  try { filters = readExcluded(vault).filters; } catch { return null; }
+  const others = filters.filter((f) => !record.excluded.includes(f));
+  const now = exclusions(rel, planHide(path.join(vault, rel), rel === ".", record.keep, profile), others);
+  const add = now.filter((e) => !record.excluded.includes(e));
+  const remove = record.excluded.filter((e) => !now.includes(e) && fs.existsSync(path.join(vault, e)));
+  return add.length || remove.length ? { notice: "outdated-exclusions", add, remove, keep: record.keep } : null;
+}
+
+module.exports = { planHide, exclusions, recordLine, readHides, disown, readExcluded, hideNotice };
