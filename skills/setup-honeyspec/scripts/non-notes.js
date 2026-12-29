@@ -20,7 +20,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { outsideCwd } = require("./vault");
+const { outsideCwd, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { loadProfile, vaultSdd } = require("./profile");
 const { planHide, exclusions, recordLine, readHides, readExcluded } = require("./hide");
@@ -88,11 +88,15 @@ const blockEnd = at === -1 ? -1 : css.indexOf(end, at);
 
 const hide = readHides(vault).get(rel);
 const own = hide?.excluded || [];
-let excluded;
-try { excluded = readExcluded(vault); } catch (e) {
-  console.error(`${path.join(vault, ".obsidian", "app.json")} is not valid JSON, so nothing was changed: ${e.message}`);
-  process.exit(1);
+// Both settings files are read before anything is written.
+function readOrStop(settingsFile, readIt) {
+  try { return readIt(); } catch (e) {
+    console.error(`${settingsFile} is not valid JSON, so nothing was changed: ${e.message}`);
+    process.exit(1);
+  }
 }
+const excluded = readOrStop(path.join(vault, ".obsidian", "app.json"), () => readExcluded(vault));
+const look = cmd === "list" ? null : readOrStop(appearance, () => readSettings(appearance));
 const others = excluded.filters.filter((f) => !own.includes(f));
 
 // Puts the repo's entries in Obsidian's excluded files, after the ones that are not its own.
@@ -104,12 +108,10 @@ function writeExcluded(entries) {
 }
 
 function setEnabled(on) {
-  let app = {};
-  try { app = JSON.parse(fs.readFileSync(appearance, "utf8")); } catch {}
-  const list = (app.enabledCssSnippets || []).filter((s) => s !== SNIPPET);
-  app.enabledCssSnippets = on ? [...list, SNIPPET] : list;
+  const list = (look.enabledCssSnippets || []).filter((s) => s !== SNIPPET);
+  look.enabledCssSnippets = on ? [...list, SNIPPET] : list;
   fs.mkdirSync(path.dirname(appearance), { recursive: true });
-  fs.writeFileSync(appearance, JSON.stringify(app, null, 2) + "\n");
+  fs.writeFileSync(appearance, JSON.stringify(look, null, 2) + "\n");
 }
 
 if (cmd === "list") {

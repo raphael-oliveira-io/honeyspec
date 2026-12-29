@@ -48,9 +48,9 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
+const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
-const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE } = require("./graph");
+const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
 const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 
@@ -129,11 +129,14 @@ function addLines(file, list, report) {
 // Adds folders to Obsidian's ignore list (.obsidian/app.json → userIgnoreFilters), keeping what is there.
 // A folder that hiding a repo's non-note files already excluded becomes the user's, so "show" does not bring it back.
 function addIgnores(vault, list, report) {
+  const file = path.join(vault, ".obsidian", "app.json");
+  let app;
+  try { app = readSettings(file); } catch {
+    report.manual.push(`${file} is not valid JSON, so it was left as it is. Add these to Obsidian's excluded files: ${list.join(", ")}`);
+    return;
+  }
   const taken = disown(vault, list);
   if (taken.length) report.updated.push(`${path.join(vault, ".obsidian", "snippets", "honeyspec.css")} (now ignored by choice: ${taken.join(", ")})`);
-  const file = path.join(vault, ".obsidian", "app.json");
-  let app = {};
-  try { app = JSON.parse(fs.readFileSync(file, "utf8")); } catch {}
   const current = app.userIgnoreFilters || [];
   const added = list.filter((f) => !current.includes(f));
   if (!added.length) return;
@@ -216,7 +219,7 @@ if (mode === "views") {
   if (lines.length) console.log(`${a["dry-run"] ? "Would add" : "Added"} (${lines.length}):\n  ${lines.join("\n  ")}`);
   else if (!held) console.log("No view, colour or embed is missing.");
   if (held && !a["dry-run"]) console.log(`Not written (${plan.graphList.length}):\n  ${plan.graphList.join("\n  ")}`);
-  if (held) console.log(GRAPH_TAB_ADVICE);
+  if (held) console.log(a["dry-run"] ? GRAPH_TAB_DRY_RUN : GRAPH_TAB_ADVICE);
   if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));
   if (plan.manual.length) console.log(`To do by hand (${plan.manual.length}):\n  ` + plan.manual.join("\n  "));
   process.exit(0);

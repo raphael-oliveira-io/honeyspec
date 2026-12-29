@@ -85,9 +85,12 @@ function graphTabOpen(vault) {
 const GRAPH_TAB_ADVICE = "The graph tab is open in Obsidian, which would write its old settings over these colours. " +
   "Close the graph tab and run the same command again. If Obsidian is not running, run it with --graph-closed.";
 
+const GRAPH_TAB_DRY_RUN = "The graph tab is open in Obsidian, so the graph's additions would not be written. " +
+  "Close the graph tab before running this without --dry-run. If Obsidian is not running, add --graph-closed to that run.";
+
 function writeGraph(plan) {
   fs.mkdirSync(path.dirname(plan.file), { recursive: true });
   fs.writeFileSync(plan.file, JSON.stringify(plan.graph, null, 2) + "\n");
 }
 
-module.exports = { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE };
+module.exports = { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN };

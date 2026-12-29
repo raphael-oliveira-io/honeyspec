@@ -162,7 +162,7 @@ test("with the graph tab open the views and embeds are added and the graph waits
   openTabs(vault, "markdown", "graph");
   const dry = views(vault, "--dry-run");
   assert.match(dry, /colour #A78BFA/);
-  assert.match(dry, /Close the graph tab/);
+  assert.match(dry, /Close the graph tab before running this without --dry-run/);
   const out = views(vault);
   assert.match(out, /Not written \(3\):\n  \.obsidian\/graph\.json \(graph look/);
   assert.match(out, /Close the graph tab/);

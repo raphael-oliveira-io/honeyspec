@@ -258,3 +258,33 @@ test("a folder written as ./repo-a/ is the same repo", () => {
   run("show", "--vault", vault, "--folder", "repo-a");
   assert.deepStrictEqual(excluded(vault), []);
 });
+
+test("hide and show keep the user's appearance settings, also in a file with a BOM", () => {
+  const vault = makeVault();
+  write(vault, ".obsidian/appearance.json", "\uFEFF" + JSON.stringify({ theme: "moonstone", accentColor: "#ff0000" }));
+  const look = () => JSON.parse(read(vault, ".obsidian", "appearance.json"));
+  assert.strictEqual(run("hide", "--vault", vault, "--folder", "repo-a").status, 0);
+  assert.deepStrictEqual(look(), { theme: "moonstone", accentColor: "#ff0000", enabledCssSnippets: ["honeyspec"] });
+  assert.strictEqual(run("show", "--vault", vault, "--folder", "repo-a").status, 0);
+  assert.deepStrictEqual(look(), { theme: "moonstone", accentColor: "#ff0000", enabledCssSnippets: [] });
+});
+
+test("an appearance.json that cannot be read stops hide and show before they change anything", () => {
+  const vault = makeVault();
+  const css = () => read(vault, ".obsidian", "snippets", "honeyspec.css");
+  write(vault, ".obsidian/appearance.json", '{"theme":');
+  const hide = run("hide", "--vault", vault, "--folder", "repo-a");
+  assert.strictEqual(hide.status, 1);
+  assert.match(hide.stderr, /appearance\.json is not valid JSON, so nothing was changed/);
+  assert.ok(!fs.existsSync(path.join(vault, ".obsidian", "snippets")));
+  assert.ok(!fs.existsSync(path.join(vault, ".obsidian", "app.json")));
+
+  fs.unlinkSync(path.join(vault, ".obsidian", "appearance.json"));
+  run("hide", "--vault", vault, "--folder", "repo-a");
+  const before = [css(), read(vault, ".obsidian", "app.json")];
+  write(vault, ".obsidian/appearance.json", "[]");
+  assert.strictEqual(run("show", "--vault", vault, "--folder", "repo-a").status, 1);
+  assert.deepStrictEqual([css(), read(vault, ".obsidian", "app.json")], before);
+  assert.strictEqual(read(vault, ".obsidian", "appearance.json"), "[]");
+  assert.strictEqual(run("list", "--vault", vault, "--folder", "repo-a").status, 0, "list does not need it");
+});

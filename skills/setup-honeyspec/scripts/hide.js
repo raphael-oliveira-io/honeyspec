@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { isNote, holdsNotes } = require("./notes");
+const { readSettings } = require("./vault");
 
 // The SDD's own config: inside docs/, which stays shown.
 const SDD_CONFIG = "docs/agents";
@@ -84,7 +85,7 @@ function disown(vault, entries) {
 // Obsidian's settings with its excluded files: { file, app, filters }. Throws when app.json is there but not readable.
 function readExcluded(vault) {
   const file = path.join(vault, ".obsidian", "app.json");
-  const app = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")) : {};
+  const app = readSettings(file);
   return { file, app, filters: app.userIgnoreFilters || [] };
 }
 

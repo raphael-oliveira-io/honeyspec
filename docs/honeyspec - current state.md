@@ -8,7 +8,7 @@ tags: [note, honeyspec]
 
 Back to [[honeyspec]]
 
-What the code does. Written at version 0.2.1, when this repo became its own vault, and updated for the vault's views, graph and hidden files at 0.2.15. The terms are defined in `GLOSSARY.md`.
+What the code does. Written at version 0.2.1, when this repo became its own vault, and updated for the vault's views, graph and hidden files at 0.2.17. The terms are defined in `GLOSSARY.md`.
 
 ## What it does today
 
@@ -18,7 +18,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 | Script | Job |
 |---|---|
-| `scaffold.js` | Creates the Hub and project notes, the Bases views and the graph's look and colours, writes the marked blocks, registers the repo. Its `views` mode adds missing views and colours to an existing vault |
+| `scaffold.js` | Creates the Hub and project notes, the Bases views and the graph's look and colours, writes the marked blocks, registers the repo. Its `views` mode adds missing views and colours to an existing vault. While Obsidian has the graph tab open it holds the graph's changes, because the tab would write its old settings back |
 | `graph.js`, `views.js` | What the graph and the views of a vault are missing |
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `check-obsidian-note.js` | Validates one note |

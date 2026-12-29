@@ -365,3 +365,19 @@ test("a graph.json that cannot be read is left alone and reported", () => {
   assert.match(r.stdout, /graph\.json is not valid JSON/);
   assert.strictEqual(read(vault, ...GRAPH), "{ not json");
 });
+
+test("--ignore keeps the settings of an app.json with a BOM, and leaves one it cannot read alone", () => {
+  const vault = tmp();
+  const app = path.join(vault, ".obsidian", "app.json");
+  fs.mkdirSync(path.dirname(app));
+  fs.writeFileSync(app, "\uFEFF" + JSON.stringify({ vimMode: true, userIgnoreFilters: ["old/"] }));
+  assert.strictEqual(run("scaffold.js", ...hubArgs(vault), "--ignore", "dist/").status, 0);
+  assert.deepStrictEqual(JSON.parse(read(app)), { vimMode: true, userIgnoreFilters: ["old/", "dist/"] });
+  for (const broken of ['{"vimMode":true,', "[]"]) {
+    fs.writeFileSync(app, broken);
+    const r = run("scaffold.js", ...hubArgs(vault), "--ignore", "dist/,out/");
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /To do by hand[\s\S]*app\.json is not valid JSON[\s\S]*dist\/, out\//);
+    assert.strictEqual(read(app), broken);
+  }
+});

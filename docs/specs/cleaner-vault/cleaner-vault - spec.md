@@ -132,7 +132,7 @@ Following ADR 0003:
     - a new top-level folder or root file in a hiding repo gives the notice and leaves the repo `up-to-date`, with no warning from the hooks;
     - a repo that does not hide reports nothing new;
     - a repo on the older hide gets its notice and stays `up-to-date`.
-- The update-vault and setup skills are prose. They are covered by the scripts they call and by the manual checklist.
+- The update-vault and setup skills are prose. They are covered by the scripts they call. Their conversation is checked by hand, in a real session.
 
 ## Out of Scope
 
