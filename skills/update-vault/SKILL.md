@@ -77,7 +77,8 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
   `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `node <scripts>/non-notes.js hide --vault . --folder <folder> [--keep "<folders and files>"]` if the user chose to hide its non-note files.
 - Every repo with `outdated-exclusions`, after the commands above, because they can create a root file:
   `node <scripts>/non-notes.js hide --vault . --folder <folder> --keep "<the notice's keep list, comma-separated>"` (leave `--keep` out when the list is empty). Always pass the whole list: `hide` replaces the repo's choice.
-- The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up. If Obsidian is open, tell the user to reload it, because it may write its own graph settings back.
+- The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up.
+- If a scaffold command prints "Not written" with the graph's colours, the vault has its graph tab open in Obsidian, and the tab would write its old settings back. Everything else was written. Ask the user to close the graph tab, wait for the answer and run the same command again. If they say Obsidian is not running, add `--graph-closed`: Obsidian lists the tab until it is opened again. When nothing is printed, do not mention the graph tab.
 - If the scaffold prints "To do by hand", do those edits.
 
 ## 5. Check and report

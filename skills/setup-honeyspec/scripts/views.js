@@ -42,12 +42,13 @@ function withEmbeds(text, embeds) {
   return parts.join(eol + eol) + (next === -1 ? eol : "");
 }
 
-// { bases: [{ from, to }], graph, notes: [{ file, embeds }], list, manual }: list has one line per addition.
+// { bases: [{ from, to }], graph, notes: [{ file, embeds }], list, graphList, manual }: list has one line per view and embed,
+// and graphList one per addition to the graph.
 function planViews(vault, profile) {
   const rel = (f) => path.relative(vault, f).split(path.sep).join("/");
   const single = fs.existsSync(path.join(vault, ".git"));
   const entry = entryNote(vault);
-  const list = [], manual = [];
+  const list = [], graphList = [], manual = [];
 
   const viewsDir = path.join(profile.dir, "views");
   const bases = walk(viewsDir).map((f) => ({ from: path.join(viewsDir, f), to: path.join(vault, "_Hub", f) })).filter((b) => !fs.existsSync(b.to));
@@ -58,8 +59,8 @@ function planViews(vault, profile) {
   const graph = planGraph(vault, profile, { single, hub: true, folders: projects.map((p) => p.folder) });
   if (graph.unreadable) manual.push(`${graph.file} is not valid JSON, so the graph colours cannot be added.`);
   else {
-    if (graph.isNew) list.push(`${rel(graph.file)} (graph look: arrows, sizes and distances, no orphans)`);
-    for (const g of graph.added) list.push(`${rel(graph.file)}: colour ${g.hex} for ${g.query}`);
+    if (graph.isNew) graphList.push(`${rel(graph.file)} (graph look: arrows, sizes and distances, no orphans)`);
+    for (const g of graph.added) graphList.push(`${rel(graph.file)}: colour ${g.hex} for ${g.query}`);
   }
 
   const projectTemplate = walk(path.join(profile.dir, "templates", "project")).find((f) => path.basename(f) === "{{REPO}}.md");
@@ -77,12 +78,13 @@ function planViews(vault, profile) {
     for (const e of missing) list.push(`${rel(file)}: embed ![[${e.link}]]`);
   }
   if (!entry) manual.push("No entry note found in _Hub/, so the vault-wide views cannot be embedded.");
-  return { bases, graph, notes, list, manual };
+  return { bases, graph, notes, list, graphList, manual };
 }
 
-function applyViews(plan) {
+// withGraph false leaves the graph as it is.
+function applyViews(plan, withGraph) {
   for (const b of plan.bases) fs.writeFileSync(b.to, fs.readFileSync(b.from, "utf8"));
-  if (!plan.graph.unreadable && (plan.graph.isNew || plan.graph.added.length)) writeGraph(plan.graph);
+  if (withGraph && plan.graphList.length) writeGraph(plan.graph);
   for (const n of plan.notes) fs.writeFileSync(n.file, withEmbeds(fs.readFileSync(n.file, "utf8"), n.embeds));
 }
 

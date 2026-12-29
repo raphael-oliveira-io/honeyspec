@@ -7,6 +7,7 @@
 //                            [--description "<text>"] [--folder <repo path relative to the vault>]
 //   node scaffold.js conventions --vault <dir>
 //   node scaffold.js views --vault <dir> [--dry-run]
+//   Every mode that writes graph colours takes [--graph-closed] (see below).
 //   Hub and project take [--ignore "data/,dist/"] to add folders to Obsidian's ignore list.
 //   The project mode reads the SDD from `sdd:` in _Hub/Note-Conventions.md unless --sdd is given.
 //
@@ -21,6 +22,10 @@
 // look when the vault has no such file. The hub mode adds the group of _Hub, or one group per note type in a
 // single-repo vault. The project mode adds the project's group, only with --feature: without it the repo was already
 // set up, and a group missing there may have been deleted on purpose.
+//
+// While the vault has a graph tab open in Obsidian, the graph is not written, because the tab would write its old settings
+// back. The rest is, and the output says so: close the tab and run the same command again, or pass --graph-closed
+// when Obsidian is not running.
 //
 // The conventions mode rewrites only the profile section of _Hub/Note-Conventions.md (between the profile
 // markers) with the installed profile's conventions.md, keeping the glossary name the section already uses.
@@ -45,7 +50,7 @@ const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
 const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks } = require("./vault");
 const { migrateVault } = require("./migrate");
-const { planGraph, writeGraph } = require("./graph");
+const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE } = require("./graph");
 const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 
@@ -61,7 +66,7 @@ const OBSIDIAN_GITIGNORE = [".obsidian/workspace*.json", ".trash/"];
 function args(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--dry-run") out["dry-run"] = true;
+    if (["--dry-run", "--graph-closed"].includes(argv[i])) out[argv[i].slice(2)] = true;
     else if (argv[i].startsWith("--")) out[argv[i].slice(2)] = argv[++i];
     else out._.push(argv[i]);
   }
@@ -143,8 +148,9 @@ function addGraph(vault, profile, wanted, report) {
   const plan = planGraph(vault, profile, wanted);
   if (plan.unreadable) { report.manual.push(`${plan.file} is not valid JSON, so the graph colours were not added.`); return; }
   if (!plan.isNew && !plan.added.length) { report.skipped.push(`${plan.file} (colour groups already there)`); return; }
-  writeGraph(plan);
   const colours = plan.added.map((g) => `${g.query} ${g.hex}`).join(", ");
+  if (graphHeld) { report.held.push(`${plan.file} (colours: ${colours})`); return; }
+  writeGraph(plan);
   if (plan.isNew) report.created.push(`${plan.file} (colours: ${colours})`);
   else report.updated.push(`${plan.file} (colours: ${colours})`);
 }
@@ -174,6 +180,7 @@ const vault = path.resolve(a.vault);
 // The vault is the folder the session runs in, or one inside it: never write above the session's folder.
 const outside = outsideCwd(vault);
 if (outside) { console.error(outside); process.exit(1); }
+const graphHeld = !a["graph-closed"] && graphTabOpen(vault);
 const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
 const profile = sdd && loadProfile(sdd);
@@ -191,7 +198,7 @@ const vars = {
   FEATURE: a.feature,
   PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
 };
-const report = { created: [], updated: [], skipped: [], missing: [], manual: [] };
+const report = { created: [], updated: [], skipped: [], missing: [], manual: [], held: [] };
 
 if (mode === "views" && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
   console.error(`${vault} has no _Hub/Note-Conventions.md. Run the 'hub' mode first.`);
@@ -202,9 +209,14 @@ if (!a["dry-run"]) for (const file of migrateVault(vault)) report.updated.push(`
 
 if (mode === "views") {
   const plan = planViews(vault, profile);
-  if (!a["dry-run"]) applyViews(plan);
-  const verb = a["dry-run"] ? "Would add" : "Added";
-  console.log(plan.list.length ? `${verb} (${plan.list.length}):\n  ${plan.list.join("\n  ")}` : "No view, colour or embed is missing.");
+  if (!a["dry-run"]) applyViews(plan, !graphHeld);
+  const held = graphHeld && plan.graphList.length > 0;
+  // The dry run lists the graph's additions either way, and says when they would have to wait.
+  const lines = held && !a["dry-run"] ? plan.list : [...plan.list, ...plan.graphList];
+  if (lines.length) console.log(`${a["dry-run"] ? "Would add" : "Added"} (${lines.length}):\n  ${lines.join("\n  ")}`);
+  else if (!held) console.log("No view, colour or embed is missing.");
+  if (held && !a["dry-run"]) console.log(`Not written (${plan.graphList.length}):\n  ${plan.graphList.join("\n  ")}`);
+  if (held) console.log(GRAPH_TAB_ADVICE);
   if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));
   if (plan.manual.length) console.log(`To do by hand (${plan.manual.length}):\n  ` + plan.manual.join("\n  "));
   process.exit(0);
@@ -299,6 +311,7 @@ if (a.ignore) addIgnores(vault, a.ignore.split(",").map((f) => f.trim()).filter(
 console.log(`Created (${report.created.length}):\n  ` + report.created.join("\n  "));
 if (report.updated.length) console.log(`Obsidian block written (${report.updated.length}):\n  ` + report.updated.join("\n  "));
 if (report.skipped.length) console.log(`Already there, left untouched (${report.skipped.length}):\n  ` + report.skipped.join("\n  "));
+if (report.held.length) console.log(`Not written (${report.held.length}):\n  ` + report.held.join("\n  ") + `\n${GRAPH_TAB_ADVICE}`);
 if (report.manual.length) console.log(`To do by hand (${report.manual.length}):\n  ` + report.manual.join("\n  "));
 if (report.missing.length) {
   console.log(`Missing, written by the SDD's own setup (${report.missing.length}):\n  ` + report.missing.join("\n  "));

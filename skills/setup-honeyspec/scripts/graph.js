@@ -74,9 +74,20 @@ function planGraph(vault, profile, { single, hub, folders = [] }) {
   return { file, graph: { ...graph, colorGroups: groups }, isNew, added };
 }
 
+// Whether the vault has a graph tab open in Obsidian, by the tabs Obsidian keeps in workspace.json. An open graph tab
+// holds the old settings, and the next zoom or change in it writes them over graph.json. The file stays the same after
+// Obsidian closes, so a tab can be listed there with Obsidian not running.
+function graphTabOpen(vault) {
+  const lists = (node) => Boolean(node) && typeof node === "object" && (node.type === "graph" || Object.values(node).some(lists));
+  try { return lists(JSON.parse(fs.readFileSync(path.join(vault, ".obsidian", "workspace.json"), "utf8"))); } catch { return false; }
+}
+
+const GRAPH_TAB_ADVICE = "The graph tab is open in Obsidian, which would write its old settings over these colours. " +
+  "Close the graph tab and run the same command again. If Obsidian is not running, run it with --graph-closed.";
+
 function writeGraph(plan) {
   fs.mkdirSync(path.dirname(plan.file), { recursive: true });
   fs.writeFileSync(plan.file, JSON.stringify(plan.graph, null, 2) + "\n");
 }
 
-module.exports = { planGraph, writeGraph };
+module.exports = { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE };

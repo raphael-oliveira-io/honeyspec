@@ -149,3 +149,55 @@ test("a folder that is not a vault is refused, and only the views mode takes --d
   assert.match(r.stderr, /Only the views mode/);
   assert.deepStrictEqual(snapshot(vault), before);
 });
+
+// The tabs as Obsidian saves them, with the given view types open.
+const openTabs = (vault, ...types) => fs.writeFileSync(path.join(vault, ".obsidian", "workspace.json"), JSON.stringify({
+  main: { id: "a", type: "split", children: [{ id: "b", type: "tabs", children: types.map((type) => ({ id: type, type: "leaf", state: { type, state: {} } })) }] },
+  lastOpenFiles: ["graph"],
+}));
+const graphFile = (vault) => path.join(vault, ".obsidian", "graph.json");
+
+test("with the graph tab open the views and embeds are added and the graph waits, until the tab is closed", () => {
+  const vault = makeOldVault("api");
+  openTabs(vault, "markdown", "graph");
+  const dry = views(vault, "--dry-run");
+  assert.match(dry, /colour #A78BFA/);
+  assert.match(dry, /Close the graph tab/);
+  const out = views(vault);
+  assert.match(out, /Not written \(3\):\n  \.obsidian\/graph\.json \(graph look/);
+  assert.match(out, /Close the graph tab/);
+  assert.doesNotMatch(out.split("Not written")[0], /graph\.json/);
+  assert.ok(!fs.existsSync(graphFile(vault)));
+  assert.ok(fs.existsSync(path.join(vault, "_Hub", "Tickets.base")));
+  assert.deepStrictEqual(embeds(read(vault, ...note("api"))), PROJECT_EMBEDS);
+  assert.doesNotMatch(views(vault), /No view, colour or embed is missing|Added/, "the colours are still missing");
+
+  openTabs(vault, "markdown", "localgraph");
+  const closed = views(vault);
+  assert.match(closed, /Added \(3\)/);
+  assert.doesNotMatch(closed, /graph tab/);
+  assert.ok(fs.existsSync(graphFile(vault)));
+});
+
+test("--graph-closed writes the graph though a tab is listed, and nothing is said when no colour is missing", () => {
+  const vault = makeOldVault("api");
+  openTabs(vault, "graph");
+  assert.match(views(vault, "--graph-closed"), /Added \(\d+\)[\s\S]*graph look/);
+  assert.ok(fs.existsSync(graphFile(vault)));
+  assert.strictEqual(views(vault), "No view, colour or embed is missing.\n");
+});
+
+test("the setup of a new project holds its colour while the graph tab is open, and the same command adds it later", () => {
+  const vault = makeVault("api");
+  makeRepo(path.join(vault, "web"));
+  openTabs(vault, "graph");
+  const before = read(graphFile(vault));
+  const setUp = () => node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "web", "--project", "web", "--feature", "g");
+  const held = setUp();
+  assert.strictEqual(held.status, 0, held.stdout + held.stderr);
+  assert.match(held.stdout, /Not written \(1\):[\s\S]*path:"web\/"[\s\S]*Close the graph tab/);
+  assert.strictEqual(read(graphFile(vault)), before);
+  openTabs(vault, "markdown");
+  assert.doesNotMatch(setUp().stdout, /Not written/);
+  assert.match(read(graphFile(vault)), /path:\\"web\/\\"/);
+});

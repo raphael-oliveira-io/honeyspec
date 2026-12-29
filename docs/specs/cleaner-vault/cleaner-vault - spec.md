@@ -152,7 +152,7 @@ Following ADR 0003:
 - Reviewed on 2026-12-29 against version 0.2.13 and the `honeyspec-example` vault.
 - Two things about Obsidian were assumed, and checked in Obsidian 1.16.2 while building ticket 02: the first matching colour group wins, and a graph group can query the `note-type` property.
 - The `CLAUDE.md` at the root of a vault with several repos belongs to no project, so no hide choice covers it. It stays in the explorer.
-- If Obsidian is open while the scaffold or the script writes its settings, Obsidian may write its in-memory settings back over them. The setup already tells the user to reload; the same applies here.
+- If Obsidian is open while the scaffold or the script writes its settings, Obsidian may write its in-memory settings back over them. The setup already tells the user to reload; the same applies here. For the graph a reload was not enough: with a graph tab open, one zoom writes the old settings back. Since 0.2.16 the scaffold does not write the graph while `workspace.json` lists a graph tab, and the skills ask the user to close it.
 
 ## Tickets
 
