@@ -9,6 +9,8 @@ blocked-by: []
 ---
 # 01: Research GitHub Spec Kit as a profile
 
+Back to [[other-sdds - spec]]
+
 **What to build:** a findings note, `.scratch/other-sdds/spec-kit-findings.md`, from the current Spec Kit release (primary sources: its repo, templates and scripts), answering what a `speckit` profile would need and whether the core must change. See [[other-sdds - spec|the spec]].
 
 - [x] Version checked and named; layout `specify init` creates for Claude Code (commands, `.specify/`, `specs/`)
