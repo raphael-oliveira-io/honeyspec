@@ -11,9 +11,14 @@ blocked-by: []
 
 Back to [[cleaner-vault - spec]]
 
-**What to build:** the code-folders script becomes the non-notes script, with the same `list`, `hide` and `show` commands, arguments and behaviour. The setup skill and the tests use the new name. This is a prefactor so later tickets start from the new name; nothing the user sees changes apart from the command name.
+**What to build:** `code-folders.js` becomes `non-notes.js`, with the same `list`, `hide` and `show` commands, arguments and behaviour. This is a prefactor so later tickets start from the new name; nothing the user sees changes apart from the script's name.
+- The new name goes into the `setup-honeyspec` and `update-vault` skills, the script's own tests, the migration tests and [[honeyspec - current state]].
+- Older specs and ADRs keep the old name, as a record of when they were written.
+- The CSS snippet keeps its name and markers, so vaults that already hide folders keep working.
 
 See [[cleaner-vault - spec|the spec]].
 
-- [ ] The script, its tests and every reference in the setup skill use the new name
+- [ ] The script, both skills, the tests and the current-state note use the new name
+- [ ] No reference to `code-folders.js` is left outside older specs and ADRs
+- [ ] `hide` and `show` still work on a vault whose snippet was written before the rename
 - [ ] All existing tests pass unchanged apart from the name
