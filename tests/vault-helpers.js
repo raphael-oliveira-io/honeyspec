@@ -47,7 +47,8 @@ function commitAll(dir, date) {
   };
   git("init", "-q");
   git("add", "-A");
-  git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "test");
+  // Without maintenance.auto=false, the commit can leave git tidying .git in the background, changing files under the test.
+  git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false", "commit", "-q", "-m", "test");
 }
 
 module.exports = { SCRIPTS, node, makeRepo, makeVault, commitAll };
