@@ -196,7 +196,7 @@ The central decision is in [[honeyspec-0008-convert-existing-files-by-script]].
 
 ## Tickets
 
-**Status:** 01–10 done → **next: 12**
+**Status:** 01–10, 12 done → **next: 11**
 
 - [x] [[convert-existing-specs-01-root-glossary-link]] · `done`
 - [x] [[convert-existing-specs-02-adr-numbering]] · `done`
@@ -209,4 +209,4 @@ The central decision is in [[honeyspec-0008-convert-existing-files-by-script]].
 - [x] [[convert-existing-specs-09-run-again]] · `done` · blocked by 05, 06, 07
 - [x] [[convert-existing-specs-10-suggest-conversion]] · `done` · blocked by 08, 09
 - [ ] [[convert-existing-specs-11-convert-this-repo]] · `ready-for-human` · blocked by 01, 08, 09, 12
-- [ ] [[convert-existing-specs-12-back-line-in-code-block]] · `ready-for-agent`
+- [x] [[convert-existing-specs-12-back-line-in-code-block]] · `done`

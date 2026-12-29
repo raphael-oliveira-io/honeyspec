@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-12-29
 feature: convert-existing-specs
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 12: Bug: a `Back to` line inside a code block counts as the note's own
@@ -31,9 +31,9 @@ Back to [[Example]]
 
 **Cause:** `hasBackLine` in `skills/setup-honeyspec/scripts/check-obsidian-note.js` searches the whole text, fenced code included. The note check, the "already in the format" test in `convert-existing.js`, and the conversion and its self-check in `convert-text.js` all use it, so none of them sees the problem.
 
-- [ ] The note check reports a note whose only `Back to` line is inside a fenced code block
-- [ ] The conversion adds the line to such a file and leaves the code block as it was
-- [ ] A file already converted without the line gains only that line on a second run
-- [ ] A note with its own `Back to` line and another one in a code block is unchanged and gets no report
-- [ ] Each case has a test that fails before the fix
-- [ ] The plugin version is bumped
+- [x] The note check reports a note whose only `Back to` line is inside a fenced code block
+- [x] The conversion adds the line to such a file and leaves the code block as it was
+- [x] A file already converted without the line gains only that line on a second run
+- [x] A note with its own `Back to` line and another one in a code block is unchanged and gets no report
+- [x] Each case has a test that fails before the fix
+- [x] The plugin version is bumped
