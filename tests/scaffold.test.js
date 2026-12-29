@@ -422,21 +422,28 @@ test("the blocks in CRLF files keep CRLF, and an up-to-date one leaves the file 
 });
 
 test("the conventions give a glossary link that resolves in a single-repo vault and in one of several repos", () => {
-  const link = (vault, repo, form) => {
+  const link = (vault, repo, form, wrong) => {
     run("scaffold.js", ...hubArgs(vault));
     assert.strictEqual(run("scaffold.js", "project", "--vault", vault, "--folder", repo, "--repo", "Api", "--project", "api", "--feature", "f").status, 0);
     assert.ok(read(vault, "_Hub", "Note-Conventions.md").includes(`\`${form.replace("Api/", "<Repo>/").replace("Api glossary", "<Repo> glossary")}\``));
     const glossary = path.join(vault, repo, "GLOSSARY.md");
     fs.writeFileSync(glossary, "---\nnote-type: glossary\nproject: api\ntags: [glossary, api]\ncreated: 2026-01-01\n---\n# Glossary\n\nBack to [[Api]]\n");
-    fs.appendFileSync(path.join(vault, repo, "docs", "Api.md"), `\n${form}\n`);
-    const r = run("check-obsidian-note.js", glossary, "--vault", vault);
-    assert.strictEqual(r.stdout + r.stderr, "");
+    const project = path.join(vault, repo, "docs", "Api.md");
+    const before = read(project);
+    const said = (text) => {
+      fs.writeFileSync(project, before + text);
+      const r = run("check-obsidian-note.js", glossary, "--vault", vault);
+      return r.stdout + r.stderr;
+    };
+    // The examples in Note-Conventions, or any link in code, do not count as a link to the glossary.
+    for (const text of ["", `\n${wrong}\n`, `\n\`${form}\`\n`, `\n\`\`\`\n${form}\n\`\`\`\n`]) assert.match(said(text), /No note links to \[\[GLOSSARY\]\]/, text);
+    assert.strictEqual(said(`\n${form}\n`), "");
   };
   const single = tmp();
   makeRepo(single);
   fs.mkdirSync(path.join(single, ".git"));
-  link(single, ".", "[[GLOSSARY|Api glossary]]");
+  link(single, ".", "[[GLOSSARY|Api glossary]]", "[[Api/GLOSSARY|Api glossary]]");
   const several = tmp();
   makeRepo(path.join(several, "Api"));
-  link(several, "Api", "[[Api/GLOSSARY|Api glossary]]");
+  link(several, "Api", "[[Api/GLOSSARY|Api glossary]]", "[[Wrong/GLOSSARY|Api glossary]]");
 });
