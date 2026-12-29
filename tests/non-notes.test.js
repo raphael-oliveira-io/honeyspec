@@ -1,4 +1,4 @@
-// Runs code-folders.js against throwaway vaults and checks the CSS snippet and its switch.
+// Runs non-notes.js against throwaway vaults and checks the CSS snippet and its switch.
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const SCRIPT = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "code-folders.js");
+const SCRIPT = path.join(__dirname, "..", "skills", "setup-honeyspec", "scripts", "non-notes.js");
 // Like the skill, run from the vault folder (the session's folder).
 const run = (...argv) => spawnSync(process.execPath, [SCRIPT, ...argv], { encoding: "utf8", cwd: argv[argv.indexOf("--vault") + 1] });
 const read = (...p) => fs.readFileSync(path.join(...p), "utf8");

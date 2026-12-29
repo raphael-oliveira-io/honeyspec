@@ -105,8 +105,8 @@ First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>
    - If the repo is not directly under the vault (for example `<vault>/services/collector`), add `--folder <path relative to the vault>`. `--repo` stays the name of the project note.
    - It reads the SDD from the vault, creates the profile's project files, registers the project in the entry note's Projects table and in Architecture, and writes the profile's marked blocks at the end of files the SDD's own setup wrote. Nothing else in those files changes. Running it again leaves the same result.
    - Notes that already existed are never overwritten. If it prints "To do by hand" (for example the vault's own entry note has no `## Projects` section), do those edits, keeping the note's own structure.
-3. Ask whether Obsidian's file explorer should hide this repo's code folders. First run `node <skill>/scripts/code-folders.js list --vault . --folder <repo path relative to the vault, or . in a single-repo vault>` and show the user its lists: the folders that would be hidden and the ones that stay shown (`docs/`, `_Hub/` in a single-repo vault, and folders that hold notes). Ask as a neutral question, and let the user name folders from the hidden list to keep shown. Then:
-   - hide: `node <skill>/scripts/code-folders.js hide --vault . --folder <path> [--keep "<folders to keep shown>"]`
+3. Ask whether Obsidian's file explorer should hide this repo's code folders. First run `node <skill>/scripts/non-notes.js list --vault . --folder <repo path relative to the vault, or . in a single-repo vault>` and show the user its lists: the folders that would be hidden and the ones that stay shown (`docs/`, `_Hub/` in a single-repo vault, and folders that hold notes). Ask as a neutral question, and let the user name folders from the hidden list to keep shown. Then:
+   - hide: `node <skill>/scripts/non-notes.js hide --vault . --folder <path> [--keep "<folders to keep shown>"]`
    - show: do nothing.
    Say that nothing on disk moves (a CSS snippet only changes what the explorer draws), that code folders added later are hidden too, and that it can be changed any time (see [Code folders in the file explorer](#code-folders-in-the-file-explorer)).
 4. If the repo already had code, write `docs/<Repo> - current state.md` with the same frontmatter as the project note but `note-type: note` and `tags: [note, <slug>]`, and `Back to [[<Repo>]]` below the title: what the code does today and its known problems. Link it from the project note.
@@ -116,10 +116,10 @@ First read the profile's `adaptation.md` (in the plugin's `profiles/<profile id>
 
 ## Code folders in the file explorer
 
-The user can change this any time, for any repo in the vault, without running the setup again. Run `code-folders.js list` first and show what it prints, then:
+The user can change this any time, for any repo in the vault, without running the setup again. Run `non-notes.js list` first and show what it prints, then:
 
-- **Hide** code folders, or change which stay shown: `node <skill>/scripts/code-folders.js hide --vault . --folder <path> [--keep "<folders>"]`. Running it again replaces the repo's rule.
-- **Show** every folder again: `node <skill>/scripts/code-folders.js show --vault . --folder <path>`.
+- **Hide** code folders, or change which stay shown: `node <skill>/scripts/non-notes.js hide --vault . --folder <path> [--keep "<folders>"]`. Running it again replaces the repo's rule.
+- **Show** every folder again: `node <skill>/scripts/non-notes.js show --vault . --folder <path>`.
 
 The rules live in `.obsidian/snippets/honeyspec.css`, one per repo, and the script switches the snippet on in `.obsidian/appearance.json` while any repo hides folders. Obsidian picks the change up on its own; if not, the user can reload it. The user can also switch the whole snippet off in Settings → Appearance → CSS snippets.
 
@@ -131,6 +131,6 @@ A single-repo vault holds no other repo, and the scaffold refuses one. To add a 
 2. Move `_Hub/` and `.obsidian/` from the repo to the parent folder.
 3. In the repo, delete the block between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->` in `CLAUDE.md`, remove `_Hub/` from git (`git rm -r --cached _Hub`) and commit.
 4. Run `git init -b main` in the moved `_Hub/` and commit its notes.
-5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its code folders hidden, run `code-folders.js show --folder .` and then `code-folders.js hide --folder <repo folder>` in the parent folder: the old rule was written for a single-repo vault.
+5. In a session opened in the parent folder, run `/setup-honeyspec` for the new repo. In step 3, run the hub scaffold once more with the same `--system`, even though `_Hub/` exists: it creates the vault's own `CLAUDE.md` and `_Hub/.gitignore` and leaves the Hub notes alone. Then, in the entry note's Projects table, change the first repo's folder from `./` to its folder name. If the first repo had its code folders hidden, run `non-notes.js show --folder .` and then `non-notes.js hide --folder <repo folder>` in the parent folder: the old rule was written for a single-repo vault.
 
 Wikilinks use only file names, so no note needs to change.

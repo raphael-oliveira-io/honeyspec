@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: cleaner-vault
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 04: Rename code-folders to non-notes
@@ -18,7 +18,12 @@ Back to [[cleaner-vault - spec]]
 
 See [[cleaner-vault - spec|the spec]].
 
-- [ ] The script, both skills, the tests and the current-state note use the new name
-- [ ] No reference to `code-folders.js` is left outside older specs and ADRs
-- [ ] `hide` and `show` still work on a vault whose snippet was written before the rename
-- [ ] All existing tests pass unchanged apart from the name
+- [x] The script, both skills, the tests and the current-state note use the new name
+- [x] No reference to `code-folders.js` is left outside older specs and ADRs
+- [x] `hide` and `show` still work on a vault whose snippet was written before the rename
+- [x] All existing tests pass unchanged apart from the name
+
+## Implementation notes
+
+- The test file is renamed with the script, to `tests/non-notes.test.js`.
+- The setup skill's section heading "Code folders in the file explorer" stays until ticket 05 rewrites that section.

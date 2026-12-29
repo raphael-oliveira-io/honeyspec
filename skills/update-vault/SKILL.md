@@ -51,7 +51,7 @@ A vault made when the plugin was called sdd-vault (up to 0.1.2) shows `outdated-
 
 If every repo is up to date, say so. There are no repairs to ask about: run the Hub command of step 4 (it changes nothing when the section is current), then go on to [the views and colours](#views-and-colours), and finish with [step 6](#6-suggest-the-conversion).
 
-For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature, and a one-line description. Then ask whether to hide its code folders: run `node <scripts>/code-folders.js list --vault . --folder <folder>` and show the lists, as the setup does. Repos already in the vault keep their code-folder choice: do not ask.
+For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature, and a one-line description. Then ask whether to hide its code folders: run `node <scripts>/non-notes.js list --vault . --folder <folder>` and show the lists, as the setup does. Repos already in the vault keep their code-folder choice: do not ask.
 
 Then ask **once** to apply these repairs. A multiple-choice question needs two real options (apply, or stop).
 
@@ -67,7 +67,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 - Every repo with `missing-blocks`, `outdated-blocks` or `not-registered` and a `project`:
   `node <scripts>/scaffold.js project --vault . --repo <repo> --project <project> --folder <folder>` (no `--feature`: nothing new is created, blocks are rewritten in place and the repo is registered if it was not).
 - Every new project:
-  `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `code-folders.js hide …` if the user chose to hide its code folders.
+  `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `non-notes.js hide …` if the user chose to hide its code folders.
 - The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up. If Obsidian is open, tell the user to reload it, because it may write its own graph settings back.
 - If the scaffold prints "To do by hand", do those edits.
 

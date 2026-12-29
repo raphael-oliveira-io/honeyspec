@@ -13,7 +13,7 @@ const SNIPPETS = [".obsidian", "snippets"];
 function makeOldVault() {
   const vault = makeVault("api");
   fs.mkdirSync(path.join(vault, "api", "src"));
-  assert.strictEqual(node(vault, "code-folders.js", "hide", "--vault", ".", "--folder", "api").status, 0);
+  assert.strictEqual(node(vault, "non-notes.js", "hide", "--vault", ".", "--folder", "api").status, 0);
   const fresh = Object.fromEntries(FILES.map((f) => [f, read(vault, f)]));
   for (const f of FILES) fs.writeFileSync(path.join(vault, f), fresh[f].replaceAll("honeyspec", "sdd-vault"));
   const css = read(vault, ...SNIPPETS, "honeyspec.css");
@@ -44,11 +44,11 @@ test("setting up a repo in an old vault does not add a second block", () => {
   for (const f of FILES) assert.strictEqual(read(vault, f), fresh[f], f);
 });
 
-test("code-folders reads an old vault without changing it, and renames the snippet when it writes", () => {
+test("non-notes reads an old vault without changing it, and renames the snippet when it writes", () => {
   const { vault } = makeOldVault();
-  assert.match(node(vault, "code-folders.js", "list", "--vault", ".", "--folder", "api").stdout, /Now: code folders are hidden/);
+  assert.match(node(vault, "non-notes.js", "list", "--vault", ".", "--folder", "api").stdout, /Now: code folders are hidden/);
   assert.ok(fs.existsSync(path.join(vault, ...SNIPPETS, "sdd-vault.css")), "list changes nothing");
-  assert.strictEqual(node(vault, "code-folders.js", "show", "--vault", ".", "--folder", "api").status, 0);
+  assert.strictEqual(node(vault, "non-notes.js", "show", "--vault", ".", "--folder", "api").status, 0);
   assert.deepStrictEqual(fs.readdirSync(path.join(vault, ...SNIPPETS)), ["honeyspec.css"]);
   assert.deepStrictEqual(snippets(vault), ["mine"]);
 });

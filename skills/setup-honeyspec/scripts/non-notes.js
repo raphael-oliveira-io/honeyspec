@@ -4,9 +4,9 @@
 // .obsidian/appearance.json while any repo has its folders hidden.
 //
 // Usage:
-//   node code-folders.js list --vault <dir> --folder <repo path relative to the vault, "." for a single-repo vault>
-//   node code-folders.js hide --vault <dir> --folder <path> [--keep "scripts,tools"]
-//   node code-folders.js show --vault <dir> --folder <path>
+//   node non-notes.js list --vault <dir> --folder <repo path relative to the vault, "." for a single-repo vault>
+//   node non-notes.js hide --vault <dir> --folder <path> [--keep "scripts,tools"]
+//   node non-notes.js show --vault <dir> --folder <path>
 //
 // "hide" hides every folder of the repo except docs/, _Hub/ in a single-repo vault, folders that hold notes and
 // the --keep list. The rule hides by exclusion, so code folders added later are hidden too. Run "hide" again
@@ -64,7 +64,7 @@ function rule(rel, shown) {
 const a = args(process.argv.slice(2));
 const cmd = a._[0];
 if (!["list", "hide", "show"].includes(cmd) || !a.vault || !a.folder) {
-  console.error("Usage: code-folders.js list|hide|show --vault <dir> --folder <repo path, or . > [--keep a,b]");
+  console.error("Usage: non-notes.js list|hide|show --vault <dir> --folder <repo path, or . > [--keep a,b]");
   process.exit(1);
 }
 const vault = path.resolve(a.vault);
