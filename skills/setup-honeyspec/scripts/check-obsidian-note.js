@@ -21,7 +21,7 @@ const os = require("os");
 const path = require("path");
 const { loadProfile, vaultSdd, observes, sddFolder, CUSTOM } = require("./profile");
 const { findVault, entryNote } = require("./vault");
-const { readNote, frontmatter, statusWord } = require("./notes");
+const { readNote, frontmatter, statusWord, unquote } = require("./notes");
 const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = require("./links");
 const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
 const { deriveIndexes } = require("./indexes");
@@ -131,9 +131,18 @@ function check(filePath) {
       if (n === rel) return false;
       let other;
       try { other = readNote(path.join(vault, n)); } catch { return false; }
-      return wikilinkTargets(other).some((t) => (plainNameCounts || t.includes("/")) && pointsTo(t, rel));
+      return wikilinkTargets(other, n).some((t) => (plainNameCounts || t.includes("/")) && pointsTo(t, rel));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
+  }
+
+  // In observe mode an epic's view finds each feature by the exact name of its index note.
+  if (noteType === "epic" && observes(profile)) {
+    const listed = ((props.get("features") || "").replace(/^\[(.*)\]$/, "$1").match(/"[^"]*"|'[^']*'|[^,]+/g) || []).map(unquote).filter(Boolean);
+    const isIndex = (n) => { try { return frontmatter(readNote(path.join(vault, n)))?.get("note-type") === "index"; } catch { return false; } };
+    const unknown = listed.filter((f) => !notes.some((n) => path.posix.basename(n) === `${f}.md` && isIndex(n)));
+    if (unknown.length) warning(`'features' lists ${unknown.map((f) => `"${f}"`).join(", ")}, and no index note has exactly that name, so the epic does not show it. ` +
+      "Use the index's name, <project> - <feature>, with the same capitals.");
   }
 
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.

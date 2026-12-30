@@ -36,6 +36,17 @@ test("an epic lists its features' index notes with progress, and tells two repos
   fs.writeFileSync(entry, read(entry).replace("## Views", "- [[pay-abroad - epic|Pay abroad]]\n\n## Views"));
   assert.strictEqual(says(file), "");
   fs.writeFileSync(file, epic(""));
+  // A name the view cannot find is reported, whatever is wrong with it.
+  for (const [features, unknown] of [["001-pay, web - 001-pay", '"001-pay"'], ["API - 001-pay, web - gone", '"API - 001-pay", "web - gone"'], ["spec", '"spec"']]) {
+    fs.writeFileSync(file, epic(features));
+    assert.ok(says(file).includes(`'features' lists ${unknown}, and no index note has exactly that name`), features);
+  }
+  fs.writeFileSync(file, epic("").replace("features: []", "features:\n  - \"api - 001-pay\"\n  - web - 001-pay"));
+  assert.strictEqual(says(file), "");
+  fs.renameSync(path.join(vault, "web/specs/001-pay"), path.join(vault, "web/specs/001-pay-card"));
+  assert.match(node(vault, "index-notes.js", "--repo", "web").stdout, /Renamed[^\n]*\n[^\n]*update the links to \[\[web - 001-pay\]\], and that name in the `features:` of the epics/);
+  assert.match(says(file), /lists "web - 001-pay",/);
+  fs.writeFileSync(file, epic(""));
   assert.match(says(file), /'features' is empty, so the epic shows no progress\. List the name of the index note/);
 });
 
@@ -76,4 +87,17 @@ test("a custom SDD's epic view shows the status and no progress", () => {
   const view = read(own, "Epic.base");
   assert.match(view, /contains\(file\.basename\)[\s\S]*- note\.status/);
   assert.doesNotMatch(view, /note\.progress/);
+  fs.rmSync(path.join(vault, ...TEMPLATE));
+  assert.strictEqual(node(vault, "scaffold.js", "views", "--vault", ".").status, 0);
+  assert.match(read(vault, ...TEMPLATE), /!\[\[Epic\.base#Progress\]\]/);
+});
+
+test("a link that starts with ./ or ../ counts only for the note it reaches", () => {
+  const { vault } = observeVault({ api: {}, web: {} });
+  const note = (body) => `---\nnote-type: note\nproject: web\ntags: [note, web]\ncreated: 2026-12-30\n---\n# N\n\nBack to [[web]]\n\n${body}`;
+  const ideas = path.join(vault, "web/docs/a/ideas.md");
+  write(vault, { "web/docs/a/ideas.md": note(""), "api/docs/hello.md": note("[[./a/ideas]] [[../docs/a/ideas]]\n") });
+  assert.match(says(ideas), /No note links to \[\[ideas\]\]/);
+  write(vault, { "web/docs/hi.md": note("[[../docs/a/ideas|x]]\n") });
+  assert.strictEqual(says(ideas), "");
 });

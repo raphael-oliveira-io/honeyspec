@@ -80,7 +80,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 - Every new project:
   `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `node <scripts>/non-notes.js hide --vault . --folder <folder> [--keep "<folders and files>"]` if the user chose to hide its non-note files.
   In observe mode, leave `--feature` out: the command also writes the repo's index notes.
-- Every repo with `missing-index` or `stale-index`: `node <scripts>/index-notes.js --repo <folder>`. If it prints "Renamed", update the links to the old names.
+- Every repo with `missing-index` or `stale-index`: `node <scripts>/index-notes.js --repo <folder>`. If it prints "Renamed", update the links to the old names, and those names in the `features:` of any epic in `_Hub/epics/`.
 - Every repo with `outdated-exclusions`, after the commands above, because they can create a root file:
   `node <scripts>/non-notes.js hide --vault . --folder <folder> --keep "<the notice's keep list, comma-separated>"` (leave `--keep` out when the list is empty). Always pass the whole list: `hide` replaces the repo's choice.
 - The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up.

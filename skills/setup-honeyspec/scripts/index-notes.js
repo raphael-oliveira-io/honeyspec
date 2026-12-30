@@ -10,6 +10,7 @@
 //   --dry-run lists what it would write.
 // Exit 0 = every index is up to date now; exit 1 = nothing was written, or an index was left for the user to repair.
 
+const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd, observes, CUSTOM, customFile } = require("./profile");
 const { findVault, entryNote, outsideCwd, realPath } = require("./vault");
@@ -37,6 +38,7 @@ function main(argv) {
   if (outside) return fail(`${outside} is outside the current folder (${process.cwd()}). Run this from the repo or the vault folder.`);
 
   const lines = { Created: [], Updated: [], Renamed: [], Deleted: [], "To do by hand": [] };
+  const epics = fs.existsSync(path.join(vault, "_Hub", "epics")) ? ", and that name in the `features:` of the epics in _Hub/epics/" : "";
   const feature = option("--feature")?.replace(/[\\/]+$/, "").split(/[\\/]/).at(-1);
   for (const repo of repos) {
     const note = projectNote(repo);
@@ -50,7 +52,7 @@ function main(argv) {
       if (state === "missing") lines.Created.push(name(file));
       else if (state === "damaged") lines["To do by hand"].push(`${name(file)} was left as it is: ${why}`);
       else if (state === "stray") lines.Deleted.push(`${name(file)} (it belongs to no feature any more)`);
-      else if (state === "stale" && from !== file) lines.Renamed.push(`${name(from)} → ${name(file)} (update the links to [[${path.basename(from, ".md")}]])`);
+      else if (state === "stale" && from !== file) lines.Renamed.push(`${name(from)} → ${name(file)} (update the links to [[${path.basename(from, ".md")}]]${epics})`);
       else if (state === "stale") lines.Updated.push(name(file));
       for (const e of extra) lines["To do by hand"].push(`${name(e)} is another index in the same folder. Delete it, after moving any text of your own.`);
     }

@@ -8,7 +8,7 @@ created: 2026-12-30
 
 Back to [[honeyspec]]
 
-Run it before each release, in one agent. It takes one throwaway repo and checks that a real Spec Kit cycle works with the vault on top, and that the index notes follow it. Leave the boxes unticked in git: tick them in a copy, or in the release's ticket.
+Run it before each release, in one agent. It takes one throwaway repo, and two more for the epic, and checks that a real Spec Kit cycle works with the vault on top, and that the index notes follow it. Leave the boxes unticked in git: tick them in a copy, or in the release's ticket.
 
 `<clone>` below is the full path of a clone of the Honeyspec repo, on the branch under test. The steps are for Claude Code.
 
@@ -52,6 +52,17 @@ Open a **new** session with `claude --plugin-dir "<clone>"` and build something 
 - [ ] Write a line of your own at the end of the feature's index, then run `/honeyspec:update-vault` and accept.
   **Expected:** the index is current, your line is still there, and the repo is reported as up to date.
 
-## 4. Clean up
+## 4. An epic across two repos
 
-- [ ] Delete the test repo.
+In an empty folder outside the test repo, create the git repos `api` and `web`, run `specify init --here --integration claude` in each, and set both up from the parent folder with `/honeyspec:setup-honeyspec`. Then run `/speckit-specify` once in each, for two sides of the same goal.
+
+- [ ] In a session in the parent folder, ask for an epic that joins the two features.
+  **Expected:** there is a note in `_Hub/epics/`, listed under `## Epics` in the entry note, and its `features:` has the names of the two index notes, such as `api - 001-pay`.
+- [ ] Open the epic in Obsidian.
+  **Expected:** the table under `## Progress` shows both features, by project, with their status.
+- [ ] Rename one of the feature folders and run `/honeyspec:update-index`.
+  **Expected:** the agent updates the links and the epic's `features:`, and the table still shows both.
+
+## 5. Clean up
+
+- [ ] Delete the test repos.
