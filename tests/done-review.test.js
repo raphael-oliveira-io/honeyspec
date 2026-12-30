@@ -1,0 +1,176 @@
+// Runs the note hook as the agents do after a write that moves a ticket to done, in vaults whose repos have git history.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { SCRIPTS, makeVault, commitAll } = require("./vault-helpers");
+
+let sessions = 0;
+const newSession = () => `done-review-${process.pid}-${Date.now()}-${++sessions}`;
+const DAY = "2026-12-30";
+
+function run(script, args, input) {
+  return spawnSync(process.execPath, [path.join(SCRIPTS, script), ...args], { input: input && JSON.stringify(input), encoding: "utf8" });
+}
+
+// What the hook tells the agent after a write ("" when nothing), and its exit code.
+function afterWrite(file, session = newSession()) {
+  const r = run("check-obsidian-note.js", [], { session_id: session, hook_event_name: "PostToolUse", tool_input: { file_path: file } });
+  const out = r.stdout ? JSON.parse(r.stdout) : null;
+  return { context: out?.hookSpecificOutput.additionalContext || "", title: out?.systemMessage, stderr: r.stderr, status: r.status };
+}
+
+function write(vault, rel, text) {
+  const file = path.join(vault, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+function edit(vault, rel, change) {
+  const file = path.join(vault, rel);
+  fs.writeFileSync(file, change(fs.readFileSync(file, "utf8")));
+  return file;
+}
+
+const ticketRel = (repo, name) => `${repo}/docs/specs/${name.replace(/-\d+-.*/, "")}/issues/${name}.md`;
+
+// Writes a ticket and returns its path.
+function ticket(vault, repo, name, status, { blockedBy = "[]", body = "" } = {}) {
+  const feature = name.replace(/-\d+-.*/, "");
+  return write(vault, ticketRel(repo, name),
+    `---\nnote-type: ticket\nproject: ${repo}\ntags: [ticket, ${repo}]\ncreated: ${DAY}\nfeature: ${feature}\nstatus: ${status}\nblocked-by: ${blockedBy}\n---\n# ${name}\n\nBack to [[${feature} - spec]]\n${body}`);
+}
+
+// Writes the spec of a feature, whose checklist has the given tickets: { name: status }.
+function spec(vault, repo, feature, tickets) {
+  const items = Object.entries(tickets).map(([n, s]) => `- [${s === "done" ? "x" : " "}] [[${n}]] · \`${s}\``);
+  return write(vault, `${repo}/docs/specs/${feature}/${feature} - spec.md`,
+    `---\nnote-type: spec\nproject: ${repo}\ntags: [spec, ${repo}]\ncreated: ${DAY}\nfeature: ${feature}\nstatus: ready-for-agent\n---\n# ${feature}\n\nBack to [[${repo}]]\n\n## Tickets\n\n**Status:** x\n\n${items.join("\n")}\n`);
+}
+
+// A valid vault with the repos api and web. api has the feature pay with one ticket, committed with the given status.
+function payVault(status = "ready-for-agent") {
+  const vault = makeVault("api", "web");
+  spec(vault, "api", "pay", { "pay-01-card": status });
+  ticket(vault, "api", "pay-01-card", status);
+  edit(vault, "api/docs/api.md", (t) => `${t}\n- [[pay - spec]]\n`);
+  commitAll(path.join(vault, "api"), "2026-12-01T00:00:00Z");
+  return vault;
+}
+
+// Moves api's ticket and its line in the spec to the given status, and returns the ticket's path.
+function move(vault, status) {
+  spec(vault, "api", "pay", { "pay-01-card": status });
+  return ticket(vault, "api", "pay-01-card", status);
+}
+
+test("a ticket that moves to done gets a review that names the notes to check", () => {
+  const vault = payVault();
+  const { context, title, status } = afterWrite(move(vault, "done"));
+  assert.strictEqual(status, 0);
+  assert.match(context, /Done review: \[\[pay-01-card\]\] is now done/);
+  assert.match(context, /- \[\[api\]\]/);
+  assert.match(context, /- \[\[Architecture\]\]/);
+  assert.match(context, /- \[\[System Glossary\]\]/);
+  assert.match(context, /- \[\[pay - spec\]\]/);
+  assert.match(context, /Nothing to change is a normal outcome/);
+  assert.match(title, /Done review/);
+});
+
+test("the review leaves out the entry note, Note-Conventions, Hub ADRs and notes that do not exist", () => {
+  const vault = payVault();
+  write(vault, "_Hub/adr/system-0001-x.md", `---\nnote-type: adr\nproject: system\ntags: [adr]\ncreated: ${DAY}\nstatus: accepted\n---\n# x\n\nBack to [[Sys]]\n`);
+  edit(vault, "api/docs/api.md", (t) => `${t}\n[[Note-Conventions]] [[system-0001-x]] [[Local Setup]]\n`);
+  fs.rmSync(path.join(vault, "_Hub", "Architecture.md"));
+  const list = afterWrite(move(vault, "done")).context.match(/^- \[\[.*$/gm).join("\n");
+  assert.doesNotMatch(list, /Sys\]\]|Note-Conventions|system-0001|Architecture/);
+  assert.match(list, /\[\[Local Setup\]\]/);
+});
+
+test("no review when the last commit already has the ticket as done, however it is written", () => {
+  const vault = payVault("done");
+  assert.strictEqual(afterWrite(move(vault, "done")).context, "");
+  assert.doesNotMatch(afterWrite(ticket(vault, "api", "pay-01-card", "done (PR 12)")).context, /Done review/);
+});
+
+test("no review for wontfix, resolved or a status that is not done", () => {
+  const vault = payVault("needs-info");
+  for (const status of ["wontfix", "resolved", "ready-for-agent"])
+    assert.doesNotMatch(afterWrite(move(vault, status)).context, /Done review/, status);
+});
+
+test("a committed ticket with CRLF line endings is read the same", () => {
+  const vault = payVault();
+  const crlf = (t) => t.replace(/\r?\n/g, "\r\n");
+  move(vault, "done");
+  edit(vault, ticketRel("api", "pay-01-card"), crlf);
+  const git = (...argv) => spawnSync("git", ["-c", "core.autocrlf=false", ...argv], { cwd: path.join(vault, "api") });
+  git("add", "-A");
+  git("-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-qm", "done");
+  assert.strictEqual(afterWrite(path.join(vault, ticketRel("api", "pay-01-card"))).context, "");
+});
+
+test("a new ticket file written as done gets the review, in a repo with commits, without commits and with no git repo", () => {
+  const vault = payVault();
+  spec(vault, "api", "pay", { "pay-01-card": "ready-for-agent", "pay-02-new": "done" });
+  assert.match(afterWrite(ticket(vault, "api", "pay-02-new", "done")).context, /Done review: \[\[pay-02-new\]\]/);
+  // web only has an empty .git folder, so git finds no repo there.
+  spec(vault, "web", "cart", { "cart-01-a": "done" });
+  const file = ticket(vault, "web", "cart-01-a", "done");
+  assert.match(afterWrite(file).context, /Done review: \[\[cart-01-a\]\]/);
+  fs.rmSync(path.join(vault, "web", ".git"), { recursive: true });
+  spawnSync("git", ["init", "-q"], { cwd: path.join(vault, "web") });
+  assert.match(afterWrite(file).context, /Done review: \[\[cart-01-a\]\]/);
+});
+
+test("the review comes once per ticket per session, and again in a new session", () => {
+  const vault = payVault();
+  const file = move(vault, "done");
+  const session = newSession();
+  assert.match(afterWrite(file, session).context, /Done review/);
+  assert.strictEqual(afterWrite(file, session).context, "");
+  assert.match(afterWrite(file).context, /Done review/);
+});
+
+test("with hook-mode: block, the review does not block, and rides along with a format error", () => {
+  const vault = payVault();
+  edit(vault, "_Hub/Note-Conventions.md", (t) => t.replace(/^sdd:/m, "hook-mode: block\nsdd:"));
+  const file = move(vault, "done");
+  const alone = afterWrite(file);
+  assert.strictEqual(alone.status, 0);
+  assert.match(alone.context, /Done review/);
+  edit(vault, ticketRel("api", "pay-01-card"), (t) => t.replace(/^created: .*\n/m, ""));
+  const both = afterWrite(file);
+  assert.strictEqual(both.status, 2);
+  assert.match(both.stderr, /Frontmatter is missing: created[\s\S]*\(not blocking\) Done review/);
+});
+
+test("a format error and the review come together in one message", () => {
+  const vault = payVault();
+  move(vault, "done");
+  const file = edit(vault, ticketRel("api", "pay-01-card"), (t) => t.replace(/^created: .*\n/m, ""));
+  assert.match(afterWrite(file).context, /Frontmatter is missing: created[\s\S]*Done review/);
+});
+
+test("a vault whose profile has no done-review rule gets no review", () => {
+  const vault = payVault();
+  edit(vault, "_Hub/Note-Conventions.md", (t) => t.replace(/^sdd:.*$/m, "sdd: none-such"));
+  assert.doesNotMatch(afterWrite(move(vault, "done")).context, /Done review/);
+});
+
+test("by hand there is no review", () => {
+  const vault = payVault();
+  const r = run("check-obsidian-note.js", [move(vault, "done")]);
+  assert.deepStrictEqual([r.status, r.stdout], [0, ""]);
+});
+
+test("Codex and Antigravity get the review too", () => {
+  const vault = payVault();
+  const file = move(vault, "done");
+  const codex = run("hook.js", ["PostToolUse"], { session_id: newSession(), cwd: vault, tool_input: { command: `*** Begin Patch\n*** Update File: ${ticketRel("api", "pay-01-card")}\n*** End Patch` } });
+  assert.match(JSON.parse(codex.stdout).hookSpecificOutput.additionalContext, /Done review/);
+  const agy = run("hook.js", ["antigravity"], { conversationId: newSession(), error: "", result: "Saved.", toolCall: { name: "write_file", args: { Path: file } } });
+  assert.match(JSON.parse(agy.stdout).overwriteResult, /^Saved\.\n\nDone review/);
+});

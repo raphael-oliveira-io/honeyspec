@@ -1,0 +1,60 @@
+// Which notes the vault has and what their wikilinks point to, shared by the note check and the done review.
+
+const fs = require("fs");
+const path = require("path");
+const { IGNORED_DIRS } = require("./notes");
+const { readHides } = require("./hide");
+
+const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
+
+// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
+const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
+
+// Vault-relative, lower-case, forward-slash paths that the checks skip.
+function makeIgnored(vault, profileIgnore) {
+  let filters = [];
+  try {
+    const app = JSON.parse(fs.readFileSync(path.join(vault, ".obsidian", "app.json"), "utf8"));
+    filters = (app.userIgnoreFilters || []).map((f) => f.replace(/\\/g, "/").toLowerCase());
+  } catch {}
+  // The entries that hiding a repo's non-note files added are full paths from the vault's root. The user's own folder
+  // entries, such as data/, match at any depth.
+  const fromRoot = new Set([...readHides(vault).values()].flatMap((h) => h?.excluded || []).map((f) => f.toLowerCase()));
+  const subpaths = profileIgnore.map((p) => p.toLowerCase());
+  return (relLower) => {
+    if (IGNORED_NAMES.has(path.posix.basename(relLower))) return true;
+    if (relLower.split("/").slice(0, -1).some((s) => IGNORED_DIRS.has(s))) return true;
+    if (subpaths.some((p) => relLower.includes(p))) return true;
+    return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || (!fromRoot.has(f) && relLower.includes("/" + f)) : relLower === f));
+  };
+}
+
+// Every checked note in the vault, as vault-relative paths.
+function vaultNotes(vault, ignored) {
+  const out = [];
+  (function walk(rel) {
+    for (const e of fs.readdirSync(path.join(vault, rel), { withFileTypes: true })) {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) { if (!IGNORED_DIRS.has(e.name.toLowerCase())) walk(r); }
+      else if (e.name.toLowerCase().endsWith(".md") && !ignored(r.toLowerCase())) out.push(r);
+    }
+  })("");
+  return out;
+}
+
+// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
+// A link in code is only an example, also in a code block indented under a list item: Obsidian does not follow it, and
+// Note-Conventions has some.
+function wikilinkTargets(text) {
+  const prose = text.replace(/^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
+  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
+}
+
+// Whether a target from wikilinkTargets names the note at rel, a vault-relative path: by its path when the target has
+// one, otherwise by its file name.
+function pointsTo(target, rel) {
+  const noExt = rel.replace(/\.md$/i, "").toLowerCase();
+  return target.includes("/") ? noExt.endsWith(target) : path.posix.basename(noExt) === target;
+}
+
+module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo };
