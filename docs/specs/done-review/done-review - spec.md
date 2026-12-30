@@ -112,7 +112,8 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 | 13 | What if git cannot read the last commit? | It counts as a transition, once per session | A missed review is silent; an extra one costs one message |
 | 14 | What if there is no note to name and no problem? | The hook says nothing | |
 | 15 | Do the other "never what a skill does" texts change? | Only the `issue-tracker.md` block, and the profile's `adaptation.md`, which describes that block | The others are about the setup or the writing rules, and are still true |
-| 16 | Does this need an ADR? | No | ADR 0002 holds the decision, and all of this is easy to reverse |
+| 16 | Is a `blocked-by` entry without `[[ ]]`, such as `[pay-09-x]`, reported? | Not by this review | It is a format problem of that note, for the note check to report if it is ever needed |
+| 17 | Does this need an ADR? | No | ADR 0002 holds the decision, and all of this is easy to reverse |
 
 ## Out of Scope
 
