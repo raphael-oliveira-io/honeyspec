@@ -111,7 +111,7 @@ test("the block and Note-Conventions carry the rule, and a block without it is o
   const file = path.join(vault, "api", "docs", "agents", "issue-tracker.md");
   assert.match(fs.readFileSync(file, "utf8"), /status-history: \["<status> YYYY-MM-DD"\][\s\S]*- \*\*Status history:\*\*/);
   assert.match(fs.readFileSync(path.join(vault, "_Hub", "Note-Conventions.md"), "utf8"), /- ticket: .*`status-history: /);
-  edit(file, (t) => t.replace(/- \*\*Status history:\*\*.*\n/, ""));
+  edit(file, (t) => t.replace(/- \*\*Status history:\*\*.*\r?\n/, ""));
   const [api] = JSON.parse(node(vault, "vault-status.js", "--vault", ".", "--json").stdout);
   assert.deepStrictEqual([api.states, api.blocks], [["outdated-blocks"], ["docs/agents/issue-tracker.md"]]);
 });
