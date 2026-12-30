@@ -105,10 +105,10 @@ function vaultStatus(vault) {
     const missing = [], outdated = [];
     for (const b of profileBlocks(profile, repoDir, vars)) {
       const rel = (f) => path.relative(repoDir, f).split(path.sep).join("/");
-      if (b.missing) { missing.push(rel(b.missing)); continue; }
+      if (b.missing || !fs.existsSync(b.file)) { missing.push(rel(b.missing || b.file)); continue; }
       const found = blockIn(b.file);
       // A block under the plugin's old name is there, but the update has to rename its markers.
-      const oldName = found === null && fs.existsSync(b.file) && fs.readFileSync(b.file, "utf8").includes("<!-- sdd-vault:begin -->");
+      const oldName = found === null && fs.readFileSync(b.file, "utf8").includes("<!-- sdd-vault:begin -->");
       if (oldName) outdated.push(rel(b.file));
       else if (found === null) missing.push(rel(b.file));
       // Without a project note the repo's own values are unknown, so the text cannot be compared.

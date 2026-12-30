@@ -78,3 +78,19 @@ function handVault(repos, sdd = "speckit") {
 const status = (vault) => Object.fromEntries(JSON.parse(node(vault, "vault-status.js", "--vault", ".", "--json").stdout).map((s) => [s.folder, s]));
 
 module.exports = { CONFIG, TASKS, read, write, feature, makeSpecKitRepo, handVault, status };
+
+// A vault set up by the scaffold, as the setup skill runs it. With one repo named ".", the repo is the vault.
+function observeVault(repos, before = () => {}) {
+  const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-observe-"));
+  for (const [r, files] of Object.entries(repos)) makeSpecKitRepo(path.join(vault, r), files);
+  before(vault);
+  const run = (...argv) => {
+    const s = node(vault, "scaffold.js", ...argv);
+    if (s.status !== 0) throw new Error(s.stdout + s.stderr);
+    return s.stdout;
+  };
+  const out = [run("hub", "--vault", ".", "--sdd", "speckit", "--system", "Sys")];
+  for (const r of Object.keys(repos)) out.push(run("project", "--vault", ".", "--repo", r === "." ? "App" : r, "--project", r === "." ? "app" : r, "--folder", r));
+  return { vault, out: out.join("\n") };
+}
+module.exports.observeVault = observeVault;

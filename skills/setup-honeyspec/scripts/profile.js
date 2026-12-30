@@ -25,6 +25,9 @@ function loadProfile(id) {
 
 const observes = (profile) => profile?.mode === "observe";
 
+// The SDD's name and features folder, for the texts of an observe-mode profile.
+const sddVars = (profile) => (observes(profile) ? { SDD_NAME: profile.name, SDD_FOLDER: profile.features.folder } : {});
+
 // The `sdd:` value in the frontmatter of <vault>/_Hub/Note-Conventions.md, or null.
 function vaultSdd(vault) {
   try {
@@ -41,4 +44,4 @@ if (require.main === module) {
   for (const p of listProfiles()) console.log(`${p.id}\t${p.name}`);
 }
 
-module.exports = { listProfiles, loadProfile, vaultSdd, observes };
+module.exports = { listProfiles, loadProfile, vaultSdd, observes, sddVars };

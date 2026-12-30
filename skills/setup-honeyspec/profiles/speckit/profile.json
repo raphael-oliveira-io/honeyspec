@@ -21,6 +21,9 @@
     "tasks": "tasks.md",
     "progress": true
   },
+  "graph-colors": {
+    "index": "#FF9A3C"
+  },
   "rules": {
     "ignore": [".specify/"]
   }

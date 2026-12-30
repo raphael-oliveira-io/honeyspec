@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-03-index-script-feature-index]]", "[[observe-mode-04-project-index]]"]
 ---
 # 05: Setup in observe mode
@@ -22,8 +22,8 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] After setup, no Spec Kit file differs from before
-- [ ] The vault block carries the index instruction
-- [ ] Existing features and the project have indexes, linked from the project note
-- [ ] Matt's scaffold tests pass unchanged
-- [ ] The setup's last steps, `convert-existing` included, do not fail
+- [x] After setup, no Spec Kit file differs from before
+- [x] The vault block carries the index instruction
+- [x] Existing features and the project have indexes, linked from the project note
+- [x] Matt's scaffold tests pass unchanged
+- [x] The setup's last steps, `convert-existing` included, do not fail

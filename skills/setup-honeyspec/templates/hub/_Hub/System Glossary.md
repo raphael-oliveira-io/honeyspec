@@ -8,7 +8,7 @@ tags: [glossary, system]
 
 Back to [[{{SYSTEM}}]]
 
-The shared vocabulary of {{SYSTEM}}. Each project has its own `{{GLOSSARY}}.md` at its repo root, written little by little by the SDD's skills as terms get resolved. A project glossary never contradicts this note.
+The shared vocabulary of {{SYSTEM}}. {{PROJECT_GLOSSARIES}}
 
 ## Contexts
 

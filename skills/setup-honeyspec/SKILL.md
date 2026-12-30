@@ -1,6 +1,6 @@
 ---
 name: setup-honeyspec
-description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (v0.1 supports Matt Pocock's skills), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, or asks how the structure works.
+description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (Matt Pocock's skills or GitHub Spec Kit), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, or asks how the structure works.
 ---
 
 # Set up an Obsidian vault on top of an SDD
@@ -10,6 +10,7 @@ A **system** made of one or more **projects** (repos), where:
 - The folder holding every repo is an **Obsidian vault**. With a single repo, the repo itself is the vault (see [One repo](#one-repo)). Notes from all projects link to each other with wikilinks and show up in one graph.
 - **`_Hub/`** (its own repo, or a plain folder of the repo in a single-repo vault) holds the system view: the entry note, the architecture, the shared glossary (`System Glossary.md`), cross-project ADRs and **`Note-Conventions.md`**, the writing rules for every note.
 - Each **project** is a repo already set up with the SDD. This setup only changes **how the SDD's files are written** (folder, file names, frontmatter, links) so Obsidian can show them. It never changes what a skill does, and never edits or copies the SDD's skills.
+- An SDD that finds its files by name, such as Spec Kit, cannot write in the vault format. Its profile is in **observe mode** (`"mode": "observe"`): the setup leaves the SDD's files alone and writes **index notes** beside them, which link them and show their progress. The `update-index` skill keeps them current.
 - The plugin's **hook** checks every note written inside the vault and tells the agent what to fix.
 - Everything specific to one SDD lives in its **profile**, `profiles/<id>/` in this skill's folder: `profile.json` (what "configured" means, extra fields, rules) and `adaptation.md` (what step 3 writes and the next step).
 
@@ -40,6 +41,8 @@ A system with one repo does not need a parent folder: the repo is the vault. `_H
 ├── _Hub/                      ← plain folder: entry note, Architecture, System Glossary, Local Setup, Note-Conventions
 └── docs/<Repo>.md, docs/specs/…
 ```
+
+With an SDD in observe mode the block and the rules always go in `AGENTS.md`, and `CLAUDE.md` imports it.
 
 The entry note is named after the system and the project note after the repo, so they need different names (for example system `Marvim`, repo `MarvimCompras`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
 
@@ -80,7 +83,7 @@ Run once per repo. Confirm the names with the user before creating anything: the
 ### 1. Select the SDD
 
 - If `<vault>/_Hub/Note-Conventions.md` exists, read `sdd:` from its frontmatter: the vault already has an SDD. Use it and skip the question. One SDD per vault.
-- Otherwise list the profiles with `node <skill>/scripts/profile.js` (one `<id>  <name>` per line). If there is only one, use it without asking and say which it is. With two or more, let the user pick one. Either way, say that other SDDs do not have a profile yet; there is no "other" option.
+- Otherwise list the profiles with `node <skill>/scripts/profile.js` (one `<id>  <name>` per line). Ask the user which SDD they use, in a card with one option per profile and none marked as recommended. Say what you see in the folder as context, for example "this repo has a `.specify/` folder, which Spec Kit creates", but never pick for the user. Say that other SDDs do not have a profile yet.
 
 ### 2. Check that the SDD is configured in this repo
 
@@ -92,11 +95,13 @@ Pass `--agent claude` when you are Claude Code and `--agent other` in any other 
 
 - Exit 2: the skills are not where this agent reads them in the repo, so they may come from a plugin or, outside Claude Code, be installed for the user. Do what the output says: look for the skills and run the check again with `--skills-loaded yes` or `--skills-loaded no`. In Claude Code they count only with the plugin's prefix. In any other agent, the skills the output names count with or without a prefix, also when the session does not list them but their folders are in the agent's user-level or plugin skills: many agents hide the skills that only the user can call.
 - Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
-- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
+- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on. An SDD without a glossary prints none: then leave `--glossary` out in step 3.
 
 ### 3. Apply the Obsidian adaptation
 
 First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>/`): it says what the scaffold writes for this SDD and which next step to give the user.
+
+**In observe mode** (the profile's `profile.json` says `"mode": "observe"`), do not ask for a first feature and leave `--feature` out: the SDD creates its own. The project scaffold also writes the index notes of the features that exist. Never edit a file of the SDD's, whatever a check says.
 
 1. First run in this vault only (no `_Hub/` yet):
    `node <skill>/scripts/scaffold.js hub --vault . --sdd <profile id> --system <Name> --description "<1–2 sentences>" --glossary <value from step 2> --ignore "<data and build folders, comma-separated>"`
