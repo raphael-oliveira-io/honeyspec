@@ -4,7 +4,7 @@ project: honeyspec
 tags: [spec, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 ---
 # Status history on tickets, and epics across projects
 
@@ -163,10 +163,10 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 ## Tickets
 
-**Status:** 01–04 done → **next: 05**
+**Status:** all done
 
 - [x] [[status-history-and-epics-01-status-history|01-status-history]] · `done` · blocked by done-review 01
 - [x] [[status-history-and-epics-02-epic-note-new-vaults|02-epic-note-new-vaults]] · `done`
 - [x] [[status-history-and-epics-03-epic-progress-view|03-epic-progress-view]] · `done` · blocked by 02, cleaner-vault 01
 - [x] [[status-history-and-epics-04-epic-instructions-in-block|04-epic-instructions-in-block]] · `done` · blocked by 02
-- [ ] [[status-history-and-epics-05-epics-existing-vaults|05-epics-existing-vaults]] · `ready-for-agent` · blocked by 02, 03
+- [x] [[status-history-and-epics-05-epics-existing-vaults|05-epics-existing-vaults]] · `done` · blocked by 02, 03

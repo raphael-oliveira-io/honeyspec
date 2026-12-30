@@ -4,8 +4,9 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 blocked-by: ["[[status-history-and-epics-02-epic-note-new-vaults]]", "[[status-history-and-epics-03-epic-progress-view]]"]
+status-history: ["done 2026-12-30"]
 ---
 # 05: Epics in existing vaults
 
@@ -15,7 +16,7 @@ Back to [[status-history-and-epics - spec]]
 
 See [[status-history-and-epics - spec|the spec]].
 
-- [ ] An older vault gains the epic template, the Epic `.base` and `## Epics`
-- [ ] A second run adds nothing
-- [ ] The update-vault plan lists these additions
-- [ ] A single-repo vault is offered none
+- [x] An older vault gains the epic template, the Epic `.base` and `## Epics`
+- [x] A second run adds nothing
+- [x] The update-vault plan lists these additions
+- [x] A single-repo vault is offered none

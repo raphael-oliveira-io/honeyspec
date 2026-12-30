@@ -99,7 +99,7 @@ test("a vault of several repos has the epic view, and the epic template embeds i
 
 test("a single-repo vault gets no epic view, from the setup or later", () => {
   const repo = makeSingleRepoVault();
-  assert.match(run(repo, "views", "--vault", "."), /No view, colour or embed is missing/);
+  assert.match(run(repo, "views", "--vault", "."), /No view, colour, embed or epic template is missing/);
   assert.ok(!fs.existsSync(path.join(repo, "_Hub", "Epic.base")));
   assert.ok(fs.existsSync(path.join(repo, "_Hub", "Tickets.base")));
 });
@@ -143,4 +143,47 @@ test("a block without the epic instructions is outdated, and the project command
   assert.deepStrictEqual(states(), { api: ["outdated-blocks"], web: ["up-to-date"] });
   run(vault, "project", "--vault", ".", "--repo", "api", "--project", "api", "--folder", "api");
   assert.strictEqual(fs.readFileSync(file, "utf8"), fresh);
+});
+
+// Turns a fresh vault into one from before epics existed.
+function makeOldVault() {
+  const vault = makeVault("api", "web");
+  fs.rmSync(path.join(vault, "_Hub", "templates"), { recursive: true });
+  fs.unlinkSync(path.join(vault, "_Hub", "Epic.base"));
+  edit(entry(vault), (t) => t.replace(/## Epics\r?\n[\s\S]*?(?=## Views)/, ""));
+  return vault;
+}
+const PARTS = ["_Hub/Epic.base (view)", "_Hub/templates/Epic template.md (epic template)", '_Hub/Sys.md: section "## Epics"'];
+
+test("an older vault is offered the epic template, view and section, and gets them once", () => {
+  const vault = makeOldVault(), fresh = makeVault("api", "web");
+  const before = read(entry(vault));
+  const dry = run(vault, "views", "--vault", ".", "--dry-run");
+  assert.strictEqual(dry, `Would add (3):\n  ${PARTS.join("\n  ")}\n`);
+  assert.ok(!fs.existsSync(path.join(vault, TEMPLATE)));
+  assert.strictEqual(run(vault, "views", "--vault", "."), dry.replace("Would add", "Added"));
+  for (const f of [TEMPLATE, path.join("_Hub", "Epic.base")]) assert.strictEqual(read(vault, f), read(fresh, f), f);
+  const after = read(entry(vault));
+  assert.strictEqual(after, `${before.trimEnd()}\n\n## Epics\n\n${section(read(entry(fresh)), "Epics")}\n`);
+  assert.match(run(vault, "views", "--vault", "."), /No view, colour, embed or epic template is missing/);
+  assert.strictEqual(read(entry(vault)), after);
+});
+
+test("what an older vault already has of epics stays, with its line endings", () => {
+  const vault = makeOldVault();
+  fs.mkdirSync(path.join(vault, "_Hub", "templates"));
+  fs.writeFileSync(path.join(vault, TEMPLATE), "mine\n");
+  const own = read(entry(vault)).replace("## Views", "```\n## Epics\n```\n\n## Views").replace(/\n/g, "\r\n");
+  fs.writeFileSync(entry(vault), own);
+  run(vault, "views", "--vault", ".");
+  assert.strictEqual(fs.readFileSync(path.join(vault, TEMPLATE), "utf8"), "mine\n");
+  const text = fs.readFileSync(entry(vault), "utf8");
+  assert.ok(text.startsWith(own.trimEnd() + "\r\n\r\n## Epics\r\n"), "an Epics heading in a code block is not the note's own");
+  assert.doesNotMatch(text, /[^\r]\n/);
+});
+
+test("an older single-repo vault is offered nothing for epics", () => {
+  const repo = makeSingleRepoVault();
+  edit(entry(repo), (t) => t.replace(/## Epics\r?\n[\s\S]*?(?=## Views)/, ""));
+  assert.match(run(repo, "views", "--vault", ".", "--dry-run"), /No view, colour, embed or epic template is missing/);
 });
