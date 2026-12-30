@@ -21,7 +21,7 @@
 
 Honeyspec is a plugin for [Claude Code](https://claude.com/claude-code), and for [Codex and Antigravity CLI](#other-agents), that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
-It supports [Matt Pocock's skills](https://github.com/mattpocock/skills), used in the examples below, and [GitHub Spec Kit](#github-spec-kit).
+It supports [Matt Pocock's skills](https://github.com/mattpocock/skills), used in the examples below, and [GitHub Spec Kit](#github-spec-kit). For [another SDD](#another-sdd) it can link the files, untested.
 
 > [!NOTE]
 > Independent project, not affiliated with or endorsed by Obsidian. It only writes plain Markdown.
@@ -211,6 +211,14 @@ A feature is `specifying` until `tasks.md` has tasks, then `in-progress`, and `d
 - When two branches each add a feature, the project's index can conflict. Run `/honeyspec:update-index` to solve it.
 - Tested with Spec Kit 1.5.1. Spec Kit set up for any agent counts, but the full cycle has not been run by hand in each one.
 
+## Another SDD
+
+In the setup, choose "Another SDD" and say which folder holds one folder per feature, which files are the specs and which one has the tasks. Honeyspec links that SDD's files with index notes, as it does for Spec Kit, and never changes them.
+
+- It is untested with your SDD, and shows only whether a feature has a task file, with no progress numbers.
+- The SDD needs one folder per feature, in a folder Obsidian can show. One that keeps its files in a folder starting with a dot, such as `.kiro/`, cannot be used.
+- Your answers are saved in `_Hub/profile.json`. Edit them there and run `/honeyspec:update-index`.
+
 ## Convert existing files
 
 Specs, tickets, maps, ADRs and a glossary written before the setup are not in the vault format, so Obsidian does not show or link them well. To bring in one project's, open Claude Code in the vault folder and run:
@@ -240,7 +248,7 @@ Notes that were in the vault before the setup stay as they are until you [conver
 
 ## Profiles
 
-Everything specific to one SDD lives in `skills/setup-honeyspec/profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships two: `mattpocock`, tested with `mattpocock-skills` 1.3.1 and 1.3.2, and `speckit`, tested with Spec Kit 1.5.1. The plugin does not follow later changes to the skills automatically.
+Everything specific to one SDD lives in `skills/setup-honeyspec/profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships two: `mattpocock`, tested with `mattpocock-skills` 1.3.1 and 1.3.2, and `speckit`, tested with Spec Kit 1.5.1. `custom` has the texts for [another SDD](#another-sdd), whose profile is in the vault. The plugin does not follow later changes to the skills automatically.
 
 ## Development
 

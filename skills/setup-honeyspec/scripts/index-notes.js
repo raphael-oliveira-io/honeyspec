@@ -11,7 +11,7 @@
 // Exit 0 = every index is up to date now; exit 1 = nothing was written, or an index was left for the user to repair.
 
 const path = require("path");
-const { loadProfile, vaultSdd, observes } = require("./profile");
+const { loadProfile, vaultSdd, observes, CUSTOM, customFile } = require("./profile");
 const { findVault, entryNote, outsideCwd, realPath } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
 const { BEGIN, END, deriveIndexes, writeIndexes } = require("./indexes");
@@ -24,7 +24,8 @@ function main(argv) {
   const dir = realPath(option("--repo") || ".");
   const vault = findVault(dir);
   if (!vault) return fail(`${dir} is not in a honeyspec vault. Run /honeyspec:setup-honeyspec first.`);
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
+  if (!profile) return fail(vaultSdd(vault) === CUSTOM ? `${customFile(vault)} is missing or cannot be used.` : `_Hub/Note-Conventions.md names no SDD that Honeyspec knows.`);
   if (!observes(profile)) return fail(`This vault's SDD writes in the vault format by itself, so it has no index notes.`);
 
   const all = vaultRepos(vault, entryNote(vault)).map((folder) => path.join(vault, folder));

@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-05-observe-mode-setup]]"]
 ---
 # 07: Custom profile
@@ -20,7 +20,7 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] The custom-profile answers produce the vault's profile with the agreed fields
-- [ ] A fixture SDD gets feature and project indexes without progress numbers
-- [ ] The hook exempts that SDD's files as in observe mode
-- [ ] Vault status and update-vault work for the custom profile
+- [x] The custom-profile answers produce the vault's profile with the agreed fields
+- [x] A fixture SDD gets feature and project indexes without progress numbers
+- [x] The hook exempts that SDD's files as in observe mode
+- [x] Vault status and update-vault work for the custom profile

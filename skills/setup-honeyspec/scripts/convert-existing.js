@@ -141,7 +141,7 @@ const emptyPlan = (folder, ...refusals) =>
 // The whole conversion of one project, computed in memory: what plan prints, plus `writes` for apply.
 function conversionPlan(vault, folder, answersText) {
   const status = vaultStatus(vault);
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   const failed = unplannable(vault, folder, status, profile);
   if (failed) return emptyPlan(folder, failed);
 
@@ -579,7 +579,7 @@ function printPlan(p) {
 
 function printCounts(vault, folder) {
   // Without `existing` in the profile, as in observe mode, the SDD's files are never converted: nothing to count.
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   if (profile && !profile.existing) return 0;
   for (const f of folder ? [folder] : vaultStatus(vault).map((p) => p.folder)) {
     const p = conversionPlan(vault, f);

@@ -19,7 +19,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { loadProfile, vaultSdd, observes } = require("./profile");
+const { loadProfile, vaultSdd, observes, CUSTOM } = require("./profile");
 const { findVault, entryNote } = require("./vault");
 const { IGNORED_DIRS, readNote, frontmatter, withoutFences } = require("./notes");
 const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
@@ -92,7 +92,7 @@ function check(filePath) {
 
   const conventions = frontmatter(readNote(path.join(vault, "_Hub", "Note-Conventions.md"))) || new Map();
   const sdd = conventions.get("sdd");
-  const profile = sdd ? loadProfile(sdd) : null;
+  const profile = sdd ? loadProfile(sdd, vault) : null;
   const rules = profile?.rules || {};
   const ignored = makeIgnored(vault, rules.ignore || []);
 
@@ -103,6 +103,12 @@ function check(filePath) {
   try { text = readNote(filePath); } catch { return null; }
 
   const featureFile = inFeatures(vault, profile);
+  const props = frontmatter(text);
+  const isSddFile = (r, p) => featureFile(r) && !p?.has("note-type");
+  if (isSddFile(rel, props)) return null;
+  // Without the vault's own profile nobody knows which files are the SDD's.
+  if (sdd === CUSTOM && !profile && !props?.has("note-type")) return null;
+
   const problems = [];
   const error = (t) => problems.push({ level: "error", text: t });
   const warning = (t) => problems.push({ level: "warning", text: t });
@@ -111,15 +117,13 @@ function check(filePath) {
     const marker = path.join(os.tmpdir(), `honeyspec-${Buffer.from(vault).toString("hex").slice(-40)}.notice`);
     if (!fs.existsSync(marker)) {
       try { fs.writeFileSync(marker, ""); } catch {}
-      warning(sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
+      warning(sdd === CUSTOM ? "_Hub/profile.json is missing or cannot be used, so only files with note-type are checked. Tell the user."
+        : sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
         : "Note-Conventions has no sdd: field; only core rules are checked.");
     }
   }
 
   // 1. Frontmatter
-  const props = frontmatter(text);
-  const isSddFile = (r, p) => featureFile(r) && !p?.has("note-type");
-  if (isSddFile(rel, props)) return null;
   let noteType = "";
   let tags = "";
   if (!props) {
@@ -299,7 +303,7 @@ function indexOnce(file, session) {
   try {
     file = path.resolve(file);
     const vault = findVault(path.dirname(file));
-    const profile = vault && loadProfile(vaultSdd(vault) || "");
+    const profile = vault && loadProfile(vaultSdd(vault) || "", vault);
     if (!observes(profile)) return "";
     const rel = path.relative(vault, file).split(path.sep).join("/");
     if (!inFeatures(vault, profile)(rel)) return "";

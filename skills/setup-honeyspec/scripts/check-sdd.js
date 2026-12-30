@@ -11,8 +11,8 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadProfile } = require("./profile");
-const { detectGlossary } = require("./vault");
+const { loadProfile, CUSTOM } = require("./profile");
+const { detectGlossary, findVault } = require("./vault");
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -64,7 +64,10 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
 
 function main() {
   if (!arg("sdd") || !arg("repo")) { console.error("Usage: check-sdd.js --sdd <profile id> --repo <dir> [--agent claude|other] [--skills-loaded yes|no]"); return 1; }
-  const profile = loadProfile(arg("sdd"));
+  // The custom profile is the vault's.
+  const vault = arg("sdd") === CUSTOM ? findVault(arg("repo")) : null;
+  const profile = loadProfile(arg("sdd"), vault || path.resolve(arg("repo")));
+  if (!profile && arg("sdd") === CUSTOM) { console.error("No usable _Hub/profile.json in this vault. On the first setup of a vault the hub scaffold writes it, and checks the repo itself."); return 1; }
   if (!profile) { console.error(`No profile '${arg("sdd")}'. Run profile.js to list them.`); return 1; }
   const repo = path.resolve(arg("repo"));
   const r = checkSdd(profile, repo, arg("skills-loaded"), arg("agent"));

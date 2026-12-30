@@ -1,6 +1,6 @@
 ---
 name: setup-honeyspec
-description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (Matt Pocock's skills or GitHub Spec Kit), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, or asks how the structure works.
+description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (Matt Pocock's skills, GitHub Spec Kit, or another SDD whose files it only links), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, or asks how the structure works.
 ---
 
 # Set up an Obsidian vault on top of an SDD
@@ -83,7 +83,16 @@ Run once per repo. Confirm the names with the user before creating anything: the
 ### 1. Select the SDD
 
 - If `<vault>/_Hub/Note-Conventions.md` exists, read `sdd:` from its frontmatter: the vault already has an SDD. Use it and skip the question. One SDD per vault.
-- Otherwise list the profiles with `node <skill>/scripts/profile.js` (one `<id>  <name>` per line). Ask the user which SDD they use, in a card with one option per profile and none marked as recommended. Say what you see in the folder as context, for example "this repo has a `.specify/` folder, which Spec Kit creates", but never pick for the user. Say that other SDDs do not have a profile yet.
+- Otherwise list the profiles with `node <skill>/scripts/profile.js` (one `<id>  <name>` per line). Ask the user which SDD they use, in a card with one option per profile and none marked as recommended. Say what you see in the folder as context, for example "this repo has a `.specify/` folder, which Spec Kit creates", but never pick for the user. The last line, `custom`, is "Another SDD (untested; Honeyspec only links its files)".
+
+**Another SDD** (`custom`), on the first run in a vault only. Say first that Honeyspec was not tested with it, that it will never change that SDD's files, and that it will link them without progress numbers. Then ask, one card at a time, with suggestions from the files you see in the repo:
+
+1. The SDD's name.
+2. The folder that holds **one folder per feature**, relative to the repo, for example `openspec/changes`. If the SDD keeps all features in one file, or its files are in a folder whose name starts with a dot, such as `.kiro/`, stop: Honeyspec cannot support it, because Obsidian never shows those folders.
+3. Which files in a feature's folder are its specs.
+4. Which file holds its tasks, or none.
+
+The repo needs at least one feature already, so that the answers come from real files. Without one, ask the user to create it with their SDD and to run the setup again. Skip step 2 this time: the hub command of step 3 checks the answers and writes nothing when they do not fit. It gets them as `--sdd custom --sdd-name "<name>" --features <folder> --spec-files "<a.md,b.md>" [--task-file <file>] --folder <repo path relative to the vault, or .>`. For later repos in the same vault, step 2 works as for any SDD.
 
 ### 2. Check that the SDD is configured in this repo
 

@@ -32,7 +32,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `rules.js` | Where the vault rules go, `CLAUDE.md` or `AGENTS.md`, and what is wrong with them |
 | `profile.js`, `vault.js`, `session-start.js` | Profile loading, shared vault logic, session-start warning |
 
-- **Profiles**, in `skills/setup-honeyspec/profiles/`. `mattpocock` steers the SDD and `speckit` observes it ([[honeyspec-0007-steer-and-observe-modes|0007]]): what "configured" means, extra frontmatter fields, hook rules, blocks and templates.
+- **Profiles**, in `skills/setup-honeyspec/profiles/`. `mattpocock` steers the SDD and `speckit` observes it ([[honeyspec-0007-steer-and-observe-modes|0007]]). `custom` is for any other SDD, with the vault's own `_Hub/profile.json`. Each has: what "configured" means, extra frontmatter fields, hook rules, blocks and templates.
 - **Tests** in `tests/`, run with `npm test`. Their sample SDD repo is in `tests/fixtures/sdd-repo/`, apart from this repo's own config.
 
 ## Known problems

@@ -75,7 +75,7 @@ function vaultRepos(vault, entry) {
 
 // vaultStatus(vault) with each repo's notices: [{ notice, … }], empty for most repos.
 function vaultStatusWithNotices(vault) {
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   return vaultStatus(vault).map((s) => ({ ...s, notices: [hideNotice(vault, s.folder, profile)].filter(Boolean) }));
 }
 
@@ -84,7 +84,7 @@ function vaultStatusWithNotices(vault) {
 function vaultStatus(vault, withIndexes = true) {
   vault = path.resolve(vault);
   const sdd = vaultSdd(vault);
-  const profile = sdd && loadProfile(sdd);
+  const profile = sdd && loadProfile(sdd, vault);
   if (!profile || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
   const entry = entryNote(vault);
   const entryText = entry ? fs.readFileSync(path.join(vault, "_Hub", entry), "utf8") : "";
@@ -143,7 +143,7 @@ const rulesToFix = (vault, profile, entry) => (entry ? planRules(vault, profile,
 // and empty otherwise. It is no repo, so vaultStatus leaves it out.
 function rootStatus(vault) {
   vault = path.resolve(vault);
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   if (!profile || isSingle(vault) || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
   const rules = rulesToFix(vault, profile, entryNote(vault));
   return rules.length ? [{ folder: ".", repo: "The vault folder", states: ["vault-rules"], blocks: [], rules, indexes: [], steps: [], notices: [] }] : [];

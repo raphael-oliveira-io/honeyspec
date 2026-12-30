@@ -3,6 +3,9 @@
 //
 // Usage:
 //   node scaffold.js hub     --vault <dir> --sdd <profile id> --system <Name> [--description "<text>"] [--glossary <name>]
+//   With --sdd custom, for an SDD without a profile, the hub mode also takes --sdd-name "<name>" --features <folder with one
+//   folder per feature> --spec-files "a.md,b.md" [--task-file tasks.md] --folder <the repo being set up>, and writes them to
+//   _Hub/profile.json. A vault that has that file keeps it.
 //   node scaffold.js project --vault <dir> --repo <RepoName> --project <slug> [--feature <slug>]
 //                            [--description "<text>"] [--folder <repo path relative to the vault>]
 //   node scaffold.js conventions --vault <dir>
@@ -54,7 +57,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadProfile, vaultSdd, observes, sddVars } = require("./profile");
+const { loadProfile, vaultSdd, observes, sddVars, CUSTOM, customFile, customProfile, customProblem } = require("./profile");
 const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
@@ -62,7 +65,7 @@ const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
 const { projectNote } = require("./vault-status");
-const { deriveIndexes, writeIndexes, projectIndexName } = require("./indexes");
+const { deriveIndexes, writeIndexes, projectIndexName, featureFolders } = require("./indexes");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
@@ -216,8 +219,24 @@ if (outside) { console.error(outside); process.exit(1); }
 const graphHeld = !a["graph-closed"] && graphTabOpen(vault);
 const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
-const profile = sdd && loadProfile(sdd);
-if (!profile) { console.error(sdd ? `No profile '${sdd}'.` : "--sdd is required (no sdd: in _Hub/Note-Conventions.md yet)."); process.exit(1); }
+// The vault's own profile, written once the answers hold for the repo being set up.
+let newProfile = null;
+if (sdd === CUSTOM && mode === "hub" && !fs.existsSync(customFile(vault))) {
+  if (!a.system || !a["sdd-name"]) { console.error("--sdd custom needs --system, --sdd-name, --features and --spec-files (see the header of this script)."); process.exit(1); }
+  newProfile = customProfile({ name: a["sdd-name"], folder: a.features, specs: (a["spec-files"] || "").split(","), tasks: a["task-file"] });
+  const { features } = newProfile;
+  const problem = customProblem(features);
+  if (problem) { console.error(`${problem}\nNothing was written.`); process.exit(1); }
+  if (!featureFolders(path.join(vault, a.folder || "."), features).length) {
+    console.error(`No folder in ${path.join(vault, a.folder || ".", features.folder)} has any of these files: ${features.files.join(", ")}. ` +
+      `Honeyspec needs one folder per feature. Create the first feature with ${newProfile.name}, or correct the answers, and run this again.\nNothing was written.`);
+    process.exit(1);
+  }
+  fs.mkdirSync(path.dirname(customFile(vault)), { recursive: true });
+  fs.writeFileSync(customFile(vault), JSON.stringify(newProfile, null, 2) + "\n");
+}
+const profile = sdd && loadProfile(sdd, vault);
+if (!profile) { console.error(sdd === CUSTOM ? `${customFile(vault)} is missing or cannot be used.` : sdd ? `No profile '${sdd}'.` : "--sdd is required (no sdd: in _Hub/Note-Conventions.md yet)."); process.exit(1); }
 const read = (f) => fs.readFileSync(path.join(profile.dir, f), "utf8");
 
 const vars = {
@@ -237,7 +256,7 @@ vars.SDD_EXEMPT = observes(profile) ? ` Nor does it apply to the files ${profile
 vars.PROJECT_GLOSSARIES = observes(profile) ? `${profile.name} keeps no glossary of its own, so every project's terms go here.`
   : `Each project has its own \`${vars.GLOSSARY}.md\` at its repo root, written little by little by the SDD's skills as terms get resolved. A project glossary never contradicts this note.`;
 let firstSetup = false;
-const report = { created: [], updated: [], skipped: [], missing: [], manual: [], held: [] };
+const report = { created: newProfile ? [customFile(vault)] : [], updated: [], skipped: [], missing: [], manual: [], held: [] };
 
 if (["rules", "views"].includes(mode) && !fs.existsSync(path.join(vault, "_Hub", "Note-Conventions.md"))) {
   console.error(`${vault} has no _Hub/Note-Conventions.md. Run the 'hub' mode first.`);
