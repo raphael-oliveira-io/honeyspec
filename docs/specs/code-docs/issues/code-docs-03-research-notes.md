@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: code-docs
-status: ready-for-agent
+status: done
 blocked-by: ["[[code-docs-01-module-note-and-project-sections]]"]
 ---
 # 03: Research notes in a known place
@@ -24,6 +24,6 @@ Existing repos then show an outdated block.
 
 See [[code-docs - spec|the spec]] and its grill decisions.
 
-- [ ] The `domain.md` block carries the research rules, and the config block points to them
-- [ ] A research note following the rules passes the hook
-- [ ] An older block is reported as outdated by vault status
+- [x] The `domain.md` block carries the research rules, and the config block points to them
+- [x] A research note following the rules passes the hook
+- [x] An older block is reported as outdated by vault status

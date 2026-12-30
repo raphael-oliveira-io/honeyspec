@@ -12,11 +12,12 @@ File names:
 - **Ticket**: `docs/specs/<feature>/issues/<feature>-NN-<slug>.md`
 - **ADR**: `<project>-NNNN-<slug>.md` in the repo's `docs/adr/`. System ADRs are `system-NNNN-<slug>.md` in `_Hub/adr/`. Each folder has its own numbering: a new ADR takes the number after the highest one there, counting ADRs with or without the prefix.
 - **Module** (`note-type: module`): `docs/modules/<project> - <module>.md`, with the sections `## What it does`, `## Main pieces` and `## How it connects`. It explains one part of the code. Write one only when the user agrees. A folder the user does not want documented goes in `no-module-note` in the project note.
+- **Research** (`note-type: research`): `<project> - research <topic>.md` in the repo's `docs/research/`. Research that serves several projects is `system - research <topic>.md` in `_Hub/research/`. The brief or spec that prompted it links it.
 - **Exception:** the project glossary keeps the name the skills require, `{{GLOSSARY}}.md` (and `{{GLOSSARY}}-MAP.md` in multi-context repos). In a vault of several repos, link it by path: `[[<Repo>/{{GLOSSARY}}|<Repo> glossary]]`. When the repo itself is the vault, link it by name: `[[{{GLOSSARY}}|<Repo> glossary]]`.
 
 Features that cross projects: each repo has its own spec and issues, with its own feature slug (for example `store-currency-pair` in one repo and `show-currency-pair` in the other), because spec names must be unique in the vault. An issue that waits on another repo's issue lists it by wikilink in `blocked-by`.
 
-Parents for the `Back to` line: specs and briefs go back to the project note, tickets to the spec, ADRs and module notes to the project note (system ADRs to [[{{SYSTEM}}]]).
+Parents for the `Back to` line: specs and briefs go back to the project note, tickets to the spec, ADRs, module notes and research to the project note (system ADRs and research to [[{{SYSTEM}}]]).
 
 Ticket progress: every spec has a `## Tickets` section with a status line and one checklist item per ticket, in order:
 

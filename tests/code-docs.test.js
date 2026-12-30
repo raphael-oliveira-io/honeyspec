@@ -174,3 +174,37 @@ test("no proposal without a project note, or without commits", () => {
   fs.rmSync(path.join(vault, "api/docs/api.md"));
   assert.deepStrictEqual(proposed(done(vault)), []);
 });
+
+// ---- Research, reviews and PR links ----
+
+const check = (vault, rel) => node(vault, "check-obsidian-note.js", path.join(vault, rel)).stdout;
+const block = (vault, name) => fs.readFileSync(path.join(vault, "api", name), "utf8").split("honeyspec:begin")[1];
+// The states of api, and the files that are out of date, after a block loses the line that matches.
+function statusWithout(vault, name, line) {
+  const file = path.join(vault, "api", name), text = fs.readFileSync(file, "utf8");
+  assert.match(text, line);
+  fs.writeFileSync(file, text.replace(line, ""));
+  const { states, blocks } = JSON.parse(node(vault, "vault-status.js", "--vault", ".", "--json").stdout)[0];
+  return [states, blocks];
+}
+
+test("the domain block says where research goes, the config block points to it, and an older block is outdated", () => {
+  const vault = makeVault("api");
+  const domain = block(vault, "docs/agents/domain.md");
+  assert.match(domain, /`docs\/research\/api - research <topic>\.md`, with `Back to \[\[api\]\]`.*under `## Research` in `docs\/api\.md`/);
+  assert.match(domain, /`\.\.\/_Hub\/research\/system - research <topic>\.md`.*`Back to \[\[Sys\]\]`/);
+  assert.match(domain, /The brief or spec that prompted the research links the note/);
+  assert.match(block(vault, "AGENTS.md"), /Research goes in `docs\/research\/`/);
+  assert.deepStrictEqual(statusWithout(vault, "docs/agents/domain.md", /^- \*\*Research notes:[\s\S]*?(?=<!--)/m), [["outdated-blocks"], ["docs/agents/domain.md"]]);
+});
+
+test("research notes that follow the rules pass the note check, in the project and in the Hub", () => {
+  const vault = makeVault("api");
+  const rel = "api/docs/research/api - research queues.md", hub = "_Hub/research/system - research auth.md";
+  write(vault, rel, `${props("research")}# api - research queues\n\nBack to [[api]]\n`);
+  write(vault, hub, `${props("research").replace("project: api", "project: system")}# system - research auth\n\nBack to [[Sys]]\n`);
+  assert.match(check(vault, rel), /No note links to/);
+  setProject(vault, (t) => t.replace("## Research\n", "## Research\n\n- [[api - research queues]]\n"));
+  fs.appendFileSync(path.join(vault, "_Hub/Sys.md"), "\n## Research\n\n- [[system - research auth]]\n");
+  assert.deepStrictEqual([check(vault, rel), check(vault, hub)], ["", ""]);
+});
