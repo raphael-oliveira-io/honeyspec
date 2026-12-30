@@ -46,6 +46,8 @@ test("Antigravity's hooks use its own events, tool names and paths from the plug
 test("Copilot's hooks are written in its manifest, as plain commands from the plugin's root", () => {
   const { hooks } = json(".plugin/plugin.json");
   assert.deepStrictEqual(Object.keys(hooks), ["PostToolUse", "SessionStart"]);
+  // Copilot matches the Claude names of its tools: create is Write, and edit and apply_patch are Edit.
+  assert.strictEqual(hooks.PostToolUse[0].matcher, "Write|Edit");
   for (const [{ hooks: [h] }] of Object.values(hooks)) {
     assert.match(h.command, /^node "\$\{PLUGIN_ROOT\}\/skills\/setup-honeyspec\/scripts\/[\w-]+\.js" copilot$/);
     assert.strictEqual(h.args, undefined);

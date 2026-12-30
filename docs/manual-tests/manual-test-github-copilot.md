@@ -70,7 +70,7 @@ Open a session in the test repo.
 
 VS Code lists the plugins installed with Copilot CLI, so nothing has to be installed again.
 
-- [ ] Open the test repo in VS Code, start a chat with the Copilot agent and repeat [the note check](#4-the-note-check).
+- [ ] Open the test repo in VS Code, start a chat, choose the **Copilot** harness (the note check does not run in the deprecated **Local** one) and repeat [the note check](#4-the-note-check).
   **Expected:** the same as in the CLI.
 
 ## 7. Clean up

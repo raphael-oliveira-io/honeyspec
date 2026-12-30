@@ -19,7 +19,7 @@
 
 ![Installing Honeyspec, setting up a vault, grilling an idea and implementing a ticket while the Obsidian graph grows](https://raw.githubusercontent.com/raphael-oliveira-io/honeyspec-example/main/assets/demo.webp)
 
-Honeyspec is a plugin for [Claude Code](https://claude.com/claude-code), and for [Codex and Antigravity CLI](#other-agents), that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
+Honeyspec is a plugin for [Claude Code](https://claude.com/claude-code), and for [Codex, Antigravity CLI and GitHub Copilot](#other-agents), that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
 It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
@@ -55,7 +55,7 @@ Install it for your user (the default), not only for the vault folder's project 
 
 ### Other agents
 
-Honeyspec is tested in Claude Code, Codex CLI and Antigravity CLI. The Codex desktop app has not been tested yet. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
+Honeyspec is tested in Claude Code, Codex CLI and Antigravity CLI. The Codex desktop app has not been tested yet, and GitHub Copilot has its own package but has not been tested with a real account. The remaining agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
 
 First install Matt Pocock's skills, from your terminal:
 
@@ -82,7 +82,7 @@ With `npx skills`, take all the skills when it asks which ones. Then install Hon
 | --- | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex) | Tested in the CLI, not yet in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
 | [Antigravity CLI](https://antigravity.google) 1.5.22 or later | Tested | `agy plugin install https://github.com/raphael-oliveira-io/honeyspec` | Yes. It only warns, also with `hook-mode: block` |
-| [GitHub Copilot](https://docs.github.com/copilot/concepts/agents/copilot-cli/about-cli-plugins) (CLI, and VS Code through the CLI's plugins) | Not tested with a real account yet | `copilot plugin marketplace add raphael-oliveira-io/honeyspec`<br>`copilot plugin install honeyspec@honeyspec` | Yes. It only warns, also with `hook-mode: block` |
+| [GitHub Copilot](https://docs.github.com/copilot/concepts/agents/copilot-cli/about-cli-plugins) (CLI, and VS Code through the CLI's plugins) | Not tested with a real account yet | `copilot plugin marketplace add raphael-oliveira-io/honeyspec`<br>`copilot plugin install honeyspec@honeyspec` | Yes, in the CLI and in VS Code's Copilot harness, not in its deprecated Local one. It only warns, also with `hook-mode: block` |
 | Any agent that reads `SKILL.md` (Gemini CLI, OpenCode, Cursor and others) | Expected to work | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault).

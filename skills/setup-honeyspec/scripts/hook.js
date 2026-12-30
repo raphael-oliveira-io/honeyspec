@@ -8,8 +8,9 @@
 //   It reads a hook's text only from overwriteResult, which replaces the tool's own result, so the answer is that result
 //   followed by the problems ({} when there are none). It ignores a hook that fails, so `hook-mode: block` only warns.
 //   overwriteResult needs Antigravity CLI 1.5.21, and the tool's result reaches the hook from 1.5.22.
-//   GitHub Copilot: PostToolUse, run as `hook.js copilot`. The CLI sends tool_input and cwd, VS Code toolArgs and
-//   workingDirectory. The path is in `path` (it may be relative), or the tool input is the text of an apply_patch.
+//   GitHub Copilot: PostToolUse, run as `hook.js copilot`. The CLI, and VS Code's Copilot harness for a plugin in a folder on
+//   disk, send tool_input and cwd. For a plugin with no such folder, VS Code runs the hook itself and sends toolArgs and
+//   workingDirectory. VS Code's deprecated Local harness is not supported. The path is in `path` (it may be relative), or the tool input is the text of an apply_patch.
 //   It reads only a top-level additionalContext and shows the agent nothing from a hook that fails, so `hook-mode: block` only warns.
 // The event name is echoed back in hookSpecificOutput, as Codex expects. Exit codes match the Claude hook:
 // 0 with context, or 2 with the problems on stderr when the vault uses `hook-mode: block`.
@@ -52,9 +53,9 @@ function antigravityReply(input) {
 function copilotReply(input) {
   const cwd = input.cwd || input.workingDirectory || process.cwd();
   let args = input.tool_input ?? input.toolArgs;
-  // VS Code's hooks may carry the arguments as JSON text; a patch is text that is not JSON.
+  // The camelCase input may carry the arguments as JSON text; a patch is text that is not JSON.
   if (typeof args === "string") try { args = JSON.parse(args); } catch {}
-  // VS Code runs the hook for every tool, so a file that was only read must not be checked.
+  // When VS Code runs the hook itself it ignores the matcher, so a file that was only read must not be checked.
   const tool = input.tool_name || input.toolName;
   if (!/^(Write|Edit|create|edit|str_replace_editor|apply_patch)$/.test(tool || "")) return {};
   const files = typeof args?.path === "string" ? [path.resolve(cwd, args.path)] : writtenFiles({ cwd, tool_input: args });

@@ -17,8 +17,9 @@ Without its own manifest, Copilot CLI 1.0.129 installs the Claude Code plugin an
 
 - **Package:** `.plugin/plugin.json`. Copilot CLI and VS Code both read it before `.claude-plugin/plugin.json`, and Codex does not read it.
 - **Hooks inside the manifest, with the events directly under `hooks`.** With a path there, VS Code 1.151 reads Claude Code's `hooks/hooks.json` first. Copilot CLI ignores a nested `{ "hooks": { ... } }`.
-- **Note check:** `hook.js copilot`. The path is in `path` and may be relative. GPT-5 models send the text of an `apply_patch` instead. VS Code's own hook runner sends camelCase fields (`toolArgs`, `workingDirectory`) and ignores the matcher, so the script skips tools that do not write.
+- **Note check:** `hook.js copilot`. The path is in `path` and may be relative. GPT-5 models send the text of an `apply_patch` instead. For a plugin with no folder on disk, VS Code runs the hooks itself: it sends camelCase fields (`toolArgs`, `workingDirectory`) and ignores the matcher, so the script skips tools that do not write. A plugin installed on disk gets the same input as in the CLI.
 - **Answer:** a top-level `additionalContext`, the only field Copilot passes to the model. A hook that exits 2 shows its text to the user only, so `hook-mode: block` just warns.
+- **VS Code's Local harness is not supported.** It is deprecated and leaves in February 2027. It uses other tool names and reads the answer from another field, so there the note check does nothing.
 - **Session start:** `session-start.js copilot`, with the same top-level field.
 
 Checked on 2026-12-30:
@@ -34,5 +35,5 @@ See [[other-agents - spec|the spec]].
 - [x] The manifests test covers the new manifest's version and its hook commands
 - [x] The hooks fire in Copilot CLI and their text reaches the model
 - [ ] [[manual-test-github-copilot]] passes with a real account in Copilot CLI
-- [ ] The same note check is seen in VS Code
+- [ ] The same note check is seen in VS Code's Copilot harness
 - [ ] `agy plugin validate` still passes on the repo

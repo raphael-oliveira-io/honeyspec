@@ -4,7 +4,8 @@
 // vault is up to date or the session is outside a vault.
 // Antigravity (run as `session-start.js antigravity`) takes the text in injectSteps, and its versions before 1.5.4
 // name the session's folder only in workspacePaths.
-// Copilot (run as `session-start.js copilot`) reads only a top-level additionalContext. In VS Code the folder is workingDirectory.
+// Copilot (run as `session-start.js copilot`) reads only a top-level additionalContext. When VS Code runs the hook itself (a plugin with no
+// folder on disk), the session's folder is workingDirectory.
 
 const fs = require("fs");
 const { driftWarning } = require("./vault-status");
