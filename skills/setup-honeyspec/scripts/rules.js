@@ -6,11 +6,13 @@
 // Code does not read beside a CLAUDE.md, a CLAUDE.md (or the repo's .claude/CLAUDE.md) imports AGENTS.md and
 // Note-Conventions.
 // A CLAUDE.md that is a link to AGENTS.md is the same file: it gets the rules once, with no import.
+// In observe mode the SDD has no such block, and the rules go in AGENTS.md.
 // Vault of several repos: both root files get the rules. AGENTS.md never gets an import: only Claude Code follows them.
 
 const fs = require("fs");
 const path = require("path");
-const { fill, renameMarkers } = require("./vault");
+const { observes, sddVars } = require("./profile");
+const { fill, renameMarkers, imports, sameFile } = require("./vault");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 const BEGIN = "<!-- honeyspec:vault-begin -->";
@@ -18,7 +20,7 @@ const END = "<!-- honeyspec:vault-end -->";
 const CONVENTIONS = "_Hub/Note-Conventions.md";
 const FILES = ["CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md"];
 
-const template = (name, system) => fill(fs.readFileSync(path.join(TEMPLATES, name), "utf8"), { SYSTEM: system }).replace(/\r\n/g, "\n").trim();
+const template = (name, vars) => fill(fs.readFileSync(path.join(TEMPLATES, name), "utf8"), vars).replace(/\r\n/g, "\n").trim();
 
 // A root file as { text, own, block }: its whole text, the text outside the rules block, and the block's text, or null
 // for no block. A missing file has text null. damaged: a marker is missing or repeated, so nobody can tell where
@@ -36,20 +38,6 @@ function readRules(vault, rel) {
   return { text, own: named.slice(0, start) + named.slice(end + END.length), block: named === text ? block : `${block}\n(old markers)` };
 }
 
-// The files a CLAUDE.md imports with @path, as vault-relative paths. Claude Code ignores an @ in code.
-function imports(text, rel) {
-  const prose = text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
-  return [...prose.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => path.posix.join(path.posix.dirname(rel), m[1].replace(/[.,;:]+$/, "")));
-}
-
-// Whether two root files are one file on disk, through a symlink or a hard link.
-function sameFile(vault, a, b) {
-  try {
-    const [x, y] = [a, b].map((f) => fs.statSync(path.join(vault, f), { bigint: true }));
-    return x.dev === y.dev && x.ino === y.ino;
-  } catch { return false; }
-}
-
 // What each file should hold: { file: block text, or null for no block }. A linked file is left out: the file it is
 // linked to speaks for both.
 function wanted(vault, profile, system, now) {
@@ -63,7 +51,7 @@ function wanted(vault, profile, system, now) {
 // The same, as if no file were linked. claudeReadsAgents: Claude Code already reads AGENTS.md through a link.
 function wantedApart(vault, profile, system, now, claudeReadsAgents) {
   const single = fs.existsSync(path.join(vault, ".git"));
-  const rules = template(single ? "single-repo-vault.md" : "vault-root.md", system);
+  const rules = template(`${single ? "single-repo-vault" : "vault-root"}${observes(profile) ? "-observe" : ""}.md`, { SYSTEM: system, ...sddVars(profile) });
   const out = { "CLAUDE.md": null, ".claude/CLAUDE.md": null, "AGENTS.md": null };
   if (!single) {
     out["AGENTS.md"] = rules;
@@ -73,7 +61,7 @@ function wantedApart(vault, profile, system, now, claudeReadsAgents) {
     return out;
   }
   const cb = profile.validation.configBlock;
-  const sddFile = cb?.files.find((f) => now[f]?.own.split("\n").some((l) => l.trim() === cb.heading));
+  const sddFile = observes(profile) ? "AGENTS.md" : cb?.files.find((f) => now[f]?.own.split("\n").some((l) => l.trim() === cb.heading));
   if (sddFile !== "AGENTS.md" && !claudeReadsAgents) {
     out["CLAUDE.md"] = `${rules}\n\n@${CONVENTIONS}`;
     return out;

@@ -2,6 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { observes, sddVars } = require("./profile");
 
 const BEGIN = "<!-- honeyspec:begin -->";
 const END = "<!-- honeyspec:end -->";
@@ -58,8 +59,10 @@ function insertUnder(text, heading, line, belongs, header = []) {
   return lines.join("\n");
 }
 
-// The glossary file name the SDD's skills use in this repo, as the profile says to read it.
+// The glossary file name the SDD's skills use in this repo, as the profile says to read it, or undefined for an SDD that
+// has no glossary.
 function detectGlossary(repoDir, g) {
+  if (!g) return undefined;
   try {
     const text = fs.readFileSync(path.join(repoDir, g.readFrom), "utf8");
     return g.names.find((n) => new RegExp(`\\b${n}\\.md\\b`).test(text)) || g.default;
@@ -79,9 +82,35 @@ function entryNote(vault) {
   return parent && fs.existsSync(path.join(hubDir, `${parent}.md`)) ? `${parent}.md` : undefined;
 }
 
+// The files a CLAUDE.md imports with @path, as vault-relative paths. Claude Code ignores an @ in code.
+function imports(text, rel) {
+  const prose = text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "").replace(/`[^`\n]*`/g, "");
+  return [...prose.matchAll(/(?:^|\s)@([^\s]+)/g)].map((m) => path.posix.join(path.posix.dirname(rel), m[1].replace(/[.,;:]+$/, "")));
+}
+
+// Whether two root files are one file on disk, through a symlink or a hard link.
+function sameFile(vault, a, b) {
+  try {
+    const [x, y] = [a, b].map((f) => fs.statSync(path.join(vault, f), { bigint: true }));
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch { return false; }
+}
+
+// Where the block goes in observe mode, whose SDD has no config file that shows which one the agents read: AGENTS.md,
+// and the CLAUDE.md that Claude Code reads when it does not import AGENTS.md. None of them may exist yet.
+function observeBlockFiles(repoDir) {
+  const claude = ["CLAUDE.md", ".claude/CLAUDE.md"].filter((f) => fs.existsSync(path.join(repoDir, f)));
+  const reads = claude.some((f) => sameFile(repoDir, f, "AGENTS.md") || imports(fs.readFileSync(path.join(repoDir, f), "utf8"), f).includes("AGENTS.md"));
+  return ["AGENTS.md", ...(reads ? [] : claude.slice(0, 1))];
+}
+
 // The blocks the profile puts in a repo, rendered with vars: [{ file, text }] where file is the absolute path,
 // or { missing } when the SDD's own setup did not write the file the block goes in.
 function profileBlocks(profile, repoDir, vars) {
+  if (observes(profile)) {
+    const text = fill(fs.readFileSync(path.join(profile.dir, "config-block.md"), "utf8"), { ...vars, ...sddVars(profile) });
+    return observeBlockFiles(repoDir).map((f) => ({ file: path.join(repoDir, f), text }));
+  }
   const out = [];
   const appendDir = path.join(profile.dir, "append");
   for (const rel of fs.existsSync(appendDir) ? walk(appendDir) : []) {
@@ -121,4 +150,4 @@ function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, realPath, outsideCwd, fill, imports, sameFile, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };

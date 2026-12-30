@@ -1,6 +1,6 @@
 ---
 name: update-vault
-description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, and offers the views and graph colours an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
+description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, updates the index notes of an SDD that keeps its own file format, and offers the views and graph colours an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
 ---
 
 # Update every repo of the vault
@@ -32,7 +32,7 @@ Then list the views, graph colours and embeds the vault is missing. This writes 
 node <scripts>/scaffold.js views --vault . --dry-run
 ```
 
-The status returns one entry per repo: `folder` (relative to the vault, `.` in a single-repo vault), `repo` (the project note's name), `project` (its slug, when the repo has a project note), `states`, `blocks`, `rules`, `steps` and `notices` (about hiding non-note files; a notice never changes the states).
+The status returns one entry per repo: `folder` (relative to the vault, `.` in a single-repo vault), `repo` (the project note's name), `project` (its slug, when the repo has a project note), `states`, `blocks`, `rules`, `indexes`, `steps` and `notices` (about hiding non-note files; a notice never changes the states).
 
 ## 3. Show the plan
 
@@ -44,6 +44,8 @@ One line per repo, from its states:
 - `vault-rules`: put the vault rules where every agent reads them (name the files in `rules`). In a vault of several repos this is an entry of its own, `The vault folder`, with folder `.` and no project: it is not a repo, so never set it up as one.
 - `not-registered` with a `project`: register the repo in the Hub.
 - `not-registered` without a `project` (a repo added to the vault later): set it up as a new project.
+- `missing-index` or `stale-index` (only with an SDD in observe mode, such as Spec Kit): write the index notes again (name the files in `indexes`).
+- `damaged-index`: only the user can repair an index note, so it is not one of the repairs. Run `node <scripts>/index-notes.js --repo <folder> --dry-run` and show what it says about the file.
 - `no-sdd`: leave the repo alone and show its `steps`. They run in a session inside that repo; then run this skill again.
 
 Then one line per notice, also for a repo that is `up-to-date`:
@@ -59,7 +61,7 @@ A vault made when the plugin was called sdd-vault (up to 0.1.2) shows `outdated-
 
 If every repo is up to date and none has `outdated-exclusions`, say so, still showing any `older-hide` line. There are no repairs to ask about: run the Hub command of step 4 (it changes nothing when the section is current), then go on to [the views and colours](#views-and-colours), and finish with [step 6](#6-suggest-the-conversion).
 
-For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature, and a one-line description. Then ask whether Obsidian should hide its non-note files (code folders, root files and `docs/agents/`): run `node <scripts>/non-notes.js list --vault . --folder <folder>`, show the lists and ask one neutral question, letting the user name folders or files to keep shown, as the setup does. Repos already in the vault keep their choice: do not ask.
+For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature (not with an SDD in observe mode, which creates its own), and a one-line description. Then ask whether Obsidian should hide its non-note files (code folders, root files and `docs/agents/`): run `node <scripts>/non-notes.js list --vault . --folder <folder>`, show the lists and ask one neutral question, letting the user name folders or files to keep shown, as the setup does. Repos already in the vault keep their choice: do not ask.
 
 Then ask **once** to apply these repairs. A multiple-choice question needs two real options (apply, or stop).
 
@@ -77,6 +79,8 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
   `node <scripts>/scaffold.js project --vault . --repo <repo> --project <project> --folder <folder>` (no `--feature`: nothing new is created, blocks are rewritten in place and the repo is registered if it was not).
 - Every new project:
   `node <scripts>/scaffold.js project --vault . --repo <name> --project <slug> --feature <feature> --description "<one line>" --folder <folder>`, then `node <scripts>/non-notes.js hide --vault . --folder <folder> [--keep "<folders and files>"]` if the user chose to hide its non-note files.
+  In observe mode, leave `--feature` out: the command also writes the repo's index notes.
+- Every repo with `missing-index` or `stale-index`: `node <scripts>/index-notes.js --repo <folder>`. If it prints "Renamed", update the links to the old names.
 - Every repo with `outdated-exclusions`, after the commands above, because they can create a root file:
   `node <scripts>/non-notes.js hide --vault . --folder <folder> --keep "<the notice's keep list, comma-separated>"` (leave `--keep` out when the list is empty). Always pass the whole list: `hide` replaces the repo's choice.
 - The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up.
@@ -85,7 +89,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 
 ## 5. Check and report
 
-Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date`, and `The vault folder` must be gone from the list (a `no-sdd` repo stays `no-sdd`), with no `outdated-exclusions`. If a repair created a root file, the notice can appear only now: run `hide` for that repo as in step 4. An `older-hide` line stays until the user runs its command. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step: fill in the brief, then `/grill-with-docs` on it from a session inside that repo.
+Run `vault-status.js --vault .` again and show what it prints: every repo the plan touched must now be `up-to-date`, and `The vault folder` must be gone from the list (a `no-sdd` repo stays `no-sdd`, and a `damaged-index` stays until the user repairs it), with no `outdated-exclusions`. If a repair created a root file, the notice can appear only now: run `hide` for that repo as in step 4. An `older-hide` line stays until the user runs its command. Run the validator on every note the scaffold created (`node <scripts>/check-obsidian-note.js "<note.md>"`, one per call; no output means it passes). Then report per repo what changed, and for new projects the next step that the profile's `adaptation.md` gives (in the `setup-honeyspec` skill's `profiles/<sdd>/`), from a session inside that repo.
 
 ## 6. Suggest the conversion
 

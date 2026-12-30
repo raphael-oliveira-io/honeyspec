@@ -44,7 +44,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { loadProfile, vaultSdd } = require("./profile");
+const { loadProfile, vaultSdd, observes } = require("./profile");
 const { outsideCwd, walk, detectGlossary, insertUnder } = require("./vault");
 const { vaultStatus, describe } = require("./vault-status");
 const { check, makeIgnored, vaultNotes, frontmatter, readNote, requiredFields, hasBackLine } = require("./check-obsidian-note");
@@ -125,11 +125,12 @@ function createdDate(file, committed) {
 // Why the project cannot be planned at all, or "".
 function unplannable(vault, folder, status, profile) {
   if (!status.length) return `${vault} is not a honeyspec vault with projects in it. Run /honeyspec:setup-honeyspec first.`;
+  if (observes(profile)) return `${profile.name} keeps its own file format in this vault, so its files are never converted. Index notes link them.`;
   const s = status.find((p) => p.folder === folder);
   if (!s) return `No project in ${folder}/. The vault's projects are in: ${status.map((p) => p.folder).join(", ")}.`;
   if (s.states.includes("no-sdd")) return `${describe(s)} Then run /honeyspec:setup-honeyspec.`;
   if (!s.project) return `${s.repo} is not set up in this vault. Run /honeyspec:setup-honeyspec first.`;
-  if (!s.states.includes("up-to-date")) return `${describe(s)} Run /honeyspec:update-vault first.`;
+  if (describe(s)) return `${describe(s)} Run /honeyspec:update-vault first.`;
   if (!profile.existing) return `The profile '${profile.id}' does not say where existing files sit, so there is nothing to convert.`;
   return "";
 }
@@ -140,7 +141,7 @@ const emptyPlan = (folder, ...refusals) =>
 // The whole conversion of one project, computed in memory: what plan prints, plus `writes` for apply.
 function conversionPlan(vault, folder, answersText) {
   const status = vaultStatus(vault);
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   const failed = unplannable(vault, folder, status, profile);
   if (failed) return emptyPlan(folder, failed);
 
@@ -577,6 +578,9 @@ function printPlan(p) {
 }
 
 function printCounts(vault, folder) {
+  // Without `existing` in the profile, as in observe mode, the SDD's files are never converted: nothing to count.
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
+  if (profile && !profile.existing) return 0;
   for (const f of folder ? [folder] : vaultStatus(vault).map((p) => p.folder)) {
     const p = conversionPlan(vault, f);
     if (p.failed && folder) { console.error(p.refusals.join("\n")); return 1; }

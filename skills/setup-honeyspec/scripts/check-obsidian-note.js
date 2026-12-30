@@ -8,6 +8,9 @@
 // adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
 // the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
 //
+// In observe mode the SDD's own files are not notes, so nothing is asked of them: markdown in the SDD's folder (see
+// sddFolder in profile.js) without `note-type`. What has a `note-type` there is a note like any other.
+//
 // Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
 // the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
 // By hand: `node check-obsidian-note.js <note.md>` prints the same and exits 1 when there is a problem.
@@ -16,10 +19,11 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { loadProfile } = require("./profile");
-const { findVault } = require("./vault");
-const { IGNORED_DIRS, readNote, frontmatter } = require("./notes");
-const { driftWarning } = require("./vault-status");
+const { loadProfile, vaultSdd, observes, sddFolder, CUSTOM } = require("./profile");
+const { findVault, entryNote } = require("./vault");
+const { IGNORED_DIRS, readNote, frontmatter, withoutFences } = require("./notes");
+const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
+const { deriveIndexes } = require("./indexes");
 const { readHides } = require("./hide");
 
 const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
@@ -34,9 +38,6 @@ const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
-
-// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
-const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
 
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
@@ -55,6 +56,13 @@ function makeIgnored(vault, profileIgnore) {
     if (subpaths.some((p) => relLower.includes(p))) return true;
     return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || (!fromRoot.has(f) && relLower.includes("/" + f)) : relLower === f));
   };
+}
+
+// Whether a vault-relative path is in this folder of one of the vault's repos, in observe mode.
+function inRepoFolder(vault, profile, folder) {
+  if (!observes(profile)) return () => false;
+  const roots = vaultRepos(vault, entryNote(vault)).map((r) => `${r === "." ? "" : `${r}/`}${folder(profile)}/`.toLowerCase());
+  return (rel) => roots.some((r) => rel.toLowerCase().startsWith(r));
 }
 
 // Every checked note in the vault, as vault-relative paths.
@@ -84,7 +92,7 @@ function check(filePath) {
 
   const conventions = frontmatter(readNote(path.join(vault, "_Hub", "Note-Conventions.md"))) || new Map();
   const sdd = conventions.get("sdd");
-  const profile = sdd ? loadProfile(sdd) : null;
+  const profile = sdd ? loadProfile(sdd, vault) : null;
   const rules = profile?.rules || {};
   const ignored = makeIgnored(vault, rules.ignore || []);
 
@@ -94,6 +102,13 @@ function check(filePath) {
   let text;
   try { text = readNote(filePath); } catch { return null; }
 
+  const inSddFolder = inRepoFolder(vault, profile, sddFolder);
+  const props = frontmatter(text);
+  const isSddFile = (r, p) => inSddFolder(r) && !p?.has("note-type");
+  if (isSddFile(rel, props)) return null;
+  // Without the vault's own profile nobody knows which files are the SDD's.
+  if (sdd === CUSTOM && !profile && !props?.has("note-type")) return null;
+
   const problems = [];
   const error = (t) => problems.push({ level: "error", text: t });
   const warning = (t) => problems.push({ level: "warning", text: t });
@@ -102,13 +117,13 @@ function check(filePath) {
     const marker = path.join(os.tmpdir(), `honeyspec-${Buffer.from(vault).toString("hex").slice(-40)}.notice`);
     if (!fs.existsSync(marker)) {
       try { fs.writeFileSync(marker, ""); } catch {}
-      warning(sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
+      warning(sdd === CUSTOM ? "_Hub/profile.json is missing or cannot be used, so only files with note-type are checked. Tell the user."
+        : sdd ? `Note-Conventions names sdd: ${sdd}, but no such profile exists; only core rules are checked.`
         : "Note-Conventions has no sdd: field; only core rules are checked.");
     }
   }
 
   // 1. Frontmatter
-  const props = frontmatter(text);
   let noteType = "";
   let tags = "";
   if (!props) {
@@ -136,7 +151,12 @@ function check(filePath) {
   const notes = vaultNotes(vault, ignored);
   if (!exempt.has(nameLower)) {
     const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
-    if (twins.length) error(`Another note has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.`);
+    const sddTwin = twins.some((n) => {
+      // One that cannot be read, such as a broken link, is not a note.
+      try { return isSddFile(n, frontmatter(readNote(path.join(vault, n)))); } catch { return inSddFolder(n); }
+    });
+    if (twins.length) error(`Another ${sddTwin ? "file" : "note"} has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.` +
+      (sddTwin ? ` Never rename the files of ${profile.name}: it finds them by name.` : ""));
   }
   if (!isRootMoc) {
     const relNoExt = rel.replace(/\.md$/i, "").toLowerCase();
@@ -147,7 +167,7 @@ function check(filePath) {
       if (n === rel) return false;
       let other;
       try { other = readNote(path.join(vault, n)); } catch { return false; }
-      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
+      return wikilinkTargets(other).some((t) => (/^\.\.?\//.test(t) ? path.posix.join(path.posix.dirname(n.toLowerCase()), t) === relNoExt : t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
   }
@@ -197,10 +217,11 @@ function ticketProgress(filePath, props, rule) {
 // when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
-  const drift = byHand ? "" : driftOnce(filePath, sessionId);
+  const repoDrift = byHand ? "" : driftOnce(filePath, sessionId), index = byHand ? "" : indexOnce(filePath, sessionId);
+  const drift = [repoDrift, index].filter(Boolean).join("\n");
   if ((!result || !result.problems.length) && !drift) return null;
 
-  let msg = "", hasError = false, title = "honeyspec: this repo is out of the vault format";
+  let msg = "", hasError = false, title = repoDrift || !index ? "honeyspec: this repo is out of the vault format" : "honeyspec: an index note is out of date";
   if (result && result.problems.length) {
     const { vault, rel, problems } = result;
     hasError = problems.some((p) => p.level === "error");
@@ -266,13 +287,41 @@ function main() {
 // or "". Never throws: a hook that fails here must not hide the note check.
 function driftOnce(file, session) {
   try {
-    const warning = driftWarning(path.dirname(path.resolve(file)));
-    if (!warning) return "";
-    const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `honeyspec-drift-${id}`);
-    if (fs.existsSync(marker)) return "";
-    fs.writeFileSync(marker, "");
-    return warning;
+    const warning = driftWarning(path.dirname(path.resolve(file)), false);
+    return warning && firstTime(`${session || "no-session"}\n${warning}`) ? warning : "";
+  } catch { return ""; }
+}
+
+// Whether this key comes up for the first time, by a marker in the temp folder.
+function firstTime(key) {
+  const marker = path.join(os.tmpdir(), `honeyspec-drift-${crypto.createHash("sha1").update(key).digest("hex").slice(0, 16)}`);
+  if (fs.existsSync(marker)) return false;
+  fs.writeFileSync(marker, "");
+  return true;
+}
+
+// The warning that the write of file left its feature's index note, or the project's, out of date, in observe mode, or "".
+// An SDD ticks its tasks one by one, so it comes once per session until the index is written again. Never throws.
+function indexOnce(file, session) {
+  try {
+    file = path.resolve(file);
+    const vault = findVault(path.dirname(file));
+    const profile = vault && loadProfile(vaultSdd(vault) || "", vault);
+    if (!observes(profile)) return "";
+    const rel = path.relative(vault, file).split(path.sep).join("/");
+    if (!inRepoFolder(vault, profile, (p) => p.features.folder)(rel)) return "";
+    const inRepo = (r) => r === "." || rel.toLowerCase().startsWith(`${r}/`.toLowerCase());
+    const repoDir = path.join(vault, vaultRepos(vault, entryNote(vault)).filter(inRepo).sort((a, b) => b.length - a.length)[0]);
+    const note = projectNote(repoDir);
+    if (!note?.project) return "";
+    const feature = path.relative(path.join(repoDir, profile.features.folder), file).split(path.sep)[0];
+    const old = deriveIndexes(repoDir, profile, { project: note.project, note: note.name })
+      .filter((x) => (x.state === "missing" || x.state === "stale") && (!x.feature || x.feature === feature));
+    if (!old.length) return "";
+    const now = old.map((x) => `${x.file}\n${x.state === "missing" ? "" : fs.statSync(x.from).mtimeMs}`).join("\n");
+    if (!firstTime(`${session || "no-session"}\nindex\n${now}`)) return "";
+    return `honeyspec: ${old.map((x) => `[[${path.basename(x.file, ".md")}]]`).join(" and ")} ${old.length > 1 ? "are" : "is"} out of date. ` +
+      `When you finish the current ${profile.name} command, not after each edit, run: ${indexCommand(repoDir)}`;
   } catch { return ""; }
 }
 

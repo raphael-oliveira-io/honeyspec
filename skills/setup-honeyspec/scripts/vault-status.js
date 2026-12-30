@@ -14,6 +14,9 @@
 //   vault-rules      the vault rules are missing, outdated or in the wrong file at the vault's root (rules lists the
 //                    files to change; see rules.js). In a vault of several repos the root is not a repo, so it has an
 //                    entry of its own, with folder "." and no project, only while this is wrong
+//   missing-index, stale-index, damaged-index
+//                    only for an SDD in observe mode: an index note is not there, differs from what the SDD's files
+//                    give, or needs the user to repair it (indexes lists them; see indexes.js)
 //   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
 // A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
 //
@@ -23,11 +26,12 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadProfile, vaultSdd } = require("./profile");
+const { loadProfile, vaultSdd, observes } = require("./profile");
 const { checkSdd } = require("./check-sdd");
 const { findVault, detectGlossary, entryNote, profileBlocks, blockIn } = require("./vault");
 const { hideNotice } = require("./hide");
 const { planRules } = require("./rules");
+const { deriveIndexes } = require("./indexes");
 
 // The project note in a repo's docs/ folder: { name, project } from its file name and `project:` field.
 function projectNote(repoDir) {
@@ -71,15 +75,16 @@ function vaultRepos(vault, entry) {
 
 // vaultStatus(vault) with each repo's notices: [{ notice, … }], empty for most repos.
 function vaultStatusWithNotices(vault) {
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   return vaultStatus(vault).map((s) => ({ ...s, notices: [hideNotice(vault, s.folder, profile)].filter(Boolean) }));
 }
 
-// [{ folder, repo, project, states, blocks, rules, steps }] for every repo of the vault, or [] outside a honeyspec vault.
-function vaultStatus(vault) {
+// [{ folder, repo, project, states, blocks, rules, indexes, steps }] for every repo of the vault, or [] outside a honeyspec
+// vault. withIndexes false leaves the index notes out.
+function vaultStatus(vault, withIndexes = true) {
   vault = path.resolve(vault);
   const sdd = vaultSdd(vault);
-  const profile = sdd && loadProfile(sdd);
+  const profile = sdd && loadProfile(sdd, vault);
   if (!profile || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
   const entry = entryNote(vault);
   const entryText = entry ? fs.readFileSync(path.join(vault, "_Hub", entry), "utf8") : "";
@@ -93,7 +98,7 @@ function vaultStatus(vault) {
     const repo = note?.name || path.basename(repoDir);
     // Whether the SDD's setup ran in the repo. This also runs in a hook, where nobody can say which plugins are on.
     const sddCheck = checkSdd(profile, repoDir, "yes");
-    if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], rules: [], steps: sddCheck.steps };
+    if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], rules: [], indexes: [], steps: sddCheck.steps };
 
     const vars = {
       HUB: path.relative(repoDir, path.join(vault, "_Hub")).split(path.sep).join("/"),
@@ -105,10 +110,10 @@ function vaultStatus(vault) {
     const missing = [], outdated = [];
     for (const b of profileBlocks(profile, repoDir, vars)) {
       const rel = (f) => path.relative(repoDir, f).split(path.sep).join("/");
-      if (b.missing) { missing.push(rel(b.missing)); continue; }
+      if (b.missing || !fs.existsSync(b.file)) { missing.push(rel(b.missing || b.file)); continue; }
       const found = blockIn(b.file);
       // A block under the plugin's old name is there, but the update has to rename its markers.
-      const oldName = found === null && fs.existsSync(b.file) && fs.readFileSync(b.file, "utf8").includes("<!-- sdd-vault:begin -->");
+      const oldName = found === null && fs.readFileSync(b.file, "utf8").includes("<!-- sdd-vault:begin -->");
       if (oldName) outdated.push(rel(b.file));
       else if (found === null) missing.push(rel(b.file));
       // Without a project note the repo's own values are unknown, so the text cannot be compared.
@@ -119,8 +124,13 @@ function vaultStatus(vault) {
     else if (outdated.length) states.push("outdated-blocks");
     if (!note || !entryText.includes(`[[${note.name}]]`)) states.push("not-registered");
     if (rules.length) states.push("vault-rules");
+    // The index notes need the project's name, which is in its note.
+    const indexes = withIndexes && observes(profile) && note?.project
+      ? deriveIndexes(repoDir, profile, { project: note.project, note: note.name }).filter((x) => x.state !== "up-to-date")
+        .map((x) => ({ file: path.relative(repoDir, x.file).split(path.sep).join("/"), state: x.state === "stray" ? "stale" : x.state })) : [];
+    for (const st of ["missing", "stale", "damaged"]) if (indexes.some((x) => x.state === st)) states.push(`${st}-index`);
     if (!states.length) states.push("up-to-date");
-    return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, rules, steps: [] };
+    return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, rules, indexes, steps: [] };
   });
 }
 
@@ -133,10 +143,10 @@ const rulesToFix = (vault, profile, entry) => (entry ? planRules(vault, profile,
 // and empty otherwise. It is no repo, so vaultStatus leaves it out.
 function rootStatus(vault) {
   vault = path.resolve(vault);
-  const profile = loadProfile(vaultSdd(vault) || "");
+  const profile = loadProfile(vaultSdd(vault) || "", vault);
   if (!profile || isSingle(vault) || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
   const rules = rulesToFix(vault, profile, entryNote(vault));
-  return rules.length ? [{ folder: ".", repo: "The vault folder", states: ["vault-rules"], blocks: [], rules, steps: [], notices: [] }] : [];
+  return rules.length ? [{ folder: ".", repo: "The vault folder", states: ["vault-rules"], blocks: [], rules, indexes: [], steps: [], notices: [] }] : [];
 }
 
 const DESCRIBE = {
@@ -148,24 +158,39 @@ const DESCRIBE = {
 
 // The files a repo's states are about, in brackets, or "".
 function files(s) {
-  const all = [...new Set([...s.blocks, ...s.rules])];
+  const all = [...new Set([...s.blocks, ...s.rules, ...s.indexes.map((x) => x.file)])];
   return all.length ? ` (${all.join(", ")})` : "";
 }
 
-// One repo's problem in words, or "" when it is up to date.
+// One repo's problem in words, or "" when it is in the vault format. Its index notes are apart, in describeIndexes.
 function describe(s) {
-  if (s.states.includes("up-to-date")) return "";
   if (s.states.includes("no-sdd")) return `${s.repo} does not have the SDD set up yet: ${s.steps.join(" ")}`;
-  const what = s.states.map((st) => DESCRIBE[st]).join(" and ");
-  return `${s.repo} is not in the vault format: ${what}${files(s)}.`;
+  const what = s.states.map((st) => DESCRIBE[st]).filter(Boolean).join(" and ");
+  if (!what) return "";
+  return `${s.repo} is not in the vault format: ${what}${files({ ...s, indexes: [] })}.`;
+}
+
+// The command that writes the index notes of a repo.
+const indexCommand = (repoDir) => `node "${path.join(__dirname, "index-notes.js")}" --repo "${repoDir}"`;
+
+// What is wrong with a repo's index notes and how to fix it, or "".
+function describeIndexes(vault, s) {
+  const named = (damaged) => s.indexes.filter((x) => (x.state === "damaged") === damaged).map((x) => x.file);
+  const old = named(false), damaged = named(true);
+  const shown = (list) => list.slice(0, 5).join(", ") + (list.length > 5 ? ` and ${list.length - 5} more` : "");
+  return [
+    old.length && `The index notes of ${s.repo} are out of date (${shown(old)}). Tell the user, and if they agree run: ${indexCommand(path.join(vault, s.folder))}`,
+    damaged.length && `Only the user can repair these index notes of ${s.repo}: ${shown(damaged)}. Tell the user. To see why, run: ${indexCommand(path.join(vault, s.folder))} --dry-run`,
+  ].filter(Boolean).join(" ");
 }
 
 // The warning for a session or a write in dir, or "" when there is nothing to say. Inside a repo it covers that
-// repo; in the vault folder of a vault with several repos, one line per repo that needs attention.
-function driftWarning(dir) {
+// repo; in the vault folder of a vault with several repos, one line per repo that needs attention. withIndexes
+// false leaves the index notes out, for the note hook, which has its own warning about them.
+function driftWarning(dir, withIndexes = true) {
   const vault = findVault(dir);
   if (!vault) return "";
-  const status = vaultStatus(vault);
+  const status = vaultStatus(vault, withIndexes);
   const single = isSingle(vault);
   const action = single
     ? "Tell the user, and to run /honeyspec:update-vault here to fix it."
@@ -177,15 +202,16 @@ function driftWarning(dir) {
   };
   const repo = single ? status[0] : status.filter(inside).sort((a, b) => b.folder.length - a.folder.length)[0];
   if (repo) {
-    const text = describe(repo);
-    if (!text) return "";
-    return repo.states.includes("no-sdd") ? `honeyspec: ${text}` : `honeyspec: ${text} ${action}`;
+    const text = describe(repo), indexes = describeIndexes(vault, repo);
+    const format = !text || repo.states.includes("no-sdd") ? text : `${text} ${action}`;
+    return format || indexes ? `honeyspec: ${[format, indexes].filter(Boolean).join("\n")}` : "";
   }
   if (here !== vault) return "";
   const lines = [...rootStatus(vault), ...status].map(describe).filter(Boolean);
-  if (!lines.length) return "";
-  return `honeyspec: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
-    `Tell the user, and to run /honeyspec:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
+  const indexes = status.map((s) => describeIndexes(vault, s)).filter(Boolean).map((t) => `honeyspec: ${t}`);
+  if (!lines.length) return indexes.join("\n");
+  return [`honeyspec: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
+    `Tell the user, and to run /honeyspec:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`, ...indexes].join("\n");
 }
 
 function describeNotice({ notice, add, remove }) {
@@ -210,4 +236,4 @@ function main() {
 
 if (require.main === module) process.exit(main());
 
-module.exports = { vaultStatus, vaultRepos, projectNote, describe, driftWarning };
+module.exports = { vaultStatus, vaultRepos, projectNote, describe, driftWarning, indexCommand };
