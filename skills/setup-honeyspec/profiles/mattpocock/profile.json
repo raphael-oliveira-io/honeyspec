@@ -6,7 +6,7 @@
       "required": ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"],
       "dir": ".claude/skills",
       "installDir": ".agents/skills",
-      "anyAgentDirs": [".agents/skills", ".claude/skills", ".gemini/skills", ".opencode/skills"],
+      "anyAgentDirs": [".agents/skills", ".claude/skills", ".gemini/skills", ".opencode/skills", ".github/skills"],
       "plugin": "mattpocock-skills"
     },
     "files": ["docs/agents/issue-tracker.md", "docs/agents/domain.md"],
