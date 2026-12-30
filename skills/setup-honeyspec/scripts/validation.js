@@ -51,6 +51,7 @@ function choice(vault) {
   let value;
   try { value = frontmatter(readNote(conventionsFile(vault)))?.get("validation"); } catch {}
   if (value === undefined) return "not asked";
+  value = value.replace(/(^|\s)#.*$/, "");
   return /(^|[\s,["'])pre-commit($|[\s,\]"'])/.test(value) ? "pre-commit" : "none";
 }
 
@@ -97,12 +98,14 @@ function hookPlace(vault, repoDir) {
 function notOurs(top, common, hooks, hook) {
   if (hooks !== path.join(common, "hooks")) return "git takes this repo's hooks from another folder (core.hooksPath)";
   if (fs.existsSync(path.join(top, ".husky"))) return "this repo uses husky";
+  if (fs.existsSync(hooks) && !fs.statSync(hooks).isDirectory()) return "its hooks folder is not a folder";
   const stat = fs.lstatSync(hook, { throwIfNoEntry: false });
   if (!stat) return "";
   if (!stat.isFile()) return "its pre-commit hook is a link";
   if (process.platform !== "win32" && !(stat.mode & 0o100)) return "its pre-commit hook is not executable, so git does not run it";
   const text = fs.readFileSync(hook, "latin1");
-  if (!/^#!.*\b(?:sh|bash|dash|ksh|zsh)\b/.test(text)) return "its pre-commit hook is not a shell script";
+  // The program itself has to be a shell: /opt/sh/bin/python3 is not one.
+  if (!/^#!(?:.*[\/\\\s])?(?:sh|bash|dash|ksh|zsh)(?:\.exe)?(?:[ \t]+-\S+)*[ \t]*\r?(?:\n|$)/.test(text)) return "its pre-commit hook is not a shell script";
   const count = (marker) => text.split(marker).length - 1;
   const begins = count(HOOK_BEGIN), ends = count(HOOK_END);
   if (begins !== ends || begins > 1 || text.indexOf(HOOK_END) < text.indexOf(HOOK_BEGIN)) return "its pre-commit hook has damaged honeyspec markers";
@@ -154,8 +157,10 @@ function copyState(copy) {
 function withBlock(text) {
   const start = text.indexOf(HOOK_BEGIN);
   if (start !== -1) return text.slice(0, start) + BLOCK + text.slice(text.indexOf(HOOK_END) + HOOK_END.length).replace(/^\r?\n/, "");
-  const shebang = text.match(/^#!.*(?:\n|$)/)?.[0] || "#!/bin/sh\n";
-  return shebang + (shebang.endsWith("\n") ? "" : "\n") + BLOCK + text.slice(shebang.length);
+  if (!text) return `#!/bin/sh\n${BLOCK}`;
+  // Only shell hooks with a shebang get here (see notOurs). The line keeps its own ending, also a Windows one.
+  const end = text.indexOf("\n") + 1;
+  return end ? text.slice(0, end) + BLOCK + text.slice(end) : `${text}\n${BLOCK}`;
 }
 
 // latin1 keeps every byte of the user's hook.
@@ -205,10 +210,13 @@ function install(vault) {
   const repos = vaultStatus(vault).filter((s) => s.project && !s.states.includes("no-sdd")).map((s) => [s.repo, path.join(vault, s.folder)]);
   const hub = path.join(vault, "_Hub");
   if (fs.existsSync(path.join(hub, ".git"))) repos.push(["_Hub", hub]);
-  const results = repos.map(([name, dir]) => [name, installIn(vault, dir)]);
+  // One repo that cannot be written must not keep the others from getting the hook.
+  const results = repos.map(([name, dir]) => {
+    try { return [name, installIn(vault, dir)]; } catch (e) { return [name, `not installed: ${e.message}`]; }
+  });
   for (const [name, result] of results) console.log(`${name}: ${result}`);
   if (results.some(([, r]) => r.startsWith("add the line"))) console.log(`The line to add to the pre-commit hook:\n${LINE}`);
-  return 0;
+  return results.some(([, r]) => r.startsWith("not installed")) ? 1 : 0;
 }
 
 // The notes as the commit will hold them. A file of this repo whose copy on disk differs from the index is read from

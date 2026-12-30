@@ -240,3 +240,55 @@ test("a single-repo vault gets the hook in its own git directory", () => {
   git(repo, "add", "-A");
   assert.match(commit(repo).out, /docs\/x\.md/);
 });
+
+test("a hook with Windows line endings keeps every byte of its content", () => {
+  for (const own of ["#!/usr/bin/env bash\r\necho caf\u00e9\r\n", "#!/bin/sh -e\r\n", "#!/bin/sh"]) {
+    const { vault, repo } = chosenVault();
+    write(hookOf(repo), own, 0o755);
+    assert.match(install(vault), /^api: installed$/m);
+    const hook = read(hookOf(repo));
+    assert.ok(hook.startsWith(own.split("\n")[0]), JSON.stringify(hook));
+    assert.strictEqual(hook.replace(/\n?# honeyspec:begin\n.*\n# honeyspec:end\n/, "").trimEnd(), own.trimEnd());
+    assert.match(install(vault), /^api: already installed$/m);
+  }
+});
+
+test("a hook run by another program in a folder named after a shell is left alone", () => {
+  const { vault, repo } = chosenVault();
+  const own = "#!/opt/sh/bin/python3\nprint('x')\n";
+  write(hookOf(repo), own, 0o755);
+  assert.match(install(vault), /^api: add the line by hand/m);
+  assert.strictEqual(read(hookOf(repo)), own);
+});
+
+test("a repo whose hooks folder is a file does not keep the others from getting the hook", () => {
+  const vault = makeVault("api", "web");
+  for (const r of ["api", "web"]) commitAll(path.join(vault, r), DATE);
+  choose(vault, "pre-commit");
+  fs.rmSync(path.join(vault, "api", ".git", "hooks"), { recursive: true, force: true });
+  fs.writeFileSync(path.join(vault, "api", ".git", "hooks"), "");
+  const out = install(vault);
+  assert.match(out, /^api: add the line by hand/m);
+  assert.match(out, /^web: installed$/m);
+});
+
+test("a comment after the choice does not count as the choice", () => {
+  const vault = makeVault("api");
+  addSetting(vault, "validation: [] # was [pre-commit]");
+  assert.strictEqual(node(vault, "validation.js", "choice", "--vault", ".").stdout.trim(), "none");
+});
+
+test("a repo that keeps its git directory outside the vault gets nothing", () => {
+  const { vault, repo } = chosenVault();
+  const outside = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-gitdir-")), "git");
+  git(repo, "init", "-q", `--separate-git-dir=${outside}`);
+  assert.match(install(vault), /^api: skipped/m);
+  assert.ok(!fs.existsSync(path.join(outside, "honeyspec")));
+});
+
+test("without Node the hook says so and lets the commit go on", { skip: process.platform === "win32" && "needs /bin/sh" }, () => {
+  const { repo } = installedVault("block");
+  const r = spawnSync("/bin/sh", [path.join(repo, ".git", "honeyspec", "pre-commit")], { cwd: repo, encoding: "utf8", env: { PATH: "/nonexistent" } });
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stderr, /Node\.js was not found/);
+});
