@@ -28,3 +28,11 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 This repo is part of the Honeyspec Hub Obsidian vault (`_Hub/Honeyspec Hub.md`). Specs and issues live in `docs/specs/`, not `.scratch/`, and every note follows `_Hub/Note-Conventions.md`: read it before you create or edit a note. Research goes in `docs/research/`, as `docs/agents/domain.md` says. The "Obsidian format" sections in `docs/agents/` override the paths above.
 <!-- honeyspec:end -->
+
+<!-- honeyspec:vault-begin -->
+## Obsidian vault
+
+This repo is also an Obsidian vault: `_Hub/` holds the system view, starting at `_Hub/Honeyspec Hub.md`.
+
+Read `_Hub/Note-Conventions.md` before you create or edit a markdown note here, and follow it. This includes notes written by the SDD's skills. The conventions only change how a file is written: frontmatter, links and file names. When a skill's template conflicts with them, keep the skill's sections and content and apply the conventions on top. Never change what a skill does.
+<!-- honeyspec:vault-end -->
