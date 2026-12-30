@@ -5,7 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { SCRIPTS, node } = require("./vault-helpers");
-const { read, write, feature, observeVault } = require("./speckit-helpers");
+const { read: readRaw, write, feature, observeVault } = require("./speckit-helpers");
+
+// git may check the templates out with CRLF.
+const read = (...p) => readRaw(...p).replace(/\r\n/g, "\n");
 
 const TEMPLATE = ["_Hub", "templates", "Epic template.md"];
 const says = (file) => {
