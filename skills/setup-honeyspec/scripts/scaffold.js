@@ -67,7 +67,7 @@ const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
 const { projectNote } = require("./vault-status");
 const { deriveIndexes, writeIndexes, featureFolders } = require("./indexes");
-const { TEMPLATE: EPIC_TEMPLATE, epicsIntro, epicProgress, vaultViews } = require("./epics");
+const { TEMPLATE: EPIC_TEMPLATE, epicsIntro, epicVars, vaultViews } = require("./epics");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
@@ -311,7 +311,7 @@ if (mode === "conventions") {
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
   vars.EPICS_INTRO = epicsIntro(singleRepo);
-  vars.EPIC_PROGRESS = epicProgress(profile);
+  Object.assign(vars, epicVars(profile));
   vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
   // A single-repo vault has no _Hub repo to ignore files in (the repo's own .gitignore does it) and no epics.

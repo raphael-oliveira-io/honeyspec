@@ -95,7 +95,9 @@ function check(filePath) {
     tags = props.get("tags") || "";
     const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
-    if (noteType === "epic" && /^(\[\s*\])?$/.test(props.get("features") ?? "-")) warning("'features' is empty, so the epic shows no tickets. List the feature slug of each spec that serves it.");
+    if (noteType === "epic" && /^(\[\s*\])?$/.test(props.get("features") ?? "-")) warning(observes(profile)
+      ? "'features' is empty, so the epic shows no progress. List the name of the index note of each feature that serves it, <project> - <feature>."
+      : "'features' is empty, so the epic shows no tickets. List the feature slug of each spec that serves it.");
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
   }

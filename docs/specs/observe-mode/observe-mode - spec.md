@@ -79,7 +79,7 @@ Following ADR 0007:
   - **Setup questions:** when no official profile matches, the setup offers "other SDD". It asks for the folder that holds one folder per feature, which files in it are specs and which is the task file, and a name for the SDD.
   - **What it writes:** the vault's own profile, stored as `_Hub/profile.json`, beside Note-Conventions, with `mode: observe`, `custom: true` and the globs. Note-Conventions records `sdd: custom`.
   - **Its index notes:** status is only "has tasks" or "no tasks", with no progress numbers.
-- **Epic view.** The Epic view from the status-history-and-epics spec also matches index notes (`note-type: index`, with `feature` in the epic's features), so observe-mode vaults show progress.
+- **Epic view.** In an observe-mode vault the Epic view from the status-history-and-epics spec matches index notes (`note-type: index`, with the index's name in the epic's features), so observe-mode vaults show progress.
 - **Steer mode unchanged.** Matt's profile gains `mode: steer` and nothing else.
 
 ## Testing Decisions
@@ -117,7 +117,7 @@ Following ADR 0007:
 
 - Decided in ADR 0007, which amends ADR 0001. The Spec Kit facts are in the Answer of other-sdds ticket 01 (Spec Kit v1.4.3). Glossary terms: **Steer mode**, **Observe mode**, **Index note**.
 - The vault block's placement comes from the other-agents spec (ADR 0006). If that lands later, this spec's block text goes into whichever file the scaffold writes the vault block to at that time.
-- The Epic view change depends on the status-history-and-epics spec. If epics land later, their view should match index notes from the start.
+- The Epic view change depends on the status-history-and-epics spec.
 
 ## Grill decisions
 
@@ -165,11 +165,17 @@ A subagent then ran the setup and a full Spec Kit cycle on a real project, and a
 | A `profile.json` edited by hand | Paths are cleaned and what follows from them is worked out again | The user may edit it, and a slash too many made the hook flag the SDD's files. | 07 |
 | A user's frontmatter key given twice by a merge | The index is damaged and waits for the user | Dropping one would lose their text. | 03 |
 
-Ticket 08 stays blocked. When it is built, the Epic view matches the feature **and** the project of an index, because two repos can have the same feature folder.
+Ticket 08 was built after the epics of status-history-and-epics. These were decided while building it:
+
+| Question | Decision | Why | Where |
+|---|---|---|---|
+| How an epic names a feature | By the name of its index, `<project> - <feature>` | Two repos can have the same feature folder. One name holds both the feature and the project, and it is the one its link uses. | ADR 0010, 08 |
+| One view file or one per profile | Each profile has its own `Epic.base` | A vault has one SDD, so it never has both tickets and indexes to show. Matt Pocock's view does not change. | 08 |
+| Who writes the epic | The user asks for it | Nothing tells Spec Kit's commands about epics (ADR 0004). | 08 |
 
 ## Tickets
 
-**Status:** 01–07 done → **next: 08**, which waits for status-history-and-epics 03
+**Status:** 01–08 done
 
 - [x] [[observe-mode-01-speckit-profile-and-detection|01-speckit-profile-and-detection]] · `done`
 - [x] [[observe-mode-02-core-rules-split|02-core-rules-split]] · `done`
@@ -178,4 +184,4 @@ Ticket 08 stays blocked. When it is built, the Epic view matches the feature **a
 - [x] [[observe-mode-05-observe-mode-setup|05-observe-mode-setup]] · `done`
 - [x] [[observe-mode-06-index-drift|06-index-drift]] · `done`
 - [x] [[observe-mode-07-custom-profile|07-custom-profile]] · `done`
-- [ ] [[observe-mode-08-epic-view-reads-indexes|08-epic-view-reads-indexes]] · `ready-for-agent` · blocked by 03, status-history-and-epics 03
+- [x] [[observe-mode-08-epic-view-reads-indexes|08-epic-view-reads-indexes]] · `done`

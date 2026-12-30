@@ -9,7 +9,7 @@ The vault's own profile is `_Hub/profile.json`. The hub scaffold writes it once,
 - **Index notes** in the features folder: one per feature, `<project> - <feature>.md`, and one per project, `<project> - specs.md`. They link the SDD's files. The status is only `has tasks` or `no tasks`: Honeyspec does not know how this SDD writes its tasks, so there are no progress numbers.
 - **A block in `AGENTS.md`** that tells the agent to run the `update-index` skill after each command of the SDD. `AGENTS.md` is created when the repo has none, and so is a `CLAUDE.md` that imports it. A `CLAUDE.md` that exists and does not import `AGENTS.md` gets the same block.
 - **The vault rules** at the vault's root, in `AGENTS.md` and `CLAUDE.md`. They say that the SDD's files stay as it writes them.
-- **Project note** `docs/<Repo>.md`, **one Bases view** `_Hub/Specs.base`, the graph colours, and section 6 of `_Hub/Note-Conventions.md`.
+- **Project note** `docs/<Repo>.md`, **one Bases view** `_Hub/Specs.base` (and `_Hub/Epic.base` with several repos, for goals that span them), the graph colours, and section 6 of `_Hub/Note-Conventions.md`.
 
 Do not pass `--feature` or `--glossary`.
 

@@ -5,7 +5,7 @@ status: accepted
 tags: [adr, honeyspec]
 created: 2026-12-30
 ---
-# Observe mode: index names, exemptions and where the block goes (amends 0006 and 0007)
+# Observe mode: index names, exemptions and where the block goes (amends 0004, 0006 and 0007)
 
 Back to [[honeyspec]]
 
@@ -22,6 +22,7 @@ Back to [[honeyspec]]
 - **The vault block goes in `AGENTS.md`,** which is created when missing. An SDD in observe mode has no config file that says which one its user's agent reads (0006). `CLAUDE.md` imports `AGENTS.md` when there is no `CLAUDE.md` yet, and holds the block itself when it exists and does not import it. In a single-repo vault the vault rules follow the same placement.
 - **"SDD configured" does not look at skills in observe mode.** Only the SDD's own files count. Observe mode never relies on the skills, and Spec Kit installs them in a different place, or as commands, for each of its agents. `.specify/init-options.json` already proves that `specify init` ran.
 - **A small skill, `update-index`, runs the index script.** The block is committed and shared, so it cannot name a path on one machine. It names the skill, and the hook's warning prints the full command.
+- **An epic lists a feature by its index's name,** `features: [<project> - <feature>, …]`, and links the index. 0004 lists feature slugs, which two Spec Kit repos can share, and expected the epic view to stay empty in observe mode. The indexes have what it needs, so each observe-mode profile has its own `Epic.base` over them, with status and, for Spec Kit, progress. The epic is still written when the user asks for it.
 
 ## Considered and rejected
 

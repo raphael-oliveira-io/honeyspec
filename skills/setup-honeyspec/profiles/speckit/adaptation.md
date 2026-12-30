@@ -10,7 +10,7 @@ Spec Kit's scripts find its files by name, so this profile is in **observe mode*
 - **A block in `AGENTS.md`**, between `<!-- honeyspec:begin -->` and `<!-- honeyspec:end -->`, that tells the agent to run the `update-index` skill after each Spec Kit command. `AGENTS.md` is created when the repo has none, and so is a `CLAUDE.md` that imports it. A `CLAUDE.md` that exists and does not import `AGENTS.md` gets the same block.
 - **The vault rules** at the vault's root, between `<!-- honeyspec:vault-begin -->` and `<!-- honeyspec:vault-end -->`, in `AGENTS.md` and `CLAUDE.md`. They say that Spec Kit's files stay as Spec Kit writes them.
 - **Project note** `docs/<Repo>.md`, which links the project's index.
-- **One Bases view** in `_Hub/`, `Specs.base`, over the index notes. A `.base` file that exists is never changed.
+- **One Bases view** in `_Hub/`, `Specs.base`, over the index notes. A vault of several repos also gets `Epic.base`, which the epic template embeds to show the features of a goal that spans projects. A `.base` file that exists is never changed.
 - **Graph colours** in `.obsidian/graph.json`, as in every vault. In a single-repo vault the index notes have their own colour.
 - **Section 6 of `_Hub/Note-Conventions.md`** from `conventions.md`, and the workflow of the entry note from `workflow.md` (first run in a vault only).
 

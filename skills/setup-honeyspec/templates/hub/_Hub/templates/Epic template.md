@@ -3,7 +3,7 @@ note-type: epic
 project: system
 tags: [epic, system]
 created: YYYY-MM-DD
-features: [<feature-slug>, <feature-slug>]
+features: [{{EPIC_FEATURE}}, {{EPIC_FEATURE}}]
 ---
 # <Goal>
 
@@ -13,5 +13,5 @@ Back to [[{{SYSTEM}}]]
 
 ## Specs
 
-- [[<feature-slug> - spec]]: <project>, <its part of the goal>
+- [[{{EPIC_SPEC}}]]: <project>, <its part of the goal>
 {{EPIC_PROGRESS}}

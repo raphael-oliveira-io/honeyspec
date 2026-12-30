@@ -21,6 +21,7 @@
     "tasks": "tasks.md",
     "progress": true
   },
+  "epic-view": { "file": "Epic.base", "view": "Progress" },
   "graph-colors": {
     "index": "#FF9A3C"
   },

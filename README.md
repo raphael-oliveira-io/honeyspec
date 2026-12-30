@@ -207,6 +207,7 @@ specs/
 
 A feature is `specifying` until `tasks.md` has tasks, then `in-progress`, and `done` when all of them are ticked. You can write your own notes in an index, outside its two markers: they are kept.
 
+- With several repos, ask the agent for an epic when a goal spans two or more of them. It is a note in `_Hub/epics/` that lists the features by the name of their index, and shows the status and progress of each.
 - One vault has one SDD: a vault uses Matt Pocock's skills or Spec Kit, not both.
 - Only folders directly inside `specs/` get an index.
 - When two branches each add a feature, the project's index can conflict. Run `/honeyspec:update-index` to solve it.

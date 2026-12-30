@@ -31,7 +31,7 @@ function loadProfile(id, vault) {
       // The user may have edited it by hand, so everything that follows from the answers is worked out again.
       const { folder, files, tasks } = own.features;
       const profile = customProfile({ name: String(own.name || "this SDD"), folder, specs: files, tasks });
-      return customProblem(profile.features) ? null : { ...profile, dir, "graph-colors": own["graph-colors"] || profile["graph-colors"] };
+      return customProblem(profile.features) ? null : { ...profile, dir, "epic-view": { file: "Epic.base", view: "Progress" }, "graph-colors": own["graph-colors"] || profile["graph-colors"] };
     } catch { return null; }
   }
   const file = path.join(dir, "profile.json");
