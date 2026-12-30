@@ -10,6 +10,9 @@ created: 2026-11-20
 
 Back to [[honeyspec]]
 
+> [!note] Amended
+> [[honeyspec-0009-each-agent-package-carries-its-hooks]] changes the tested agents, where the hooks come from and what `validation` holds.
+
 Matt Pocock's skills run in many agents (Codex, Cursor, Gemini CLI, Copilot) through `npx skills`. Most of sdd-vault was already portable: the blocks it appends to `docs/agents/` are what make the SDD's skills write in the vault format, in any agent that runs them, and its scripts are plain Node. Five things tied it to Claude Code:
 
 - the plugin packaging;

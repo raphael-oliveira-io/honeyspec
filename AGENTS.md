@@ -1,3 +1,14 @@
+## Branches
+
+- `main` holds only tested releases. Never commit or merge into it unless the user asks for a release.
+- Create feature branches from an up-to-date `develop` and merge them back into `develop`.
+- Specs, tickets and ADRs are merged into `develop` before implementation starts.
+- An urgent fix starts from `main` and is merged into both `main` and `develop`.
+- For each feature: branch from `develop`, open a pull request into `develop`, and wait for all GitHub checks to pass.
+- Then merge it locally with `--no-ff` and push. Never use GitHub's merge button.
+- After merging, list what the user needs to test by hand on `develop`.
+- Turn every bug found by hand into an automated test.
+
 ## Agent skills
 
 ### Issue tracker

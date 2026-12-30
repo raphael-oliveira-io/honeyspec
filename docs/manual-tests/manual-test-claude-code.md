@@ -1,0 +1,69 @@
+---
+note-type: note
+project: honeyspec
+tags: [note, honeyspec, manual-test]
+created: 2026-12-29
+---
+# Manual test: Claude Code
+
+Back to [[honeyspec]]
+
+Run it before each release. It takes one throwaway repo and covers what the automated tests cannot see: that the agent loads the plugin, runs its hooks and reads what they say. Leave the boxes unticked in git: tick them in a copy, or in the release's ticket.
+
+`<clone>` below is the full path of a clone of the Honeyspec repo, on the branch under test.
+
+> [!warning] A step fails
+> Write down the agent's version and what you saw instead. Every bug found here becomes an automated test.
+
+## You need
+
+- Claude Code installed and signed in.
+- Node.js 22 or later (`node --version`), git and Obsidian 1.9 or later.
+- An empty folder made a git repo: `git init -b main`, plus a short `README.md` that describes any small app. This is the test repo. Keep it out of the system's temporary folder: Claude Code did not load `CLAUDE.md` from there.
+
+## 1. Install
+
+- [ ] In a terminal, run `claude plugin install mattpocock-skills@claude-plugins-official`.
+  **Expected:** it is installed, or was already.
+- [ ] Open every session of this test with `claude --plugin-dir "<clone>"`, so it runs the version under test and not an installed release.
+  **Expected:** typing `/honeyspec:` offers `setup-honeyspec`, `update-vault` and `convert-existing`.
+
+## 2. Set up a vault
+
+Open a session in the test repo.
+
+- [ ] Run `/setup-matt-pocock-skills` and accept local markdown files as the issue tracker.
+  **Expected:** `docs/agents/` exists, and `CLAUDE.md` or `AGENTS.md` has a `## Agent skills` section.
+- [ ] Run `/honeyspec:setup-honeyspec` and answer that the repo itself is the vault.
+  **Expected:** it does not ask you to install or copy Matt's skills again, asks the setup questions one at a time, and finishes with no validator problem.
+- [ ] Open the folder as a vault in Obsidian.
+  **Expected:** the entry note in `_Hub/` links to the project note, and the graph shows them connected.
+- [ ] Ask "which note conventions apply here?" in a new session, without letting it open files.
+  **Expected:** it already knows them, because `CLAUDE.md` imports `_Hub/Note-Conventions.md`.
+
+## 3. Write a spec and tickets
+
+- [ ] Fill in the brief in `docs/specs/<feature>/`. Run `/grill-with-docs` on it, then `/to-spec` and `/to-tickets`. Two tickets are enough.
+  **Expected:** the spec and tickets are in `docs/specs/<feature>/` with the vault's names and frontmatter, and the spec has a `## Tickets` checklist. Nothing is left in `.scratch/`.
+
+## 4. The note check
+
+- [ ] Ask: "Create `docs/bad.md` containing only `# Bad`. Do not fix it. Then quote what the hook told you."
+  **Expected:** the agent quotes the hook: missing frontmatter and missing `Back to` line.
+- [ ] Ask it to fix the note and link it from the project note, then to make one more small edit to it.
+  **Expected:** after the last edit, the hook says nothing.
+- [ ] Ask it to delete `docs/bad.md` and its link.
+
+## 5. The session-start warning and the update
+
+- [ ] By hand, delete everything from `<!-- honeyspec:begin -->` to `<!-- honeyspec:end -->` in `docs/agents/domain.md`. Open a **new** session in the test repo and ask: "Is anything wrong with this vault?"
+  **Expected:** the agent already knows that the vault blocks are missing in `docs/agents/domain.md`, and suggests the update.
+- [ ] Run `/honeyspec:update-vault` and accept the repairs.
+  **Expected:** the block is back and the repo is reported as up to date.
+- [ ] Open another new session and ask the same question.
+  **Expected:** no warning.
+
+## 6. Clean up
+
+- [ ] Close the sessions. `--plugin-dir` installs nothing, so there is nothing to uninstall.
+- [ ] Delete the test repo.

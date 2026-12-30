@@ -12,129 +12,150 @@ Back to [[honeyspec]]
 
 ## Problem Statement
 
-Matt Pocock's skills run in many agents (Codex, Cursor, Gemini CLI, Copilot), but sdd-vault works fully only in Claude Code.
+This describes version 0.2.x, before this feature.
+
+Matt Pocock's skills run in many agents (Codex, Antigravity CLI, Cursor, Copilot), but Honeyspec worked fully only in Claude Code.
 
 - Someone who installed the skills with `npx skills` into `.agents/skills/` gets stuck at the setup's SDD check, which asks them to copy the skills into `.claude/skills/`.
-- Installing sdd-vault itself with `npx skills` does not work. The setup skill looks for its profiles outside its own folder, so it finds none.
+- Installing Honeyspec itself with `npx skills` does not work. The setup skill looks for its profiles outside its own folder, so it finds none.
 - The vault rules sit in a `CLAUDE.md` that loads Note-Conventions through an `@` import, which other agents do not follow. In a vault of several repos, that file is in the parent folder, above the repo's git root, which Codex never reads.
 - Notes written in another agent are never checked. The note hook is a Claude Code PostToolUse hook, and nothing else validates them.
 
 ## Solution
 
-Following ADR 0006:
+Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspec-0009-each-agent-package-carries-its-hooks]]:
 
-- **Setup and update from any agent.** The setup skill carries its profiles, so both skills work when installed with `npx skills`. `update-vault` still finds the setup scripts in the sibling folder.
-- **SDD detection.** The SDD counts as configured when Matt's skills are in any agent's skill folder that the profile lists. The copy step appears only for Claude Code users whose skills sit only in `.agents/skills/`.
+- **Setup and update from any agent.** The setup skill carries its profiles, so the skills work when installed with `npx skills`. `update-vault` finds the setup scripts in the sibling folder.
+- **SDD detection.** The SDD counts as configured when Matt's skills are where the running agent reads them: in the repo, or, outside Claude Code, installed for the user. The copy step appears only for Claude Code users whose skills sit only in `.agents/skills/`.
 - **Rules where the agent reads them.**
-  - The vault rules go in whichever of `CLAUDE.md` or `AGENTS.md` holds the SDD's "Agent skills" block, as a plain instruction to read Note-Conventions. The `@` import stays only in `CLAUDE.md`.
+  - The vault rules go in whichever of `CLAUDE.md` or `AGENTS.md` holds the SDD's "Agent skills" block, as a plain instruction to read Note-Conventions. Claude Code also gets them through `@` imports in `CLAUDE.md`.
   - A vault of several repos gets a root `AGENTS.md` beside its `CLAUDE.md`.
-  - When the setup sees `.gemini/`, it says to point Gemini CLI's `context.fileName` at `AGENTS.md`.
-- **Validation for any agent.** The setup offers an opt-in git pre-commit hook that runs the note checks on staged notes, and, for Gemini CLI, an `AfterTool` hook adapter. The choice is recorded in Note-Conventions. A trigger missing from a repo is reported as drift, and `update-vault` reinstalls it.
-- **Testing.** Gemini CLI is tested end to end on the example vault, and Codex too if the plan allows. The README says which agents are tested and which are expected.
+- **Hooks in each agent's package.** Claude Code, Codex and Antigravity CLI each install a package from this repo that brings the note check and the session-start warning.
+- **Pre-commit for everything else.** The setup offers an opt-in git pre-commit hook that runs the note checks on staged notes. The choice is recorded in Note-Conventions. A missing or old hook is reported as drift, and `update-vault` reinstalls it.
+- **Testing.** Claude Code, Codex (in the desktop app) and Antigravity CLI are each tested by hand with a checklist of their own.
+
+### Releases
+
+- **0.3.0:** everything except the pre-commit hook. It waits for the manual tests in the Codex app and Antigravity CLI.
+- **The next version:** the pre-commit hook and its choice in the setup (tickets 05 and 07).
 
 ## User Stories
 
-1. As a Codex or Gemini CLI user who installed Matt's skills with `npx skills`, I want the setup to accept them where they are, so that I am not told to copy them into a Claude folder.
-2. As a Claude Code user whose skills are only in `.agents/skills/`, I want to be told to copy them into `.claude/skills/`, so that Claude Code can see them.
-3. As a user of another agent, I want to install sdd-vault with `npx skills`, so that I get the setup and update skills the same way I got Matt's.
-4. As a user who installed with `npx skills`, I want the setup to find its profiles and templates, so that it runs as it does from the plugin.
-5. As a user who installed with `npx skills`, I want `update-vault` to find the setup scripts in the sibling folder, so that updates work too.
+1. As a user of another agent who installed Matt's skills with `npx skills`, I want the setup to accept them where they are, so that I am not told to copy them into a Claude folder.
+2. As a user of another agent who installed Matt's skills for my user, I want the setup to accept them, so that I am not told to install them again.
+3. As a Claude Code user whose skills are only in `.agents/skills/`, I want to be told to copy them into `.claude/skills/`, so that Claude Code can see them.
+4. As a user of another agent, I want to install Honeyspec with `npx skills`, so that I get its skills the same way I got Matt's.
+5. As a user who installed with `npx skills`, I want the setup and `update-vault` to find their scripts, profiles and templates, so that they run as they do from the plugin.
 6. As a Claude Code user, I want the plugin to keep working as before, hooks included, so that nothing regresses.
-7. As a user whose SDD block is in `AGENTS.md`, I want the vault rules written there, so that my agent reads them.
-8. As a user whose SDD block is in `CLAUDE.md`, I want the vault rules written there, with the `@` import kept, so that Claude Code keeps loading Note-Conventions automatically.
-9. As a user of an agent that does not follow `@` imports, I want a plain instruction to read Note-Conventions, so that my agent follows the conventions anyway.
-10. As a user running setup or `update-vault` at the root of a vault of several repos, I want a root `AGENTS.md` with the vault rules, so that agents opened there know the vault.
-11. As a Codex user working inside one repo, I want that repo's own files to carry everything I need, so that nothing depends on a file above the git root.
-12. As a Gemini CLI user, I want the setup to tell me to point `context.fileName` at `AGENTS.md` when it sees `.gemini/`, so that Gemini reads the same instructions.
-13. As a Gemini CLI user, I want the plugin never to write a `GEMINI.md`, so that my context settings stay mine.
-14. As a user of any agent, I want the setup to offer a pre-commit hook that checks my notes, so that broken notes are caught before they are committed.
-15. As a user, I want the pre-commit hook to warn and not block by default, so that a false alarm never stops a commit.
-16. As a user with `hook-mode: block`, I want the pre-commit hook to block commits with note errors, so that the strict mode works outside Claude Code too.
-17. As a user, I want the pre-commit hook to give the done review and the `status-history` check for tickets whose status changed in the commit, so that those checks work outside Claude Code.
-18. As a user with my own pre-commit hook, I want the setup to add its call in a marked block without overwriting mine, so that my hook keeps working.
-19. As a user with husky or `core.hooksPath`, I want the setup to show me the line to add and change nothing, so that it does not fight my hook manager.
-20. As a Gemini CLI user, I want the setup to offer a hook that checks notes as Gemini writes them, so that I get the same feedback Claude Code users get.
-21. As a Gemini CLI user with my own settings, I want the setup to add its hook beside what is there, so that my configuration is kept.
-22. As a user, I want the setup to ask before installing any trigger, so that nothing is added to my git or agent configuration without my yes.
-23. As a user who clones a repo again, I want the vault status to say that the validation I chose is missing there, so that I notice.
-24. As a user, I want `update-vault` to reinstall the triggers I chose, so that one command fixes every repo.
-25. As a user, I want the README to say which agents are tested and which are only expected, so that I know what to rely on.
-26. As a maintainer, I want a manual checklist for Gemini CLI on the example vault, so that each release is checked on a second agent.
+7. As a Codex user, I want to install Honeyspec as a plugin with its hooks, so that my notes are checked as Codex writes them.
+8. As a Codex app user, I want to be told where to review and trust the plugin's hooks, so that they are not silently skipped.
+9. As an Antigravity CLI user, I want to install Honeyspec from GitHub with hooks that fire, so that I get the same feedback Claude Code users get.
+10. As a user whose SDD block is in `AGENTS.md`, I want the vault rules written there, so that my agent reads them.
+11. As a Claude Code user whose SDD block is in `AGENTS.md`, I want `CLAUDE.md` to import both that file and Note-Conventions, so that the conventions keep loading automatically.
+12. As a user whose SDD block is in `CLAUDE.md`, I want the vault rules written there, with the `@` import kept, so that nothing changes for me.
+13. As a user of an agent that does not follow `@` imports, I want a plain instruction to read Note-Conventions, so that my agent follows the conventions anyway.
+14. As a user with an existing vault, I want `update-vault` to put the rules where my agent reads them, so that I do not have to set the vault up again.
+15. As a user running setup or `update-vault` at the root of a vault of several repos, I want a root `AGENTS.md` with the vault rules, so that agents opened there know the vault.
+16. As a user working inside one repo, I want that repo's own files to carry everything I need, so that nothing depends on a file above the git root.
+17. As a Gemini CLI user, I want to be told to point `context.fileName` at `AGENTS.md`, and never to have a `GEMINI.md` written, so that my context settings stay mine.
+18. As a user of any agent, I want the setup to offer a pre-commit hook that checks my notes, and to install nothing without my yes, so that broken notes are caught before they are committed.
+19. As a user, I want the pre-commit hook to warn and not block by default, so that a false alarm never stops a commit.
+20. As a user with `hook-mode: block`, I want the pre-commit hook to block commits with note errors, so that the strict mode works in every agent.
+21. As a user, I want the pre-commit hook to give the done review and the `status-history` check for tickets whose status changed in the commit, so that those checks work without an agent hook.
+22. As a user with my own pre-commit hook, I want the setup to add its call in a marked block without overwriting mine, so that my hook keeps working.
+23. As a user with husky or `core.hooksPath`, I want the setup to show me the line to add and change nothing, so that it does not fight my hook manager.
+24. As a user, I want the pre-commit hook to keep working after the plugin updates, so that a commit never fails because a folder moved.
+25. As a user who clones a repo again, I want the vault status to say that the validation I chose is missing there, and `update-vault` to reinstall it, so that one command fixes every repo.
+26. As a user, I want the README to say which agents are tested and which are only expected, so that I know what to rely on.
+27. As a maintainer, I want a manual checklist in English for each tested agent, so that each release is checked the same way in all of them.
 
 ## Implementation Decisions
 
-- **Profile location.** The profiles move inside the setup skill's folder, beside its templates. The profile loader and the plugin both use that location, so the skill folder is self-contained.
-- **Sibling scripts.** `update-vault` describes its scripts as the sibling setup skill's scripts, which holds both in the plugin and in an `npx skills` install. No code change beyond its wording.
-- **SDD check.** The profile's skill check lists the folders it accepts: `.claude/skills/`, `.agents/skills/`, and the per-agent skill folders `npx skills` uses. Finding all the required skills in any of them counts, and so does the enabled Claude plugin. The copy step is offered only when the skills are found nowhere Claude Code reads but are in `.agents/skills/`, and the step says it is for Claude Code.
+- **Profile location.** The profiles live inside the setup skill's folder, beside its templates, so the skill folder is self-contained.
+- **Sibling scripts.** `update-vault` describes its scripts as the sibling setup skill's scripts, which holds both in a plugin and in an `npx skills` install.
+- **SDD check.**
+  - The setup says which kind of agent runs it: Claude Code or another.
+  - Claude Code counts skills in `.claude/skills/` or the enabled plugin. Other agents count any folder the profile lists.
+  - When the skills are not in the repo, the agent looks at the skills available in its session, and outside Claude Code also in its user-level skill folders, because some agents do not list the skills that only the user can call. In Claude Code they must carry the plugin's prefix. In another agent, the required skills count with or without a prefix.
+  - The copy step is offered only in Claude Code, when the skills are in `.agents/skills/` and nowhere Claude Code reads.
 - **Rules placement.**
-  - **Which file:** the scaffold puts the vault rules in the file that holds the SDD's config block, `CLAUDE.md` or `AGENTS.md`. In a single-repo vault that is the repo's own file. In a vault of several repos, the root gets both `CLAUDE.md` and `AGENTS.md`, each with the same managed block.
-  - **The instruction:** the block says, in plain words, to read `_Hub/Note-Conventions.md` before writing notes. Only in `CLAUDE.md` does it add the `@` import.
-  - **Drift:** `vault-status` treats the root `AGENTS.md` block like the existing managed blocks, so a missing or outdated one is drift.
-- **Gemini context.** When a repo has `.gemini/`, the setup tells the user to set `context.fileName` to `AGENTS.md`, and the README says the same. Nothing is written to Gemini's context settings.
-- **Validation script.** One new script with three commands:
+  - **Which file:** in a single-repo vault, the scaffold puts the vault rules in the file that holds the SDD's config block, `CLAUDE.md` or `AGENTS.md`. In a vault of several repos, each repo's block already goes in that file, and the vault's root gets both `CLAUDE.md` and `AGENTS.md`.
+  - **The instruction:** the rules say, in plain words, to read `_Hub/Note-Conventions.md` before writing notes. `AGENTS.md` never gets an `@` import.
+  - **Claude Code beside `AGENTS.md`:** `CLAUDE.md` holds two imports, `@AGENTS.md` and `@_Hub/Note-Conventions.md`. It is created when missing. An existing one keeps its content and gains only the import it lacks, in a marked block. A repo that keeps the file at `.claude/CLAUDE.md` gets them there, with paths relative to it.
+  - **Drift:** `vault-status` reports the vault rules when they are missing, outdated or in the wrong file, in a single-repo vault and at the root of a vault of several repos. `update-vault` fixes them, and removes the old block from `CLAUDE.md` when it moves the rules to `AGENTS.md`.
+- **Gemini context.** When a repo has `.gemini/`, the setup tells the user to set Gemini CLI's `context.fileName` to `AGENTS.md`, and the README says the same. Nothing is written to Gemini's settings. Antigravity CLI reads `AGENTS.md` by itself.
+- **Shared checks.** The check functions take a file and return problems and context. Every hook and the pre-commit command call them, and only input and output differ.
+- **Codex package.** `.codex-plugin/plugin.json` points at the shared skills and at `hooks/codex-hooks.json`. The hook reads every note from an `apply_patch`, and skips deleted ones.
+- **Antigravity package.** `.antigravity-plugin/plugin.json` and a `hooks.json` at the repo's root, which is the only place Antigravity reads a plugin's hooks from.
+  - **Commands** use paths relative to the plugin's root, because Antigravity runs them from there.
+  - **`PostToolUse`:** the written file is in `toolCall.args`. The only documented way to answer is `overwriteResult`, which replaces the tool's result, so the hook returns the original result followed by the problems. With nothing to say it returns `{}`. This needs `agy` 1.5.22 or later.
+  - **`SessionStart`:** the warning goes back through `injectSteps`.
+  - **Blocking:** Antigravity ignores a hook that fails, so `hook-mode: block` only warns there.
+- **Gemini CLI package.** Removed: the build script, its test, its `package.json` command and the release workflow.
+- **Validation script** (next version). One new script with two commands:
   - **`install`:**
-    - writes the chosen triggers for a repo;
-    - for the pre-commit hook, creates the hook, or adds a marked block to an existing one;
-    - when husky or `core.hooksPath` is in use, writes nothing and prints the line to add;
-    - for Gemini CLI, adds an `AfterTool` hook matching `write_file|replace` to the repo's Gemini settings, merged with what is there.
+    - copies the scripts and profiles it needs into the repo's git directory, so a plugin update cannot break the hook;
+    - creates the pre-commit hook, or adds a marked block to an existing one;
+    - when husky or `core.hooksPath` is in use, does not change the hooks and prints the line to add.
   - **`pre-commit`:**
     - runs the note checks on the staged notes, using the same rules as the note hook;
     - adds the done review and the `status-history` check for tickets whose status differs from `HEAD`;
     - prints problems and exits 0, or 1 when `hook-mode: block` and there is an error.
-  - **`gemini-hook`:** reads Gemini's hook input, runs the same checks as the Claude note hook (done review included), and writes Gemini's hook output: context for the agent, never blocking, as with Claude.
-- **Recording the choice.** Note-Conventions gains `validation: [pre-commit, gemini-hook]`, listing the chosen triggers, or empty. The setup asks once per vault for the pre-commit hook, and per repo for Gemini CLI when it detects `.gemini/` or the user says they use it. Then it runs `install` for each repo.
-- **Drift.** `vault-status` reports a repo where a chosen trigger is missing as a new drift kind. `update-vault` fixes it by running `install`.
-- **Shared checks.** The pre-commit and Gemini commands call the same check functions as the Claude note hook. Only input and output differ.
-- **README.** It lists Claude Code as fully supported, Gemini CLI as tested (and Codex if tested), and the other agents as expected. It gives the minimum Gemini CLI setting for `AGENTS.md`.
+- **Recording the choice** (next version). Note-Conventions gains `validation: [pre-commit]`, or an empty list. The setup asks once per vault, then runs `install` for each repo.
+- **Validation drift** (next version). `vault-status` reports a repo where the chosen hook is missing or its copy of the scripts is old. `update-vault` fixes it by running `install`.
+- **README.** It lists Claude Code, the Codex app and Antigravity CLI as tested, and the other agents, Gemini CLI included, as expected through `npx skills` with no automatic check.
 
 ## Testing Decisions
 
 - Tests check external behaviour: what each script writes and prints, and how it exits, on throwaway vaults and repos.
 - **Scaffold** (prior art: the scaffold tests):
-  - **Rules placement:** a repo whose SDD block is in `AGENTS.md` gets the vault rules there, with no `@` import. A repo with the block in `CLAUDE.md` gets them there, with the import.
-  - **Root files:** a vault of several repos gets both root files with the same block.
-  - **Profiles:** existing tests keep passing with the profiles inside the skill folder.
-- **Vault status** (prior art: the vault-status tests):
-  - **SDD detection:** skills only in `.agents/skills/` count as configured.
-  - **Copy step:** it appears only in the Claude-only case.
-  - **Root `AGENTS.md`:** a missing one is drift.
-  - **Validation triggers:** a chosen pre-commit or Gemini hook missing from a repo is drift, and a repo matching the choice is up to date.
-- **Validation script as a process** (new; follows the hook tests and the real-git helper from done-review ticket 01):
+  - **Rules placement:** a repo whose SDD block is in `AGENTS.md` gets the vault rules there with no `@` import, and a `CLAUDE.md` with the two imports. A repo with the block in `CLAUDE.md` gets the rules there, with the import.
+  - **Root files:** a vault of several repos gets both root files with the same rules, and the import only in `CLAUDE.md`.
+  - **Self-contained:** a copy of only the skill folders scaffolds a vault.
+- **SDD check** (prior art: the check-sdd tests): skills in `.agents/skills/` count for another agent, user-level skills count for another agent with no prefix, and the copy step appears only for Claude Code.
+- **Vault status** (prior art: the vault-status tests): vault rules that are missing, outdated or in the wrong file are drift, and so is a missing root `AGENTS.md`.
+- **Hooks as a process** (prior art: the note hook tests): input shaped like each agent's returns output shaped like that agent's, with the same problems the Claude hook reports.
+- **Manifests:** every agent's manifest has the same name and version, and every hook command runs a script that exists.
+- **Validation script as a process** (next version; uses the real-git helper from done-review ticket 01):
   - **`install`:**
     - creates a pre-commit hook;
     - adds a marked block to an existing one without losing its content;
-    - writes nothing under `core.hooksPath` and prints the line;
-    - merges the Gemini hook into existing Gemini settings;
-    - running it twice changes nothing.
+    - under `core.hooksPath`, leaves the hooks alone and prints the line;
+    - running it twice changes nothing;
+    - the hook still works after the folder it was installed from is gone.
   - **`pre-commit`,** through a real `git commit` in a temp repo:
     - a staged note with a format error warns and the commit succeeds;
     - with `hook-mode: block`, the commit fails;
     - a staged ticket moved to done gets the done review.
-  - **`gemini-hook`:** Gemini-shaped input for a note write returns Gemini-shaped output with the same problems the Claude hook reports.
-- **Manual:** Gemini CLI end to end on the example vault (setup, a spec and tickets through Matt's skills, the hook firing, `update-vault`) joins the manual test checklist.
+- **Manual:** one checklist in English per tested agent, with the setup, a spec and tickets through Matt's skills, the hook firing on a bad note, and `update-vault`. Automated tests cannot show that an agent fires the hook.
 
 ## Out of Scope
 
-- Hook adapters for Codex, Cursor, Copilot or other agents.
-- A session-start drift warning outside Claude Code.
+- Hooks for agents other than Claude Code, Codex and Antigravity CLI.
+- A Gemini CLI extension.
 - Writing `GEMINI.md` or any agent's context settings.
 - Relying on a file above a repo's git root for sessions inside the repo.
-- Packaging for marketplaces other than the Claude plugin and `npx skills`.
+- Submitting the plugin to Codex's or Antigravity's public directory.
 
 ## Further Notes
 
-- Decided in ADR 0006, which amends ADR 0001's definition of "SDD configured" and its rules placement.
-- The done review (done-review spec) and the `status-history` check (status-history-and-epics spec) must run through the shared check functions, so the pre-commit and Gemini commands get them without extra work. If those specs land later, their tickets should add the checks there, not in the Claude hook alone.
+- Decided in ADR 0006, which amends ADR 0001's definition of "SDD configured" and its rules placement, and in ADR 0009, which amends 0006.
+- Reviewed on 2026-12-29 against the code already on the `other-agents` branch (0.3.0). Most of it had been built before the review.
+- Checked on 2026-12-29 with `agy` 1.4.12: `agy plugin install` accepts the Claude plugin and reports its hooks as installed, but copies them in Claude's format. A scratch copy with the Antigravity package described above passed `agy plugin validate` and installed. Later that day, with `agy` 1.6.5, the package's two hooks reached the agent in a real session.
+- The done review (done-review spec) and the `status-history` check (status-history-and-epics spec) must run through the shared check functions, so every agent's hook and the pre-commit command get them without extra work. If those specs land later, their tickets should add the checks there, not in the Claude hook alone.
 
 ## Tickets
 
-**Status:** none done → **next: 01**
+**Status:** 01–04, 06, 08–10 done → **next: 11**
 
-- [ ] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `ready-for-agent`
-- [ ] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `ready-for-agent`
-- [ ] [[other-agents-03-rules-in-the-sdd-file|03-rules-in-the-sdd-file]] · `ready-for-agent`
-- [ ] [[other-agents-04-checks-apart-from-claude-io|04-checks-apart-from-claude-io]] · `ready-for-agent`
-- [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · blocked by 04
-- [ ] [[other-agents-06-gemini-hook-adapter|06-gemini-hook-adapter]] · `ready-for-agent` · blocked by 04, 05
-- [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05, 06
-- [ ] [[other-agents-08-readme-and-gemini-checklist|08-readme-and-gemini-checklist]] · `ready-for-agent` · blocked by 01, 02, 03, 07
+- [x] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `done`
+- [x] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `done`
+- [x] [[other-agents-03-rules-in-the-sdd-file|03-rules-in-the-sdd-file]] · `done`
+- [x] [[other-agents-04-checks-apart-from-claude-io|04-checks-apart-from-claude-io]] · `done`
+- [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · next version
+- [x] [[other-agents-06-antigravity-package|06-antigravity-package]] · `done`
+- [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05 · next version
+- [x] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `done`
+- [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
+- [x] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `done`
+- [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human`

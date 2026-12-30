@@ -11,6 +11,9 @@
 //   missing-blocks   some profile block is absent
 //   outdated-blocks  every block is there but some differ from the installed profile's text
 //   not-registered   the repo has no project note, or the entry note does not link it
+//   vault-rules      the vault rules are missing, outdated or in the wrong file at the vault's root (rules lists the
+//                    files to change; see rules.js). In a vault of several repos the root is not a repo, so it has an
+//                    entry of its own, with folder "." and no project, only while this is wrong
 //   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
 // A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
 //
@@ -24,6 +27,7 @@ const { loadProfile, vaultSdd } = require("./profile");
 const { checkSdd } = require("./check-sdd");
 const { findVault, detectGlossary, entryNote, profileBlocks, blockIn } = require("./vault");
 const { hideNotice } = require("./hide");
+const { planRules } = require("./rules");
 
 // The project note in a repo's docs/ folder: { name, project } from its file name and `project:` field.
 function projectNote(repoDir) {
@@ -71,7 +75,7 @@ function vaultStatusWithNotices(vault) {
   return vaultStatus(vault).map((s) => ({ ...s, notices: [hideNotice(vault, s.folder, profile)].filter(Boolean) }));
 }
 
-// [{ folder, repo, project, states, blocks, steps }] for every repo of the vault, or [] outside a honeyspec vault.
+// [{ folder, repo, project, states, blocks, rules, steps }] for every repo of the vault, or [] outside a honeyspec vault.
 function vaultStatus(vault) {
   vault = path.resolve(vault);
   const sdd = vaultSdd(vault);
@@ -80,13 +84,16 @@ function vaultStatus(vault) {
   const entry = entryNote(vault);
   const entryText = entry ? fs.readFileSync(path.join(vault, "_Hub", entry), "utf8") : "";
 
+  // In a single-repo vault the repo's own files carry the vault rules.
+  const rules = isSingle(vault) ? rulesToFix(vault, profile, entry) : [];
+
   return vaultRepos(vault, entry).map((folder) => {
     const repoDir = path.join(vault, folder);
     const note = projectNote(repoDir);
     const repo = note?.name || path.basename(repoDir);
     // Whether the SDD's setup ran in the repo. This also runs in a hook, where nobody can say which plugins are on.
     const sddCheck = checkSdd(profile, repoDir, "yes");
-    if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], steps: sddCheck.steps };
+    if (!sddCheck.ok) return { folder, repo, project: note?.project, states: ["no-sdd"], blocks: [], rules: [], steps: sddCheck.steps };
 
     const vars = {
       HUB: path.relative(repoDir, path.join(vault, "_Hub")).split(path.sep).join("/"),
@@ -111,23 +118,46 @@ function vaultStatus(vault) {
     if (missing.length) states.push("missing-blocks");
     else if (outdated.length) states.push("outdated-blocks");
     if (!note || !entryText.includes(`[[${note.name}]]`)) states.push("not-registered");
+    if (rules.length) states.push("vault-rules");
     if (!states.length) states.push("up-to-date");
-    return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, steps: [] };
+    return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, rules, steps: [] };
   });
+}
+
+const isSingle = (vault) => fs.existsSync(path.join(vault, ".git"));
+
+// The root files whose vault rules have to change. Without an entry note the rules have nothing to point to.
+const rulesToFix = (vault, profile, entry) => (entry ? planRules(vault, profile, entry.replace(/\.md$/, "")).map((r) => r.file) : []);
+
+// The root of a vault of several repos, as a list of one entry shaped like a repo's while its vault rules need fixing,
+// and empty otherwise. It is no repo, so vaultStatus leaves it out.
+function rootStatus(vault) {
+  vault = path.resolve(vault);
+  const profile = loadProfile(vaultSdd(vault) || "");
+  if (!profile || isSingle(vault) || !fs.existsSync(path.join(vault, ".obsidian"))) return [];
+  const rules = rulesToFix(vault, profile, entryNote(vault));
+  return rules.length ? [{ folder: ".", repo: "The vault folder", states: ["vault-rules"], blocks: [], rules, steps: [], notices: [] }] : [];
 }
 
 const DESCRIBE = {
   "missing-blocks": "the vault blocks are missing",
   "outdated-blocks": "the vault blocks are outdated",
   "not-registered": "it is not registered in the Hub",
+  "vault-rules": "the vault rules are missing, outdated or in the wrong file",
 };
+
+// The files a repo's states are about, in brackets, or "".
+function files(s) {
+  const all = [...new Set([...s.blocks, ...s.rules])];
+  return all.length ? ` (${all.join(", ")})` : "";
+}
 
 // One repo's problem in words, or "" when it is up to date.
 function describe(s) {
   if (s.states.includes("up-to-date")) return "";
   if (s.states.includes("no-sdd")) return `${s.repo} does not have the SDD set up yet: ${s.steps.join(" ")}`;
   const what = s.states.map((st) => DESCRIBE[st]).join(" and ");
-  return `${s.repo} is not in the vault format: ${what}${s.blocks.length ? ` (${s.blocks.join(", ")})` : ""}.`;
+  return `${s.repo} is not in the vault format: ${what}${files(s)}.`;
 }
 
 // The warning for a session or a write in dir, or "" when there is nothing to say. Inside a repo it covers that
@@ -136,7 +166,7 @@ function driftWarning(dir) {
   const vault = findVault(dir);
   if (!vault) return "";
   const status = vaultStatus(vault);
-  const single = fs.existsSync(path.join(vault, ".git"));
+  const single = isSingle(vault);
   const action = single
     ? "Tell the user, and to run /honeyspec:update-vault here to fix it."
     : `Tell the user, and to open a session in the vault folder (${vault}) and run /honeyspec:update-vault to fix it.`;
@@ -145,14 +175,14 @@ function driftWarning(dir) {
     const rel = path.relative(path.join(vault, s.folder), here);
     return !rel.startsWith("..") && !path.isAbsolute(rel);
   };
-  const repo = single ? status[0] : status.filter((s) => s.folder !== "." && inside(s)).sort((a, b) => b.folder.length - a.folder.length)[0];
+  const repo = single ? status[0] : status.filter(inside).sort((a, b) => b.folder.length - a.folder.length)[0];
   if (repo) {
     const text = describe(repo);
     if (!text) return "";
     return repo.states.includes("no-sdd") ? `honeyspec: ${text}` : `honeyspec: ${text} ${action}`;
   }
   if (here !== vault) return "";
-  const lines = status.map(describe).filter(Boolean);
+  const lines = [...rootStatus(vault), ...status].map(describe).filter(Boolean);
   if (!lines.length) return "";
   return `honeyspec: repos of this vault that need attention:\n${lines.map((l) => `- ${l}`).join("\n")}\n` +
     `Tell the user, and to run /honeyspec:update-vault in this folder to fix the vault format (repos without the SDD need its own setup first).`;
@@ -167,11 +197,12 @@ function describeNotice({ notice, add, remove }) {
 function main() {
   const i = process.argv.indexOf("--vault");
   if (i === -1) { console.error("Usage: vault-status.js --vault <dir> [--json]"); return 1; }
-  const status = vaultStatusWithNotices(path.resolve(process.argv[i + 1]));
+  const vault = path.resolve(process.argv[i + 1]);
+  const status = [...rootStatus(vault), ...vaultStatusWithNotices(vault)];
   if (process.argv.includes("--json")) { console.log(JSON.stringify(status, null, 2)); return 0; }
   for (const s of status) {
-    const detail = s.states.includes("no-sdd") ? `: ${s.steps.join(" ")}` : s.blocks.length ? ` (${s.blocks.join(", ")})` : "";
-    console.log(`${s.repo} (${s.folder === "." ? "this repo" : s.folder + "/"}): ${s.states.join(", ")}${detail}`);
+    const detail = s.states.includes("no-sdd") ? `: ${s.steps.join(" ")}` : files(s);
+    console.log(`${s.repo} (${s.folder === "." ? "this folder" : s.folder + "/"}): ${s.states.join(", ")}${detail}`);
     for (const n of s.notices) console.log(`  ${describeNotice(n)}`);
   }
   return 0;

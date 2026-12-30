@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 04: Note checks apart from Claude's hook I/O
@@ -15,5 +15,5 @@ Back to [[other-agents - spec]]
 
 See [[other-agents - spec|the spec]].
 
-- [ ] All existing hook tests pass unchanged
-- [ ] The check functions can be called without Claude's hook input
+- [x] All existing hook tests pass unchanged
+- [x] The check functions can be called without Claude's hook input

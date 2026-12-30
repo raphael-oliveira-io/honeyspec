@@ -21,4 +21,4 @@ flowchart LR
 
 ## Projects
 
-- [[honeyspec]]: Claude Code plugin that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook.
+- [[honeyspec]]: Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a system of one or more repos developed with an SDD, with notes validated by a hook.

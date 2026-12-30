@@ -63,7 +63,7 @@ File names:
 - **Spec, brief, map**: `docs/specs/<feature>/<feature> - spec.md`, `<feature> - brief.md`, `<feature> - map.md`
 - **Ticket**: `docs/specs/<feature>/issues/<feature>-NN-<slug>.md`
 - **ADR**: `<project>-NNNN-<slug>.md` in the repo's `docs/adr/`. System ADRs are `system-NNNN-<slug>.md` in `_Hub/adr/`. Each folder has its own numbering: a new ADR takes the number after the highest one there, counting ADRs with or without the prefix.
-- **Exception:** the project glossary keeps the name the skills require, `GLOSSARY.md` (and `GLOSSARY-MAP.md` in multi-context repos). Link it by path: `[[<Repo>/GLOSSARY|<Repo> glossary]]`.
+- **Exception:** the project glossary keeps the name the skills require, `GLOSSARY.md` (and `GLOSSARY-MAP.md` in multi-context repos). In a vault of several repos, link it by path: `[[<Repo>/GLOSSARY|<Repo> glossary]]`. When the repo itself is the vault, link it by name: `[[GLOSSARY|<Repo> glossary]]`.
 
 Features that cross projects: each repo has its own spec and issues, with its own feature slug (for example `store-currency-pair` in one repo and `show-currency-pair` in the other), because spec names must be unique in the vault. An issue that waits on another repo's issue lists it by wikilink in `blocked-by`.
 

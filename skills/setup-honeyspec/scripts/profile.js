@@ -1,10 +1,10 @@
-// Loads SDD profiles from the plugin's profiles/<id>/ folders.
+// Loads SDD profiles from the setup skill's profiles/<id>/ folders (inside the skill, so `npx skills` copies them).
 // Run directly, it lists the available profiles: `node profile.js`.
 
 const fs = require("fs");
 const path = require("path");
 
-const PROFILES = path.join(__dirname, "..", "..", "..", "profiles");
+const PROFILES = path.join(__dirname, "..", "profiles");
 
 function listProfiles() {
   if (!fs.existsSync(PROFILES)) return [];
