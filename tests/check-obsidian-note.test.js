@@ -168,7 +168,7 @@ test("a Status or Blocked by line in a ticket's body gets a warning that names b
   assert.strictEqual(hook(ticketWith(vault, "**What to build:** x")).context, "");
 });
 
-test("the forms the skills write are all seen", () => {
+test("a status word, and blockers given as numbers, ticket names, links or None, are seen in every form", () => {
   const vault = makeVault();
   for (const line of ["**Status:** done", "**Status**: `resolved`", "status: done (PR 12)", "**Blocked by:** None - can start immediately", "Blocked by: None (can start immediately)",
     "Blocked by: [[feat-02-two]] and #3", "Blocked by: feat-02-two, 03-three.md", "Blocked by: 01."]) {
@@ -176,9 +176,13 @@ test("the forms the skills write are all seen", () => {
   }
 });
 
+test("a bold line is quoted without its stars", () => {
+  assert.match(hook(ticketWith(makeVault(), "**Status: claimed**")).context, /The body has "Status: claimed", but/);
+});
+
 test("prose, remarks, code, list items and lines below a section are not body fields", () => {
   const vault = makeVault();
-  for (const body of ["**Blocked by:** 03; status-history-and-epics 03 (the Epic view)", "Blocked by: 02 until the API ships", "Status: waiting for the reporter's answer", "Status:",
+  for (const body of ["**Blocked by:** 03; status-history-and-epics 03 (the Epic view)", "Blocked by: 02 until the API ships", "Blocked by: 01 (Totals page)", "Blocked by: Totals page", "Status: waiting for the reporter's answer", "Status:",
     "- **Status:** done", "```\nStatus: claimed\n```", "Set `Status: claimed` first.", "## Comments\n\nStatus: done", "None of it is blocked by: 02"]) {
     assert.strictEqual(hook(ticketWith(vault, body)).context, "", body);
   }

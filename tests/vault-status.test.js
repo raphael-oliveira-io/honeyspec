@@ -72,6 +72,7 @@ test("a vault without the rule for reading blockers is outdated, and update-vaul
   const tracker = path.join(vault, "api", "docs", "agents", "issue-tracker.md");
   const fresh = fs.readFileSync(tracker, "utf8");
   assert.match(fresh, /every blocker is `done` or `resolved`, in this repo or another/);
+  assert.match(fresh, /A blocker that is `wontfix`, or that you cannot find, still blocks/);
   assert.match(fresh, /anywhere in the vault, not only in this repo/);
   fs.writeFileSync(tracker, fresh.replace(/- \*\*Reading status and blockers:.*\r?\n/, ""));
   assert.deepStrictEqual(status(vault).api.states, ["outdated-blocks"]);

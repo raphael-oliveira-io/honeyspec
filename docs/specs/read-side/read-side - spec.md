@@ -40,7 +40,7 @@ From a grill on 2026-12-30. Raphael delegated the answers, and a subagent gave t
 - **The blocker's status is what the local copy says.** The agent does not fetch or pull other repos.
 - **Finding the file:** by name, anywhere in the vault and not only in this repo, skipping dot folders and `node_modules`, which can hold copies. The block already says which folder the vault is.
 - **Lines checked:** only above the first `##` section, outside code, not indented, plain or bold, never list items. The value must be one the frontmatter can hold: one word for the status, and numbers, ticket names, links or "None" for blockers. Lower down, such a line can be ordinary text. A stray line there is missed on purpose. The spec's progress line sits below `## Tickets`, so it is never checked.
-- **Lines with a remark are left alone.** `/convert-existing` keeps them on purpose, such as the one in [[observe-mode-08-epic-view-reads-indexes]].
+- **Lines with a remark are left alone.** `/convert-existing` keeps them on purpose, such as the one in [[observe-mode-08-epic-view-reads-indexes]]. A blocker written with its title, such as "01 (Totals page)", looks the same as a remark, so it gives no warning either.
 - **Note types:** spec, brief, map and ticket. Not ADRs: no skill picks work by an ADR's status, and older ones carry it as text.
 - **Profile:** the rule `frontmatter-only` lists the note types and switches the check on. The labels come from `existing.lines`, which the conversion already uses.
 - **When both places disagree, the frontmatter wins for reading.** The hook does not just say "delete the line", because the line can hold the newer value. It says to move the value first.

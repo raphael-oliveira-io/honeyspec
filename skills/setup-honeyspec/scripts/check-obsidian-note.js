@@ -185,9 +185,11 @@ function bodyFields(text, props, noteType, profile) {
   for (const [field, { label }] of Object.entries(profile.existing?.lines || {})) {
     if (!(profile.fields?.[noteType] || []).includes(field)) continue;
     const line = labelLine(lines, code, section === -1 ? lines.length : section, label);
-    if (!line || !line.value || !PLAIN_VALUE[field]?.(line.value)) continue;
+    // "**Status: claimed**" leaves the closing stars in the value.
+    const value = line?.value.replace(/^\*\*|\*\*$/g, "");
+    if (!value || !PLAIN_VALUE[field]?.(value)) continue;
     const now = props.has(field) ? `${field}: ${props.get(field)}` : `it has no ${field}: yet`;
-    out.push(`The body has "${label}: ${line.value}", but only the frontmatter counts (${now}). If you just set that line, put its value in the frontmatter first; then remove the line.` +
+    out.push(`The body has "${label}: ${value}", but only the frontmatter counts (${now}). If you just set that line, put its value in the frontmatter first; then remove the line.` +
       (field === "status" && noteType === "ticket" ? " If the status changes, update the spec's checklist too." : ""));
   }
   return out;
