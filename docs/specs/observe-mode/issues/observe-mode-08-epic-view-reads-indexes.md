@@ -11,7 +11,7 @@ blocked-by: ["[[observe-mode-03-index-script-feature-index]]", "[[status-history
 
 Back to [[observe-mode - spec]]
 
-**What to build:** in an observe-mode vault, an epic shows progress. The Epic view also matches index notes (`note-type: index`) whose `feature` is in the epic's features, showing their status and progress.
+**What to build:** in an observe-mode vault, an epic shows progress. The Epic view also matches index notes (`note-type: index`) whose `feature` and `project` are in the epic's features, showing their status and progress.
 
 See [[observe-mode - spec|the spec]].
 

@@ -13,7 +13,8 @@ Back to [[observe-mode - spec]]
 
 **What to build:** a user whose SDD has no official profile can still set up a vault.
 - **Questions:** the setup offers "other SDD" and asks for the folder holding one folder per feature, which files are specs, which is the task file, and a name.
-- **What it writes:** the vault's own profile in the Hub, beside Note-Conventions, with `mode: observe`, `custom: true` and the globs. Note-Conventions records `sdd: custom`.
+- **What it writes:** the vault's own profile, `_Hub/profile.json`, with `mode: observe`, `custom: true` and the globs. Note-Conventions records `sdd: custom`.
+- **Refused:** a features folder that Obsidian cannot show (a name starting with a dot), one outside the repo, and an SDD without one folder per feature.
 - **Warning:** the setup says the profile is untested and observe-only.
 - **Its indexes:** they list each feature's files by path, with status "has tasks" or "no tasks" and no progress numbers.
 

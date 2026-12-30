@@ -29,17 +29,17 @@ ADR 0001 also refused an "other" option in setup, because core rules would flag 
 
 ### Core rules split
 
-- **Unique file names and required frontmatter apply to notes the plugin or the user writes.** In steer mode that includes the SDD's files, because the plugin steers them. In observe mode the SDD's own files are exempt and are linked by path.
+- **Unique file names and required frontmatter apply to notes the plugin or the user writes.** In steer mode that includes the SDD's files, because the plugin steers them. In observe mode the SDD's own files are exempt and are linked by path. *Amended by [[honeyspec-0010-observe-mode-details|0010]]: they are exempt from every note rule, and their links are relative to the index.*
 - **These still apply to every note:** wikilinks only, `Back to`, and every note linked from its parent. In observe mode, the index notes satisfy "linked from its parent" for the SDD's files.
 
 ### Index notes
 
-- **One per feature.** It sits beside the feature's files as `<feature-folder>/<feature-folder>.md`, unique because the folder is. Spec Kit lists only known file names, so it ignores the file (an inference from the scripts).
+- **One per feature.** It sits beside the feature's files as `<feature-folder>/<feature-folder>.md`, unique because the folder is. Spec Kit lists only known file names, so it ignores the file (an inference from the scripts). *Amended by [[honeyspec-0010-observe-mode-details|0010]]: the name is `<project> - <feature-folder>.md`, because two repos can have the same feature folder.*
   - **Frontmatter:** `note-type: index`, `project`, `feature`, a derived `status`, and `progress` (such as `7/12`).
   - **Status:** derived by the profile. For Spec Kit, "specifying" with no `tasks.md`, "in-progress" with open tasks, and "done" when every task is `[X]`.
   - **Body:** links to every file of the feature by path, and progress per phase.
 - **One per project,** named `<project> - specs`, not `specs.md`, which every repo would repeat. The project note links it.
-- **Generated content sits between `<!-- sdd-vault:index-begin -->` and `<!-- sdd-vault:index-end -->`.** Regeneration rewrites only that region, and what the user writes outside it is kept.
+- **Generated content sits between `<!-- sdd-vault:index-begin -->` and `<!-- sdd-vault:index-end -->`.** Regeneration rewrites only that region, and what the user writes outside it is kept. *Amended by [[honeyspec-0010-observe-mode-details|0010]]: the markers say `honeyspec`.*
 - **Who regenerates them.** Hooks stay read-only (ADR 0002).
   - An `index` script is run by the agent after any SDD command, by instruction in the vault block in `CLAUDE.md`/`AGENTS.md` (ADR 0006). That block belongs to the plugin, not the SDD.
   - `vault-status` compares each index with what it would derive and reports a stale or missing index as drift. `update-vault` regenerates.
@@ -69,5 +69,5 @@ ADR 0001 also refused an "other" option in setup, because core rules would flag 
 ## Consequences
 
 - `vault-status` learns observe mode: there are no blocks to check, only indexes, plus the vault block in `CLAUDE.md`/`AGENTS.md`.
-- A `speckit` profile is built. Its "SDD configured" check looks for `.specify/init-options.json`, `.specify/memory/constitution.md`, the spec, plan and tasks templates, `.specify/scripts/` and the `speckit-*` skills.
+- A `speckit` profile is built. Its "SDD configured" check looks for `.specify/init-options.json`, `.specify/memory/constitution.md`, the spec, plan and tasks templates, `.specify/scripts/` and the `speckit-*` skills. *Amended by [[honeyspec-0010-observe-mode-details|0010]]: it does not look at the skills.*
 - The plan-mode research (other-sdds ticket 02) is still open and does not depend on this.

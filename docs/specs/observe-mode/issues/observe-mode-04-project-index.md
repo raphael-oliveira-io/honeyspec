@@ -18,3 +18,4 @@ See [[observe-mode - spec|the spec]].
 - [ ] The project index lists every feature with status and progress
 - [ ] Two repos in one vault get project indexes with different names
 - [ ] Feature indexes link back to it
+- [ ] A repo with no feature yet gets a project index that says so

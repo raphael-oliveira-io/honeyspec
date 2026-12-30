@@ -34,6 +34,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 - [[honeyspec-0006-agents-beyond-claude-code]]
 - [[honeyspec-0007-steer-and-observe-modes]]
 - [[honeyspec-0009-each-agent-package-carries-its-hooks]]
+- [[honeyspec-0010-observe-mode-details]]
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
