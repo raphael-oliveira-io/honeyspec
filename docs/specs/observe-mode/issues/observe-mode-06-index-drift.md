@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-04-project-index]]", "[[observe-mode-05-observe-mode-setup]]"]
 ---
 # 06: Index drift
@@ -19,7 +19,7 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] Checking a task in `tasks.md` without regenerating draws the stale-index warning
-- [ ] Vault status reports a feature folder with no index and one with a stale index
-- [ ] After update-vault the repo is up to date
-- [ ] The manual checklist has the Spec Kit run
+- [x] Checking a task in `tasks.md` without regenerating draws the stale-index warning
+- [x] Vault status reports a feature folder with no index and one with a stale index
+- [x] After update-vault the repo is up to date
+- [x] The manual checklist has the Spec Kit run

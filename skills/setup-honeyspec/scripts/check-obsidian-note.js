@@ -19,10 +19,11 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { loadProfile, observes } = require("./profile");
+const { loadProfile, vaultSdd, observes } = require("./profile");
 const { findVault, entryNote } = require("./vault");
 const { IGNORED_DIRS, readNote, frontmatter, withoutFences } = require("./notes");
-const { driftWarning, vaultRepos } = require("./vault-status");
+const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
+const { deriveIndexes } = require("./indexes");
 const { readHides } = require("./hide");
 
 const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
@@ -209,10 +210,11 @@ function ticketProgress(filePath, props, rule) {
 // when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
-  const drift = byHand ? "" : driftOnce(filePath, sessionId);
+  const repoDrift = byHand ? "" : driftOnce(filePath, sessionId), index = byHand ? "" : indexOnce(filePath, sessionId);
+  const drift = [repoDrift, index].filter(Boolean).join("\n");
   if ((!result || !result.problems.length) && !drift) return null;
 
-  let msg = "", hasError = false, title = "honeyspec: this repo is out of the vault format";
+  let msg = "", hasError = false, title = repoDrift || !index ? "honeyspec: this repo is out of the vault format" : "honeyspec: an index note is out of date";
   if (result && result.problems.length) {
     const { vault, rel, problems } = result;
     hasError = problems.some((p) => p.level === "error");
@@ -278,13 +280,41 @@ function main() {
 // or "". Never throws: a hook that fails here must not hide the note check.
 function driftOnce(file, session) {
   try {
-    const warning = driftWarning(path.dirname(path.resolve(file)));
-    if (!warning) return "";
-    const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${warning}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `honeyspec-drift-${id}`);
-    if (fs.existsSync(marker)) return "";
-    fs.writeFileSync(marker, "");
-    return warning;
+    const warning = driftWarning(path.dirname(path.resolve(file)), false);
+    return warning && firstTime(`${session || "no-session"}\n${warning}`) ? warning : "";
+  } catch { return ""; }
+}
+
+// Whether this key comes up for the first time, by a marker in the temp folder.
+function firstTime(key) {
+  const marker = path.join(os.tmpdir(), `honeyspec-drift-${crypto.createHash("sha1").update(key).digest("hex").slice(0, 16)}`);
+  if (fs.existsSync(marker)) return false;
+  fs.writeFileSync(marker, "");
+  return true;
+}
+
+// The warning that the write of file left its feature's index note, or the project's, out of date, in observe mode, or "".
+// An SDD ticks its tasks one by one, so it comes once per session until the index is written again. Never throws.
+function indexOnce(file, session) {
+  try {
+    file = path.resolve(file);
+    const vault = findVault(path.dirname(file));
+    const profile = vault && loadProfile(vaultSdd(vault) || "");
+    if (!observes(profile)) return "";
+    const rel = path.relative(vault, file).split(path.sep).join("/");
+    if (!inFeatures(vault, profile)(rel)) return "";
+    const inRepo = (r) => r === "." || rel.toLowerCase().startsWith(`${r}/`.toLowerCase());
+    const repoDir = path.join(vault, vaultRepos(vault, entryNote(vault)).filter(inRepo).sort((a, b) => b.length - a.length)[0]);
+    const note = projectNote(repoDir);
+    if (!note?.project) return "";
+    const feature = path.relative(path.join(repoDir, profile.features.folder), file).split(path.sep)[0];
+    const old = deriveIndexes(repoDir, profile, { project: note.project, note: note.name })
+      .filter((x) => (x.state === "missing" || x.state === "stale") && (!x.feature || x.feature === feature));
+    if (!old.length) return "";
+    const now = old.map((x) => `${x.file}\n${x.state === "missing" ? "" : fs.readFileSync(x.from, "utf8")}`).join("\n");
+    if (!firstTime(`${session || "no-session"}\nindex\n${now}`)) return "";
+    return `honeyspec: ${old.map((x) => `[[${path.basename(x.file, ".md")}]]`).join(" and ")} ${old.length > 1 ? "are" : "is"} out of date. ` +
+      `When you finish the current ${profile.name} command, not after each edit, run: ${indexCommand(repoDir)}`;
   } catch { return ""; }
 }
 

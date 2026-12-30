@@ -202,7 +202,7 @@ specs/
 
 1. In each repo, run `specify init --here --integration <your agent>`, for example `--integration claude`.
 2. Run `/setup-honeyspec` in the vault folder, as in [Set up a vault](#set-up-a-vault), and choose GitHub Spec Kit.
-3. Work with `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and `/speckit-implement` inside the repo, as always. After each one the agent runs `/honeyspec:update-index`, because a block in the repo's `AGENTS.md` tells it to. You can also run it yourself.
+3. Work with `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and `/speckit-implement` inside the repo, as always. After each one the agent runs `/honeyspec:update-index`, because a block in the repo's `AGENTS.md` tells it to. You can also run it yourself. If an index falls behind, the hooks say so and `/honeyspec:update-vault` fixes it.
 
 A feature is `specifying` until `tasks.md` has tasks, then `in-progress`, and `done` when all of them are ticked. You can write your own notes in an index, outside its two markers: they are kept.
 

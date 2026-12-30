@@ -160,13 +160,13 @@ Ticket 08 stays blocked. When it is built, the Epic view matches the feature **a
 
 ## Tickets
 
-**Status:** 01–05 done → **next: 06**
+**Status:** 01–06 done → **next: 07**
 
 - [x] [[observe-mode-01-speckit-profile-and-detection|01-speckit-profile-and-detection]] · `done`
 - [x] [[observe-mode-02-core-rules-split|02-core-rules-split]] · `done`
 - [x] [[observe-mode-03-index-script-feature-index|03-index-script-feature-index]] · `done`
 - [x] [[observe-mode-04-project-index|04-project-index]] · `done`
 - [x] [[observe-mode-05-observe-mode-setup|05-observe-mode-setup]] · `done`
-- [ ] [[observe-mode-06-index-drift|06-index-drift]] · `ready-for-agent` · blocked by 04, 05
+- [x] [[observe-mode-06-index-drift|06-index-drift]] · `done`
 - [ ] [[observe-mode-07-custom-profile|07-custom-profile]] · `ready-for-agent` · blocked by 05
 - [ ] [[observe-mode-08-epic-view-reads-indexes|08-epic-view-reads-indexes]] · `ready-for-agent` · blocked by 03, status-history-and-epics 03
