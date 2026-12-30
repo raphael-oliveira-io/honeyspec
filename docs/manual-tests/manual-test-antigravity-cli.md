@@ -25,7 +25,7 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 - [ ] If honeyspec is already installed in Antigravity, remove it first with `agy plugin uninstall honeyspec`.
 - [ ] In a terminal, run `agy plugin validate "<clone>"`, then `agy plugin install "<clone>"`.
-  **Expected:** the validation passes (it warns that `AGENTS.md` and `hooks/hooks.json` are not loaded), and the install reports 3 skills and 2 hooks.
+  **Expected:** the validation passes (it warns that `AGENTS.md` and `hooks/hooks.json` are not loaded), and the install reports 4 skills and 2 hooks.
 - [ ] Open `agy` in the test repo and run `/hooks`.
   **Expected:** `honeyspec-note-check` and `honeyspec-session-start` are listed.
 - [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for Antigravity CLI, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.

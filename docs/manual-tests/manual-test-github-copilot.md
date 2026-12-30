@@ -25,9 +25,9 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 - [ ] If honeyspec is already installed in Copilot, remove it first with `copilot plugin uninstall honeyspec@honeyspec`.
 - [ ] In a terminal, run `copilot plugin marketplace add "<clone>"`, then `copilot plugin install honeyspec@honeyspec`.
-  **Expected:** the install reports 3 skills.
+  **Expected:** the install reports 4 skills.
 - [ ] Open `copilot` in the test repo, trust the folder and run `/skills`.
-  **Expected:** `setup-honeyspec`, `update-vault` and `convert-existing` are listed.
+  **Expected:** `setup-honeyspec`, `update-vault`, `convert-existing` and `update-index` are listed.
 - [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for GitHub Copilot, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.
   **Expected:** the `setup-matt-pocock-skills` skill is available in Copilot.
 

@@ -26,7 +26,7 @@ Run it before each release. It takes one throwaway repo, and two more for epics,
 - [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for Claude Code, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.
   **Expected:** the `setup-matt-pocock-skills` skill is available in Claude Code.
 - [ ] Open every session of this test with `claude --plugin-dir "<clone>"`, so it runs the version under test and not an installed release.
-  **Expected:** typing `/honeyspec:` offers `setup-honeyspec`, `update-vault` and `convert-existing`.
+  **Expected:** typing `/honeyspec:` offers `setup-honeyspec`, `update-vault`, `convert-existing` and `update-index`.
 
 ## 2. Set up a vault
 
