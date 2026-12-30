@@ -1,6 +1,6 @@
 ---
 name: update-vault
-description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, updates the index notes of an SDD that keeps its own file format, and offers the views, graph colours and epic template an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
+description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, updates the index notes of an SDD that keeps its own file format, and offers the views, graph colours, epic template and project-note sections an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
 ---
 
 # Update every repo of the vault
@@ -26,7 +26,7 @@ The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/No
 node <scripts>/vault-status.js --vault . --json
 ```
 
-Then list the views, graph colours, embeds and epic parts the vault is missing. This writes nothing:
+Then list the views, graph colours, embeds, epic parts and project-note sections the vault is missing. This writes nothing:
 
 ```
 node <scripts>/scaffold.js views --vault . --dry-run
@@ -59,17 +59,17 @@ Add one line for the Hub: the profile section of Note-Conventions is refreshed i
 
 A vault made when the plugin was called sdd-vault (up to 0.1.2) shows `outdated-blocks` in every repo. Say in the plan that the old name in the block markers, Note-Conventions and the CSS snippet becomes honeyspec; the Hub command below does it for the whole vault.
 
-If every repo is up to date and none has `outdated-exclusions`, say so, still showing any `older-hide` line. There are no repairs to ask about: run the Hub command of step 4 (it changes nothing when the section is current), then go on to [the views and colours](#views-and-colours), and finish with [step 6](#6-suggest-the-conversion).
+If every repo is up to date and none has `outdated-exclusions`, say so, still showing any `older-hide` line. There are no repairs to ask about: run the Hub command of step 4 (it changes nothing when the section is current), then go on to [the views, colours and sections](#views-colours-and-sections), and finish with [step 6](#6-suggest-the-conversion).
 
 For each new project, ask what cannot be worked out as multiple-choice cards, one card at a time, each with 2 to 4 suggestions worked out from the repo (as the setup skill does; the tool adds "Other" for a custom answer): the project note name (the repo folder's name is a good default; it must differ from the entry note's name), the project slug, the first feature (not with an SDD in observe mode, which creates its own), and a one-line description. Then ask whether Obsidian should hide its non-note files (code folders, root files and `docs/agents/`): run `node <scripts>/non-notes.js list --vault . --folder <folder>`, show the lists and ask one neutral question, letting the user name folders or files to keep shown, as the setup does. Repos already in the vault keep their choice: do not ask.
 
 Then ask **once** to apply these repairs. A multiple-choice question needs two real options (apply, or stop).
 
-### Views and colours
+### Views, colours and sections
 
-The dry run of step 2 lists what the vault is missing, one line per addition: the views in `_Hub/`, the colours of the graph, the embeds in the entry note and the project notes, and, with several repos, what epics need (a note in the Hub for a goal that spans projects): their template and the entry note's `## Epics` section. When it lists nothing, do not mention it.
+The dry run of step 2 lists what the vault is missing, one line per addition: the views in `_Hub/`, the colours of the graph, the embeds in the entry note and the project notes, the project notes' `## Modules` and `## Research` sections and `no-module-note` field (where module notes and research are listed, and which folders the user does not want documented), and, with several repos, what epics need (a note in the Hub for a goal that spans projects): their template and the entry note's `## Epics` section. When it lists nothing, do not mention it.
 
-Otherwise ask about them in **a question of their own**, apart from the repairs: show the list, then ask whether to add them (add, or leave as it is). Say that something on the list may be missing because the user deleted it, and that nothing the vault already has is changed. The two answers are independent: refusing the views and colours still applies the repairs, and refusing the repairs still allows the views and colours. If the user wants only some of the list, add those by hand, as the script would, instead of running it.
+Otherwise ask about them in **a question of their own**, apart from the repairs: show the list, then ask whether to add them (add, or leave as it is). Say that something on the list may be missing because the user deleted it, and that nothing the vault already has is changed. The two answers are independent: refusing these additions still applies the repairs, and refusing the repairs still allows the additions. If the user wants only some of the list, add those by hand, as the script would, instead of running it.
 
 ## 4. Apply
 
@@ -83,7 +83,7 @@ Otherwise ask about them in **a question of their own**, apart from the repairs:
 - Every repo with `missing-index` or `stale-index`: `node <scripts>/index-notes.js --repo <folder>`. If it prints "Renamed", update the links to the old names, and those names in the `features:` of any epic in `_Hub/epics/`.
 - Every repo with `outdated-exclusions`, after the commands above, because they can create a root file:
   `node <scripts>/non-notes.js hide --vault . --folder <folder> --keep "<the notice's keep list, comma-separated>"` (leave `--keep` out when the list is empty). Always pass the whole list: `hide` replaces the repo's choice.
-- The views and colours, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up.
+- The views, colours and sections, only if the user said yes to them, and after the rest: `node <scripts>/scaffold.js views --vault .` It also covers the projects this run set up.
 - If a scaffold command prints "Not written" with the graph's colours, the vault has its graph tab open in Obsidian, and the tab would write its old settings back. Everything else was written. Ask the user to close the graph tab, wait for the answer and run the same command again. If they say Obsidian is not running, add `--graph-closed`: Obsidian lists the tab until it is opened again. When nothing is printed, do not mention the graph tab.
 - If the scaffold prints "To do by hand", do those edits.
 

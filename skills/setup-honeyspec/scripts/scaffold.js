@@ -42,8 +42,10 @@
 //
 // The views mode gives a vault set up before they existed the views, colours and epic files it is missing, in one run: the
 // .base files, the graph's colour groups, and a "## Views" section in the entry note and in each project note that
-// does not embed a view's .base yet (see views.js). With several repos it also adds the epic template and the entry
-// note's "## Epics" (see epics.js). With --dry-run it lists what it would add and writes nothing.
+// does not embed a view's .base yet. It also adds what a project note needs for module and research notes, when the profile
+// has them: the sections "## Modules" and "## Research" and the field no-module-note (see views.js). With several repos it
+// also adds the epic template and the entry note's "## Epics" (see epics.js). With --dry-run it lists what it would add and
+// writes nothing.
 //
 // Every mode that writes first renames what an older version of the plugin wrote under its old name (see migrate.js).
 //
@@ -296,7 +298,7 @@ if (mode === "views") {
   // The dry run lists the graph's additions either way, and says when they would have to wait.
   const lines = held && !a["dry-run"] ? plan.list : [...plan.list, ...plan.graphList];
   if (lines.length) console.log(`${a["dry-run"] ? "Would add" : "Added"} (${lines.length}):\n  ${lines.join("\n  ")}`);
-  else if (!held) console.log("No view, colour, embed or epic template is missing.");
+  else if (!held) console.log("No view, colour, embed, section or epic template is missing.");
   if (held && !a["dry-run"]) console.log(`Not written (${plan.graphList.length}):\n  ${plan.graphList.join("\n  ")}`);
   if (held) console.log(a["dry-run"] ? GRAPH_TAB_DRY_RUN : GRAPH_TAB_ADVICE);
   if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));

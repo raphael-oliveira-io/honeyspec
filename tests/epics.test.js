@@ -99,7 +99,7 @@ test("a vault of several repos has the epic view, and the epic template embeds i
 
 test("a single-repo vault gets no epic view, from the setup or later", () => {
   const repo = makeSingleRepoVault();
-  assert.match(run(repo, "views", "--vault", "."), /No view, colour, embed or epic template is missing/);
+  assert.match(run(repo, "views", "--vault", "."), /No view, colour, embed, section or epic template is missing/);
   assert.ok(!fs.existsSync(path.join(repo, "_Hub", "Epic.base")));
   assert.ok(fs.existsSync(path.join(repo, "_Hub", "Tickets.base")));
 });
@@ -165,7 +165,7 @@ test("an older vault is offered the epic template, view and section, and gets th
   for (const f of [TEMPLATE, path.join("_Hub", "Epic.base")]) assert.strictEqual(read(vault, f), read(fresh, f), f);
   const after = read(entry(vault));
   assert.strictEqual(after, `${before.trimEnd()}\n\n## Epics\n\n${section(read(entry(fresh)), "Epics")}\n`);
-  assert.match(run(vault, "views", "--vault", "."), /No view, colour, embed or epic template is missing/);
+  assert.match(run(vault, "views", "--vault", "."), /No view, colour, embed, section or epic template is missing/);
   assert.strictEqual(read(entry(vault)), after);
 });
 
@@ -193,5 +193,5 @@ test("an Epics heading of the user's own counts, whatever its level or case", ()
 test("an older single-repo vault is offered nothing for epics", () => {
   const repo = makeSingleRepoVault();
   edit(entry(repo), (t) => t.replace(/## Epics\r?\n[\s\S]*?(?=## Views)/, ""));
-  assert.match(run(repo, "views", "--vault", ".", "--dry-run"), /No view, colour, embed or epic template is missing/);
+  assert.match(run(repo, "views", "--vault", ".", "--dry-run"), /No view, colour, embed, section or epic template is missing/);
 });

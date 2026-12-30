@@ -68,6 +68,7 @@
     "brief": ["feature", "status"],
     "map": ["feature", "status"],
     "ticket": ["feature", "status", "blocked-by"],
+    "review": ["feature"],
     "adr": ["status"]
   },
   "graph-colors": {

@@ -166,6 +166,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status, and each ticket keeps the date of its status changes in `status-history`.
 - **Goals across repos have a note.** With several repos, a goal that spans two or more of them gets an epic in `_Hub/epics/`: it links the spec each repo has for it and shows their tickets by project and status. The agent writes it with the first spec.
 - **Views of the work.** The Hub has [Bases](https://obsidian.md/help/bases) views for tickets, specs and ADRs, and one for epics with several repos. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
+- **Knowledge about the code stays with the work.** `/code-review` reports are saved beside the spec they reviewed, research goes to a known place, and a spec or ticket links the pull request that closes it. Notes that explain a part of the code are only written when you agree: see [Module notes](#module-notes).
 - **A readable graph.** A new vault's graph opens with arrows, larger nodes and no lone notes. With several repos, the Hub and each repo have their own color; with a single repo, each type of note has one. If the vault already has graph settings, the setup keeps them and only adds the missing colors after yours.
 - **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/`, and whichever of `CLAUDE.md` or `AGENTS.md` holds the SDD's block), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a short `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
@@ -192,7 +193,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-honeyspec` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-honeyspec` again afterwards to put the blocks back.
 
-You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views, graph colors and epics existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views, the graph colors, the epics or the project note's `Modules` and `Research` sections existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
 
 `/setup-honeyspec` works in three steps and stops when one does not pass:
 
@@ -272,6 +273,14 @@ A second hook runs when a session starts and tells the agent which repos are out
 They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
 
 Notes that were in the vault before the setup stay as they are until you [convert them](#convert-existing-files). The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
+
+### Module notes
+
+A module note explains one part of the code: what it does, its main pieces and how it connects to the rest. It lives in the repo's `docs/modules/` and names the folders it covers in `code`.
+
+When a ticket is done, the hook tells the agent which of the folders it touched have no module note, and the agent asks you which ones deserve one. Nothing is written without a yes. A folder you decline goes in `no-module-note` in the project note and is not proposed again, until you take it off that list. `tests/**` declines everything under `tests`. Once a module note exists, the agent is asked to check it whenever a ticket touches its folders.
+
+When a whole feature is committed before its tickets are closed, the hook sees only the last commit and proposes only its folders.
 
 ## Profiles
 

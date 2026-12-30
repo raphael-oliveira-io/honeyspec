@@ -24,6 +24,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `indexes.js`, `index-notes.js` | What the index notes of an observe-mode repo should hold, and the command that writes them |
 | `check-obsidian-note.js` | Validates one note |
+| `modules.js` | Which module notes describe the code a ticket touched, and which touched folders have none |
 | `done-review.js`, `progress.js`, `links.js` | The done review, the comparison of a ticket with its spec's checklist, and what wikilinks point to |
 | `status-history.js` | The check that a changed status was added to the ticket's history |
 | `epics.js` | What a vault of several repos needs for epics, notes in the Hub for goals that span projects: the template, the view and the entry note's section |
@@ -42,7 +43,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
-- Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).
+- When every ticket of a feature is closed after the work is committed, the done review proposes module notes only for the last commit's folders ([[code-docs - spec]]).
 - Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
 - Two gaps in how the skills read the vault format back: blockers in another repo and literal `Status:` lines (`read-side`).
 

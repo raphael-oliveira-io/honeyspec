@@ -3,6 +3,7 @@ note-type: project
 project: honeyspec
 created: 2026-12-28
 tags: [project, honeyspec]
+no-module-note: []
 ---
 # honeyspec
 
@@ -16,7 +17,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 | closing-work | ready-for-agent | [[closing-work - spec]] |
 | cleaner-vault | done | [[cleaner-vault - spec]] |
-| code-docs | ready-for-agent | [[code-docs - spec]] |
+| code-docs | done | [[code-docs - spec]] |
 | done-review | done | [[done-review - spec]] |
 | observe-mode | done | [[observe-mode - spec]] |
 | other-agents | ready-for-agent | [[other-agents - spec]] |
@@ -43,6 +44,10 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
+
+## Modules
+
+## Research
 
 ## Views
 

@@ -63,7 +63,7 @@ test("the hook leaves that SDD's files alone and checks the notes, and status, h
   assert.match(said, /\[\[api - new\]\]/);
   for (const argv of [["index-notes.js", "--repo", "api"], ["scaffold.js", "conventions", "--vault", "."], ["scaffold.js", "rules", "--vault", "."]]) assert.strictEqual(node(vault, ...argv).status, 0, argv.join(" "));
   assert.deepStrictEqual(status(vault).api.states, ["up-to-date"]);
-  assert.strictEqual(node(vault, "scaffold.js", "views", "--vault", ".", "--dry-run").stdout, "No view, colour, embed or epic template is missing.\n");
+  assert.strictEqual(node(vault, "scaffold.js", "views", "--vault", ".", "--dry-run").stdout, "No view, colour, embed, section or epic template is missing.\n");
 });
 
 test("answers that cannot work are refused, and nothing is written", () => {

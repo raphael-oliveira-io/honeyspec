@@ -57,12 +57,12 @@ test("a second run adds nothing", () => {
   const vault = makeOldVault("api");
   views(vault);
   const before = snapshot(vault);
-  assert.match(views(vault), /No view, colour, embed or epic template is missing/);
+  assert.match(views(vault), /No view, colour, embed, section or epic template is missing/);
   assert.deepStrictEqual(snapshot(vault), before);
 });
 
 test("a vault set up from scratch is missing nothing", () => {
-  assert.match(views(makeVault("api"), "--dry-run"), /No view, colour, embed or epic template is missing/);
+  assert.match(views(makeVault("api"), "--dry-run"), /No view, colour, embed, section or epic template is missing/);
 });
 
 test("--dry-run lists every addition, the same as the run adds, and writes nothing", () => {
@@ -170,7 +170,7 @@ test("with the graph tab open the views and embeds are added and the graph waits
   assert.ok(!fs.existsSync(graphFile(vault)));
   assert.ok(fs.existsSync(path.join(vault, "_Hub", "Tickets.base")));
   assert.deepStrictEqual(embeds(read(vault, ...note("api"))), PROJECT_EMBEDS);
-  assert.doesNotMatch(views(vault), /No view, colour, embed or epic template is missing|Added/, "the colours are still missing");
+  assert.doesNotMatch(views(vault), /No view, colour, embed, section or epic template is missing|Added/, "the colours are still missing");
 
   openTabs(vault, "markdown", "localgraph");
   const closed = views(vault);
@@ -184,7 +184,7 @@ test("--graph-closed writes the graph though a tab is listed, and nothing is sai
   openTabs(vault, "graph");
   assert.match(views(vault, "--graph-closed"), /Added \(\d+\)[\s\S]*graph look/);
   assert.ok(fs.existsSync(graphFile(vault)));
-  assert.strictEqual(views(vault), "No view, colour, embed or epic template is missing.\n");
+  assert.strictEqual(views(vault), "No view, colour, embed, section or epic template is missing.\n");
 });
 
 test("the setup of a new project holds its colour while the graph tab is open, and the same command adds it later", () => {

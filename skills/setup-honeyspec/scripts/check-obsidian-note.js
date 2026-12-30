@@ -21,20 +21,21 @@ const os = require("os");
 const path = require("path");
 const { loadProfile, vaultSdd, observes, sddFolder, CUSTOM } = require("./profile");
 const { findVault, entryNote } = require("./vault");
-const { readNote, frontmatter, statusWord, unquote } = require("./notes");
+const { readNote, frontmatter, listOf, statusWord, unquote } = require("./notes");
 const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = require("./links");
 const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
 const { deriveIndexes } = require("./indexes");
 const { ticketProgress } = require("./progress");
 const { doneReview, sweepText } = require("./done-review");
 const { historyWarning } = require("./status-history");
+const { proposalText } = require("./modules");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
-// The core note types that need more.
-const TYPE_FIELDS = { epic: ["features"] };
+// What the core note types need besides that. An epic lists the features that serve it, and a module note the folders it covers.
+const REQUIRED_BY_TYPE = { epic: ["features"], module: ["code"] };
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
-const requiredFields = (profile, noteType) => [...REQUIRED, ...(TYPE_FIELDS[noteType] || []), ...((profile?.fields || {})[noteType] || [])];
+const requiredFields = (profile, noteType) => [...REQUIRED, ...(REQUIRED_BY_TYPE[noteType] || []), ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
 
@@ -93,7 +94,7 @@ function check(filePath) {
   } else {
     noteType = (props.get("note-type") || "").split(/\s/)[0];
     tags = props.get("tags") || "";
-    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
+    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k) || (k === "code" && !listOf(props.get(k)).length));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
     if (noteType === "epic" && /^(\[\s*\])?$/.test(props.get("features") ?? "-")) warning(observes(profile)
       ? "'features' is empty, so the epic shows no progress. List the name of the index note of each feature that serves it, <project> - <feature>."
@@ -157,7 +158,7 @@ function check(filePath) {
 }
 
 // What a note check tells the agent about one written file: { file, msg, title, hasError, block, drift, done },
-// or null when there is nothing to say. done is what doneReview returns, or "". Used by the Claude hook below and by hook.js for the other agents.
+// or null when there is nothing to say. done is what doneReview returns with the module proposal, or "". Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
   // Not part of check(), which also runs on files that were only converted.
@@ -188,7 +189,7 @@ const texts = (reviews) => ({
   msg: reviews.map((r) => r.msg).filter(Boolean).join("\n"),
   // What the agent should know but never blocks: the drift warning and the done review.
   // Reviews of the same repo share one sweep.
-  notes: [...reviews.flatMap((r) => [r.drift, r.done && r.done.text]), sweepText(reviews)].filter(Boolean),
+  notes: [...reviews.flatMap((r) => [r.drift, r.done && r.done.text, r.done && r.done.proposal]), sweepText(reviews)].filter(Boolean),
 });
 
 // Everything the reviews of one tool call tell the agent, as one text, or "" when there is nothing to say.
@@ -234,12 +235,14 @@ function main() {
   return reply.code;
 }
 
+const markerFile = (prefix, session, key) => path.join(os.tmpdir(),
+  `honeyspec-${prefix}-${crypto.createHash("sha1").update(`${session || "no-session"}\n${key}`).digest("hex").slice(0, 16)}`);
+
 // What make returns, once per key per session (a marker in the temp folder), or "" when it was already said. Never
 // throws: a hook that fails here must not hide the note check.
 function once(prefix, session, key, make) {
   try {
-    const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${key}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `honeyspec-${prefix}-${id}`);
+    const marker = markerFile(prefix, session, key);
     if (fs.existsSync(marker)) return "";
     const text = make();
     if (text) fs.writeFileSync(marker, "");
@@ -278,8 +281,15 @@ function indexOnce(file, session) {
   } catch { return ""; }
 }
 
-// The done review of the ticket in file (see done-review.js), once per ticket per session.
-const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => doneReview(file, result));
+// The done review of the ticket in file (see done-review.js), once per ticket per session. It proposes a module note for
+// each folder only once per session.
+const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => {
+  const done = doneReview(file, result);
+  // A folder from a merge can be another ticket's work, so it counts as proposed for that merge only.
+  const marker = (folder, merge) => markerFile("module", session, path.join(result.vault, done.modules.repo, folder) + (merge && `\n${merge}`));
+  const proposed = (f) => ["", done.modules.merge].some((m) => fs.existsSync(marker(f, m)));
+  return done && { ...done, proposal: done.modules ? proposalText(done.modules, proposed, (f) => fs.writeFileSync(marker(f, done.modules.merge), "")) : "" };
+});
 
 if (require.main === module) process.exit(main());
 

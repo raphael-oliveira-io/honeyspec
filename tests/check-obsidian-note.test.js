@@ -295,3 +295,15 @@ test("Copilot: a good note, a file that is no note, a file outside a vault and a
   assert.deepStrictEqual(copilot({ sessionId: "s", workingDirectory: vault, toolName: "view", toolArgs: { path: bad } }), {});
   assert.deepStrictEqual(copilot({}), {});
 });
+
+test("a module note needs the folders it covers and a link from another note, and then passes in silence", () => {
+  const vault = makeVault();
+  const module = (code) => write(vault, "repo-a/docs/modules/p - auth.md", note("module", code, "# p - auth\n\nBack to [[repo-a]]"));
+  for (const code of ["", "code: []\n", "code:\n"]) assert.match(hook(module(code)).context, /Frontmatter is missing: code \(note-type: module\)/, code);
+  const unlinked = hook(module("code: [src/auth]\n")).context;
+  assert.match(unlinked, /No note links to \[\[p - auth\]\]/);
+  assert.doesNotMatch(unlinked, /Frontmatter is missing/);
+  const project = path.join(vault, "repo-a/docs/repo-a.md");
+  fs.appendFileSync(project, "\n## Modules\n\n- [[p - auth]]\n");
+  for (const code of ["code: [src/auth, src/login]\n", "code: src/auth\n", "code:\n  - src/auth\n"]) assert.strictEqual(hook(module(code)).context, "", code);
+});

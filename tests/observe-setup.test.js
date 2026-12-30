@@ -92,7 +92,7 @@ test("the setup's last steps work: the conversion says nothing, and hiding keeps
   const hide = node(vault, "non-notes.js", "hide", "--vault", ".", "--folder", "api").stdout;
   assert.match(hide, /Hidden in api: src\//);
   assert.match(hide, /Still shown: docs\/, specs\//);
-  assert.strictEqual(node(vault, "scaffold.js", "views", "--vault", ".", "--dry-run").stdout, "No view, colour, embed or epic template is missing.\n");
+  assert.strictEqual(node(vault, "scaffold.js", "views", "--vault", ".", "--dry-run").stdout, "No view, colour, embed, section or epic template is missing.\n");
   assert.strictEqual(node(vault, "scaffold.js", "conventions", "--vault", ".").status, 0);
   assert.strictEqual(node(vault, "scaffold.js", "rules", "--vault", ".").status, 0);
   assert.deepStrictEqual(status(vault).api.states, ["up-to-date"]);

@@ -8,6 +8,7 @@ const { spawnSync } = require("child_process");
 const { cleanText, readNote, frontmatter, isNote, statusWord, unquote } = require("./notes");
 const { withoutCode, wikilinks, wikilinkTargets, linkKey, pointsTo } = require("./links");
 const { ticketProgress } = require("./progress");
+const { touchedModules } = require("./modules");
 const { entryNote } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
 
@@ -42,12 +43,12 @@ function hubNotes(vault, projectText, notes) {
 }
 
 // The notes that may describe what the ticket changed, as lines for the agent. Only notes that exist are named.
-function candidates(file, { vault, props, notes }, repo) {
+function candidates(file, { vault, props, notes }, repo, project, modules) {
   const lines = [];
-  const project = projectNote(path.join(vault, repo));
   if (project) {
     lines.push(`[[${project.name}]], and the notes it links to that describe the code`);
     lines.push(...hubNotes(vault, readNote(path.join(vault, repo, "docs", `${project.name}.md`)), notes).map((n) => `[[${n}]]`));
+    lines.push(...modules.map((n) => `[[${nameOf(n)}]]`));
   }
   const featureDir = path.dirname(path.dirname(path.resolve(file)));
   const spec = `${unquote(props.get("feature")) || path.basename(featureDir)} - spec`;
@@ -159,8 +160,8 @@ function sweepText(reviews) {
     `leave links to notes planned for later, and tell the user about any you are unsure of.\n${shown.join("\n")}`;
 }
 
-// The done review for the note just written: { text, sweep }, where text names the notes to check and sweep is what
-// sweep() found, or null when the write did not move a ticket to done or there is nothing to say. checked is what check()
+// The done review for the note just written: { text, sweep, modules }, where text names the notes to check, sweep is what
+// sweep() found and modules is what proposalText() in modules.js needs, or null when the write did not move a ticket to done or there is nothing to say. checked is what check()
 // in check-obsidian-note.js returned for the note.
 function doneReview(file, checked) {
   const { vault, rel, props, profile, notes } = checked;
@@ -170,13 +171,18 @@ function doneReview(file, checked) {
   if (statusOf(props) !== done || statusAtHead(file) === done) return null;
 
   const repo = repoOf(vault, rel);
-  const names = candidates(file, checked, repo);
+  const project = projectNote(path.join(vault, repo));
+  // Without a project note a module note has no parent, and there is nowhere to record a no.
+  const { notes: covering, uncovered, merge } = project
+    ? touchedModules(vault, repo, profile, notes.filter((n) => repo === "." || n.startsWith(`${repo}/`)), path.join(vault, repo, "docs", `${project.name}.md`))
+    : { notes: [], uncovered: [] };
+  const names = candidates(file, checked, repo, project, covering);
   const problems = sweepOnce(vault, repo, profile, notes);
   if (!names.length && !problems.length) return null;
   const text = names.length && `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
     `${names.map((n) => `- ${n}`).join("\n")}\n` +
-    "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this. Nothing to change is a normal outcome.";
-  return { text: text || "", sweep: problems };
+    "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this, except a module note the user agrees to. Nothing to change is a normal outcome.";
+  return { text: text || "", sweep: problems, modules: uncovered.length ? { name: project.name, project: unquote(project.project) || project.name, repo, uncovered, merge } : null };
 }
 
 module.exports = { doneReview, sweepText, statusAtHead };
