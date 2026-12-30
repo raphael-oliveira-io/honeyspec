@@ -49,7 +49,7 @@ function main(argv) {
       const name = (f) => path.relative(vault, f).split(path.sep).join("/");
       if (state === "missing") lines.Created.push(name(file));
       else if (state === "damaged") lines["To do by hand"].push(`${name(file)} was left as it is: ${why}`);
-      else if (state === "stray") lines.Deleted.push(`${name(file)} (its feature is not there any more)`);
+      else if (state === "stray") lines.Deleted.push(`${name(file)} (it belongs to no feature any more)`);
       else if (state === "stale" && from !== file) lines.Renamed.push(`${name(from)} → ${name(file)} (update the links to [[${path.basename(from, ".md")}]])`);
       else if (state === "stale") lines.Updated.push(name(file));
       for (const e of extra) lines["To do by hand"].push(`${name(e)} is another index in the same folder. Delete it, after moving any text of your own.`);

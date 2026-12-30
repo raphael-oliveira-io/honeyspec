@@ -133,3 +133,34 @@ test("a custom SDD's other files are left alone, and an edited profile.json work
   write(vault, { "_Hub/profile.json": JSON.stringify(profile) });
   assert.match(node(vault, "index-notes.js").stderr, /cannot be used/);
 });
+
+test("the index of an archived feature waits for the user when they changed its title, tags or frontmatter", () => {
+  const changes = {
+    "001-title": (t) => t.replace("# 001-title\n", "# Add item: agreed with Ana\n"),
+    "002-tags": (t) => t.replace("tags: [index, api]", "tags: [index, api, urgent]"),
+    "003-comment": (t) => t.replace("status: in-progress", "status: in-progress\n# ask Ana"),
+    "004-list": (t) => t.replace("tags: [index, api]", "tags:\n  - index\n  - api"),
+    "005-same": (t) => t,
+    "2026": (t) => t,
+  };
+  const vault = handVault({ api: Object.assign({}, ...Object.keys(changes).map((f) => feature(f))) });
+  run(vault);
+  fs.mkdirSync(path.join(vault, "api/specs/archive"));
+  const at = (f) => `api/specs/archive/${f}/api - ${f}.md`;
+  for (const [f, change] of Object.entries(changes)) {
+    fs.renameSync(path.join(vault, "api/specs", f), path.join(vault, "api/specs/archive", f));
+    const before = read(vault, at(f));
+    fs.writeFileSync(path.join(vault, at(f)), change(before));
+  }
+  assert.strictEqual(run(vault).status, 1);
+  assert.deepStrictEqual(Object.keys(changes).filter((f) => fs.existsSync(path.join(vault, at(f)))), ["001-title", "002-tags", "003-comment"]);
+});
+
+test("the project note never takes the name of one of the SDD's files", () => {
+  const files = { ...feature("001-add"), "specs/001-add/contracts/api.md": "# API\n" };
+  assert.throws(() => observeVault({ api: files }), /like api\/specs\/001-add\/contracts\/api\.md[\s\S]*--repo name \(for example api-project\) and pass --folder api\./);
+  const { vault } = observeVault({ web: files });
+  const again = (...argv) => node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "web", "--project", "web", ...argv);
+  write(vault, { "web/specs/001-add/contracts/web.md": "# Web\n" });
+  assert.strictEqual(again().status, 0, "a repo that is set up already can be repaired");
+});

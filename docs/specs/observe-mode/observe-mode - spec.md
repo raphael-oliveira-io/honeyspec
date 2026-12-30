@@ -162,6 +162,9 @@ A subagent then ran the setup and a full Spec Kit cycle on a real project, and a
 |---|---|---|---|
 | The SDD's files beside its features (`openspec/specs/`) | Exempt too | The hook told the agent to add frontmatter to them. | ADR 0010 |
 | The index of an archived or emptied feature | Deleted when it holds only generated text, reported otherwise | It stayed as an orphan and blocked its name for a new feature. | 03, 06 |
+| An orphan index whose title or tags the user changed | Reported, not deleted | A changed title is the user's text too. | 03 |
+| Indexes left behind when a custom SDD's features folder changes | Handled as orphans, anywhere in the repo | They blocked the names of the new ones. | 07 |
+| A project note with the name of one of the SDD's files (`contracts/api.md` in `api`) | The setup refuses and suggests another name | The SDD's file cannot be renamed. | 05 |
 | A `profile.json` edited by hand | Paths are cleaned and what follows from them is worked out again | The user may edit it, and a slash too many made the hook flag the SDD's files. | 07 |
 | A user's frontmatter key given twice by a merge | The index is damaged and waits for the user | Dropping one would lose their text. | 03 |
 
