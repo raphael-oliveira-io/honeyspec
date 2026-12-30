@@ -63,6 +63,20 @@ test("a history that ends with the status passes in silence, however the list is
     assert.strictEqual(afterWrite(ticket(vault, "done", history)).context, "", history);
 });
 
+test("a list written over several lines is not judged", () => {
+  const vault = payVault();
+  for (const history of [` [\n  "ready-for-agent ${DAY}",\n  "done ${DAY}"\n]`, ` ["ready-for-agent ${DAY}",\n  "done ${DAY}"]`])
+    assert.strictEqual(afterWrite(ticket(vault, "done", history)).context, "", history);
+});
+
+test("without git, the warning does not claim that the status changed", () => {
+  const vault = makeVault("api");
+  fs.rmSync(path.join(vault, "api", ".git"), { recursive: true });
+  const { context } = afterWrite(ticket(vault, "done", null));
+  assert.doesNotMatch(context, /changed to status/);
+  assert.match(context, /If the ticket already had it, leave the history as it is/);
+});
+
 test("a status with a comment counts by its word", () => {
   const vault = payVault();
   assert.strictEqual(afterWrite(ticket(vault, "done (PR 12)", ` ["done ${DAY}"]`)).context, "");
@@ -80,7 +94,7 @@ test("an edit with no status change gets no warning, even with no history", () =
 
 test("a new ticket counts as a change, also in a repo with no commits", () => {
   const vault = payVault();
-  assert.match(afterWrite(ticket(vault, "ready-for-agent", null, { name: "pay-02-new" })).context, /\[\[pay-02-new\]\] changed to status: ready-for-agent/);
+  assert.match(afterWrite(ticket(vault, "ready-for-agent", null, { name: "pay-02-new" })).context, /\[\[pay-02-new\]\] has status: ready-for-agent, but .* If this change set that status, add `status-history: \["ready-for-agent \d.* leave the history as it is/);
   assert.strictEqual(afterWrite(ticket(vault, "ready-for-agent", ` ["ready-for-agent ${DAY}"]`, { name: "pay-02-new" })).context, "");
   const bare = makeVault("api");
   assert.match(afterWrite(ticket(bare, "ready-for-agent", null)).context, /status-history/);

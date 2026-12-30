@@ -24,12 +24,19 @@ function historyWarning(file, { props, profile }) {
   const types = profile?.rules?.["status-history"]?.types || [];
   if (!types.includes((props?.get("note-type") || "").split(/\s/)[0])) return "";
   const status = statusWord(unquote(props.get("status")));
+  const history = props.get("status-history") || "";
+  // A list written over several lines reads as its first line only, so nobody can tell how it ends.
+  if (!status || lastStatus(history) === status || /^\[[^\]]*$/.test(history)) return "";
   // Git is asked last: a history that is right needs no comparison.
-  if (!status || lastStatus(props.get("status-history")) === status || statusAtHead(file) === status) return "";
+  const before = statusAtHead(file);
+  if (before === status) return "";
   const item = `"${status} ${today()}"`;
-  const fix = props.get("status-history") ? `Add ${item} at the end of the list` : `Add \`status-history: [${item}]\` to the frontmatter`;
-  return `[[${path.basename(file).replace(/\.md$/i, "")}]] changed to status: ${status}, but its status-history does not end with it. ${fix}. ` +
-    "If the status did not change (the ticket was only renamed or converted), leave it.";
+  const fix = history ? `Add ${item} at the end of the list` : `Add \`status-history: [${item}]\` to the frontmatter`;
+  const name = `[[${path.basename(file).replace(/\.md$/i, "")}]]`;
+  if (before !== null) return `${name} changed to status: ${status}, but its status-history does not end with it. ${fix}.`;
+  // With no committed version, a new ticket looks the same as an old one that was renamed, converted or never committed.
+  return `${name} has status: ${status}, but its status-history does not end with it. If this change set that status, ` +
+    `${fix[0].toLowerCase()}${fix.slice(1)}. If the ticket already had it, leave the history as it is.`;
 }
 
 module.exports = { historyWarning };
