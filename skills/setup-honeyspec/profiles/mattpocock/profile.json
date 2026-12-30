@@ -1,6 +1,7 @@
 {
   "id": "mattpocock",
   "name": "Matt Pocock (mattpocock/skills)",
+  "mode": "steer",
   "validation": {
     "skills": {
       "required": ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"],

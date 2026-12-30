@@ -22,7 +22,7 @@ function arg(name) {
 // The SDD check for one repo: { ok, steps, found, glossary }. Reads files only. The skills may also come from a plugin
 // or, outside Claude Code, be installed for the user, which the repo does not show: skillsLoaded says so ("yes" or
 // "no"), and without it `ask` is set.
-// agent is "claude" (the default) or "other".
+// agent is "claude" (the default) or "other". A profile without `skills`, as in observe mode, is checked by its files only.
 function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   const v = profile.validation;
   const skills = v.skills;
@@ -33,9 +33,10 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   let ask = false;
 
   const claude = agent !== "other";
-  const dirs = claude ? [skills.dir] : (skills.anyAgentDirs || [skills.dir]);
+  const dirs = !skills ? [] : claude ? [skills.dir] : (skills.anyAgentDirs || [skills.dir]);
   const dir = dirs.find((d) => hasAll(path.join(repo, d)));
-  if (dir) found.push(`skills in ${dir}/`);
+  if (!skills) { /* nothing to look for */ }
+  else if (dir) found.push(`skills in ${dir}/`);
   else if (!claude && skillsLoaded === "yes") found.push("skills available in the session");
   else if (skills.plugin && skillsLoaded === "yes") found.push(`skills from the ${skills.plugin} plugin`);
   else if (claude && skills.installDir && hasAll(path.join(repo, skills.installDir))) {
@@ -55,7 +56,7 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   if (missingFiles.length || !hasBlock) {
     const what = [...missingFiles, ...(hasBlock ? [] : [`the '${block.heading}' block in ${block.files.join(" or ")}`])];
     steps.push(`${v.steps.configure} (missing: ${what.join(", ")}).`);
-  } else found.push(`${v.files.join(", ")} and the config block`);
+  } else found.push(v.files.join(", ") + (block ? " and the config block" : ""));
 
   if (steps.length) return { ok: false, ask, steps, found };
   return { ok: true, steps, found, glossary: detectGlossary(repo, v.glossary) };
@@ -88,7 +89,7 @@ function main() {
     return 1;
   }
   console.log(`${profile.name} is configured in ${repo} (${r.found.join("; ")}).`);
-  console.log(`glossary: ${r.glossary}`);
+  if (r.glossary) console.log(`glossary: ${r.glossary}`);
   return 0;
 }
 

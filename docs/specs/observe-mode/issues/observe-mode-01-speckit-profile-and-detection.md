@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 01: speckit profile and Spec Kit detection
@@ -18,6 +18,6 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] A hand-built Spec Kit fixture counts as configured in vault status
-- [ ] A fixture missing the constitution reports that step
-- [ ] Matt's profile behaves exactly as before
+- [x] A hand-built Spec Kit fixture counts as configured in vault status
+- [x] A fixture missing the constitution reports that step
+- [x] Matt's profile behaves exactly as before

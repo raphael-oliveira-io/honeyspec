@@ -58,8 +58,10 @@ function insertUnder(text, heading, line, belongs, header = []) {
   return lines.join("\n");
 }
 
-// The glossary file name the SDD's skills use in this repo, as the profile says to read it.
+// The glossary file name the SDD's skills use in this repo, as the profile says to read it, or undefined for an SDD that
+// has no glossary.
 function detectGlossary(repoDir, g) {
+  if (!g) return undefined;
   try {
     const text = fs.readFileSync(path.join(repoDir, g.readFrom), "utf8");
     return g.names.find((n) => new RegExp(`\\b${n}\\.md\\b`).test(text)) || g.default;

@@ -1,4 +1,7 @@
 // Loads SDD profiles from the setup skill's profiles/<id>/ folders (inside the skill, so `npx skills` copies them).
+// A profile's `mode` says how the plugin adapts the SDD. "steer", also the meaning of no mode, appends blocks to the SDD's
+// config so that it writes in the vault format. "observe" never touches the SDD's files: `features` says where they are,
+// and index notes connect them to the vault (see index-notes.js).
 // Run directly, it lists the available profiles: `node profile.js`.
 
 const fs = require("fs");
@@ -20,6 +23,8 @@ function loadProfile(id) {
   return { dir, ...JSON.parse(fs.readFileSync(file, "utf8")) };
 }
 
+const observes = (profile) => profile?.mode === "observe";
+
 // The `sdd:` value in the frontmatter of <vault>/_Hub/Note-Conventions.md, or null.
 function vaultSdd(vault) {
   try {
@@ -36,4 +41,4 @@ if (require.main === module) {
   for (const p of listProfiles()) console.log(`${p.id}\t${p.name}`);
 }
 
-module.exports = { listProfiles, loadProfile, vaultSdd };
+module.exports = { listProfiles, loadProfile, vaultSdd, observes };
