@@ -17,7 +17,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | closing-work | ready-for-agent | [[closing-work - spec]] |
 | cleaner-vault | done | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
-| done-review | ready-for-agent | [[done-review - spec]] |
+| done-review | done | [[done-review - spec]] |
 | observe-mode | ready-for-agent | [[observe-mode - spec]] |
 | other-agents | ready-for-agent | [[other-agents - spec]] |
 | other-sdds | needs-triage | [[other-sdds - spec]] |

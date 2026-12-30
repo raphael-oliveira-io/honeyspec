@@ -54,6 +54,9 @@ Open a session in the test repo.
   **Expected:** after the last edit, the hook says nothing.
 - [ ] Ask it to delete `docs/bad.md` and its link.
 
+- [ ] Commit everything. Add a link to a note that does not exist, `[[nowhere]]`, to the project note by hand. Then ask: "Set the first ticket to `done`, spec first, and quote what the hook told you."
+  **Expected:** the agent quotes a done review that names the project note, the Hub notes it links to and the spec, and reports `[[nowhere]]`. It creates no new note. Remove the link afterwards.
+
 ## 5. The session-start warning and the update
 
 - [ ] By hand, delete everything from `<!-- honeyspec:begin -->` to `<!-- honeyspec:end -->` in `docs/agents/domain.md`. Open a **new** session in the test repo and ask: "Is anything wrong with this vault?"
