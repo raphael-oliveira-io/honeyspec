@@ -127,7 +127,7 @@ test("a single-repo vault refuses a second repo and points to the split", () => 
   run("scaffold.js", ...hubArgs(repo));
   const r = run("scaffold.js", "project", "--vault", repo, "--repo", "Other", "--project", "o", "--feature", "f");
   assert.strictEqual(r.status, 1);
-  assert.match(r.stderr, /single-repo vault[\s\S]*Growing to several repos/);
+  assert.match(r.stderr, /single-repo vault[\s\S]*growing-to-several-repos\.md/);
   assert.ok(!fs.existsSync(path.join(repo, "Other")));
 });
 
@@ -283,7 +283,7 @@ const graph = (vault) => JSON.parse(read(vault, ...GRAPH));
 const groups = (vault) => graph(vault).colorGroups.map((g) => [g.query, "#" + g.color.rgb.toString(16).toUpperCase().padStart(6, "0")]);
 const addProject = (vault, repo) => {
   makeRepo(path.join(vault, repo));
-  const r = run("scaffold.js", "project", "--vault", vault, "--repo", repo, "--project", repo, "--feature", "f");
+  const r = run("scaffold.js", "project", "--vault", vault, "--repo", repo, "--project", repo, "--feature", `f-${repo}`);
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 };
 const writeGraph = (vault, settings) => {

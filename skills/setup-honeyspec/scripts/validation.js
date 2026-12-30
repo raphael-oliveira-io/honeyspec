@@ -219,6 +219,11 @@ function install(vault) {
     try { return [name, installIn(vault, dir)]; } catch (e) { return [name, `not installed: ${e.message}`]; }
   });
   for (const [name, result] of results) console.log(`${name}: ${result}`);
+  // An agent's sandbox can forbid writing in .git (Codex does), and then only the user can finish.
+  if (results.some(([, r]) => /^not installed: (EPERM|EACCES|EROFS)/.test(r))) {
+    console.log(`The agent may not be allowed to write in .git. Ask the user to run this in their own terminal, in the folder ${vault}:\n` +
+      `node "${__filename}" install --vault "${vault}"`);
+  }
   const byHand = results.map(([, r]) => r).filter((r) => r.startsWith("add the line"));
   if (byHand.some((r) => !r.includes(NOT_SHELL))) console.log(`The line to add to the pre-commit hook:\n${LINE}`);
   if (byHand.some((r) => r.includes(NOT_SHELL))) {

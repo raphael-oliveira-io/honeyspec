@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { SCRIPTS, node, makeVault, commitAll } = require("./vault-helpers");
+const { SCRIPTS, node, makeRepo, makeVault, commitAll } = require("./vault-helpers");
 const { read, write, feature, observeVault, status } = require("./speckit-helpers");
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-together-"));
@@ -106,4 +106,41 @@ test("done review + history + body fields + module notes: one write gets all of 
   };
   for (const [agent, text] of Object.entries(said))
     for (const part of [/status-history does not end with it/, /The body has "Status: done"/, /Done review: \[\[f-01-x\]\] is now done/, /Module notes:[\s\S]*`src\/pay`/]) assert.match(text, part, agent);
+});
+
+test("several repos: two of them cannot start with the same feature, whose notes would share their names", () => {
+  const vault = makeVault("api", "web");
+  const add = (repo, name) => node(vault, "scaffold.js", "project", "--vault", ".", "--repo", repo, "--project", repo, "--feature", name);
+  makeRepo(path.join(vault, "shop"));
+  const before = fs.readdirSync(path.join(vault, "shop"), { recursive: true }).sort();
+  for (const name of ["f", "F"]) {
+    const r = add("shop", name);
+    assert.strictEqual(r.status, 1, r.stdout);
+    assert.match(r.stderr, /api\/docs\/specs\/f\/f - brief\.md[\s\S]*Nothing was written/);
+  }
+  assert.deepStrictEqual(fs.readdirSync(path.join(vault, "shop"), { recursive: true }).sort(), before);
+  ok(add("shop", "shop-f"));
+  ok(add("api", "f"));
+});
+
+test("check at commit + Codex: when .git cannot be written, the user gets the command to run", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => {
+  const vault = makeVault("api");
+  commitAll(path.join(vault, "api"), "2026-12-30T12:00:00Z");
+  ok(node(vault, "validation.js", "choice", "--vault", ".", "--set", "pre-commit"));
+  const dir = path.join(vault, "api", ".git");
+  fs.chmodSync(dir, 0o555);
+  const r = node(vault, "validation.js", "install", "--vault", ".");
+  fs.chmodSync(dir, 0o755);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /not installed: EACCES/);
+  assert.match(r.stdout, /in their own terminal/);
+  const command = /^node "(.+)" install --vault "(.+)"$/m.exec(r.stdout);
+  ok(spawnSync(process.execPath, [command[1], "install", "--vault", command[2]], { cwd: vault, encoding: "utf8" }));
+  assert.ok(fs.existsSync(path.join(dir, "honeyspec", "pre-commit")));
+});
+
+test("code docs + Matt's /code-review: the block every session loads says to save the report", () => {
+  const vault = makeVault("api");
+  assert.match(read(vault, "api/AGENTS.md"), /\/code-review[^\n]*saving its report as a note[^\n]*issue-tracker\.md/);
+  assert.match(read(vault, "api/docs/agents/issue-tracker.md"), /Reviews/);
 });

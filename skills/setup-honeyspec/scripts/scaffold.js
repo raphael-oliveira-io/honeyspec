@@ -357,7 +357,7 @@ if (mode === "conventions") {
   const repoDir = path.join(vault, a.folder || a.repo);
   if (singleRepo && repoDir !== vault) {
     console.error(`${vault} is a single-repo vault: the repo is the vault, so no other repo fits in it. ` +
-      `To add ${a.repo}, first split it into a vault that holds several repos (see "Growing to several repos" in SKILL.md). ` +
+      `To add ${a.repo}, first split it into a vault that holds several repos (see growing-to-several-repos.md in the setup skill). ` +
       `To set up this repo itself, pass --folder .`);
     process.exit(1);
   }
@@ -369,6 +369,19 @@ if (mode === "conventions") {
     if (twin) {
       console.error(`The project note would be named ${a.repo}.md, like ${twin}, and Obsidian links by file name. ` +
         `Pick another --repo name (for example ${a.repo}-project) and pass --folder ${a.folder || a.repo}. Nothing was written.`);
+      process.exit(1);
+    }
+  }
+  // Feature notes are named after the feature, and Obsidian links by file name, so no two repos can share one.
+  if (a.feature) {
+    const inside = (n) => { const r = path.relative(repoDir, path.join(vault, n)); return !r.startsWith("..") && !path.isAbsolute(r); };
+    const wanted = a.feature.toLowerCase();
+    const named = vaultNotes(vault, makeIgnored(vault, profile.rules?.ignore || [])).filter((n) =>
+      path.posix.basename(path.posix.dirname(n)).toLowerCase() === wanted && path.posix.basename(n).toLowerCase().startsWith(`${wanted} - `));
+    const twin = named.find((n) => !inside(n));
+    if (twin && !named.some(inside)) {
+      console.error(`Another repo already has the feature ${a.feature} (${twin}), and its notes would have the same names, which Obsidian links by. ` +
+        `Pick another --feature for ${a.repo} (for example ${a.project}-${a.feature}). Nothing was written.`);
       process.exit(1);
     }
   }

@@ -55,3 +55,13 @@ test("Copilot's hooks are written in its manifest, as plain commands from the pl
     assert.strictEqual(h.args, undefined);
   }
 });
+
+test("every SKILL.md fits in what Antigravity loads: the first 24000 bytes of the body", () => {
+  const skills = path.join(ROOT, "skills");
+  for (const name of fs.readdirSync(skills)) {
+    // Counted with Windows line endings, as git may check the file out there.
+    const text = fs.readFileSync(path.join(skills, name, "SKILL.md"), "utf8").replace(/\r?\n/g, "\r\n");
+    const body = text.replace(/^---\r\n[\s\S]*?\r\n---\r\n/, "");
+    assert.ok(Buffer.byteLength(body) < 24000, `${name}: ${Buffer.byteLength(body)} bytes`);
+  }
+});

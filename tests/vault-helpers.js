@@ -33,7 +33,7 @@ function makeVault(...repos) {
   node(vault, "scaffold.js", "hub", "--vault", ".", "--sdd", "mattpocock", "--system", "Sys", "--glossary", "GLOSSARY");
   for (const r of repos) {
     makeRepo(path.join(vault, r));
-    const s = node(vault, "scaffold.js", "project", "--vault", ".", "--repo", r, "--project", r, "--feature", "f");
+    const s = node(vault, "scaffold.js", "project", "--vault", ".", "--repo", r, "--project", r, "--feature", r === repos[0] ? "f" : `f-${r}`);
     assert.strictEqual(s.status, 0, s.stdout + s.stderr);
   }
   return vault;
