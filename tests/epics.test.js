@@ -182,6 +182,14 @@ test("what an older vault already has of epics stays, with its line endings", ()
   assert.doesNotMatch(text, /[^\r]\n/);
 });
 
+test("an Epics heading of the user's own counts, whatever its level or case", () => {
+  for (const heading of ["## epics", "# Epics", "### EPICS"]) {
+    const vault = makeOldVault();
+    edit(entry(vault), (t) => t.replace("## Views", `${heading}\n\nMine.\n\n## Views`));
+    assert.doesNotMatch(run(vault, "views", "--vault", ".", "--dry-run"), /section "## Epics"/, heading);
+  }
+});
+
 test("an older single-repo vault is offered nothing for epics", () => {
   const repo = makeSingleRepoVault();
   edit(entry(repo), (t) => t.replace(/## Epics\r?\n[\s\S]*?(?=## Views)/, ""));

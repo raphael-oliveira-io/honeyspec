@@ -129,7 +129,7 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 | 1 | How is the view grouped? | By project, with the status as the sort order inside each group | A Bases view takes only one `groupBy` |
 | 2 | Where does `update-vault` offer the additions? | In its separate question, with the views and colours, through `scaffold.js views` | ADR 0003: something missing may have been deleted on purpose |
 | 3 | How are statuses compared? | By the status word, as in the done review: `done (PR 12)` is `done`. History items hold only the word and the date | A note added to the status is not a change |
-| 4 | What about a converted or renamed ticket? | The conversion does not warn and invents no history. An edit before the next commit does warn, and the text says to leave it if the status did not change | To git it is a new file, and new files count |
+| 4 | What about a converted or renamed ticket? | The conversion does not warn and invents no history. An edit before the next commit does warn, but without claiming that the status changed: it says to leave the history if the ticket already had that status | To git it is a new file, and new files count. The same goes for a folder without git |
 | 5 | Does a check run by hand look at the history? | No, as with the done review | The history is about a write, and by hand there is none |
 | 6 | What does the warning say? | The exact item to add, with today's date on this machine | The agent fixes it in one edit. UTC would give tomorrow's date in the evening in Brazil |
 | 7 | Which changes count? | Every status, whichever skill writes it, and a new ticket's first one | The rule is about tickets, not about done |

@@ -34,7 +34,7 @@ function planEpics(vault, profile, entry) {
     out.template = { file, text: fill(fs.readFileSync(path.join(HUB_TEMPLATES, TEMPLATE), "utf8"), vars) };
   }
   const note = path.join(vault, "_Hub", entry);
-  if (!/^## Epics[ \t]*$/m.test(withoutFences(fs.readFileSync(note, "utf8").replace(/\r\n/g, "\n")))) out.section = { file: note };
+  if (!/^#{1,6}[ \t]+Epics[ \t]*$/im.test(withoutFences(fs.readFileSync(note, "utf8").replace(/\r\n/g, "\n")))) out.section = { file: note };
   return out;
 }
 
