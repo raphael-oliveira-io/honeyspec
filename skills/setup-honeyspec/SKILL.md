@@ -41,7 +41,7 @@ A system with one repo does not need a parent folder: the repo is the vault. `_H
 └── docs/<Repo>.md, docs/specs/…
 ```
 
-The entry note is named after the system and the project note after the repo, so they need different names (for example system `Marvim`, repo `MarvimCompras`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
+The entry note is named after the system and the project note after the repo, so they need different names (for example system `Shop`, repo `ShopOrders`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
 
 Scripts are in this skill's `scripts/` folder; run them with `node`. Node.js 22 or later must be on the PATH.
 

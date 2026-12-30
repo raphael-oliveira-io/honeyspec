@@ -25,13 +25,13 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 - [ ] If honeyspec is already installed in Codex, remove it first with the commands in section 6.
 - [ ] In a terminal, run `codex plugin marketplace add "<clone>"`, then `codex plugin add honeyspec@honeyspec`.
-  **Expected:** both succeed, and `codex plugin list` shows honeyspec as installed.
+  **Expected:** both succeed, and `codex plugin list --marketplace honeyspec` shows honeyspec as `installed, enabled`. Without `--marketplace`, the command lists every available plugin, installed or not.
+- [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for Codex, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.
+  **Expected:** the `setup-matt-pocock-skills` skill is available in Codex.
 - [ ] Restart the Codex app and open the test repo in it.
   **Expected:** honeyspec is among the installed plugins, and its skills can be picked in the composer.
 - [ ] Choose "Review hooks" in the composer, or open Settings > Hooks, read the two honeyspec hooks and trust them.
   **Expected:** a note check (`PostToolUse`) and a session-start hook, both trusted.
-- [ ] In the test repo, run `npx skills add mattpocock/skills` and pick Codex.
-  **Expected:** the skills are in `.agents/skills/`.
 
 ## 2. Set up a vault
 

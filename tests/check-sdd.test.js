@@ -59,6 +59,8 @@ test("for another agent with no skills anywhere, the install step leaves out the
   const r = check(repo, "--agent", "other", "--skills-loaded", "no");
   assert.strictEqual(r.status, 1);
   assert.match(r.stdout, /npx skills add mattpocock\/skills/);
+  // The npx picker does not offer Codex, which has a plugin of its own.
+  assert.match(r.stdout, /codex plugin add mattpocock-skills@mattpocock/);
   assert.doesNotMatch(r.stdout, /\.claude\/skills/);
 });
 
