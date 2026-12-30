@@ -31,6 +31,10 @@ const HOOK_BEGIN = "# honeyspec:begin";
 const HOOK_END = "# honeyspec:end";
 const BLOCK = `${HOOK_BEGIN}\n${LINE}\n${HOOK_END}\n`;
 
+// What a repo whose own hook is in another language needs: LINE is shell, and would break that hook.
+const NOT_SHELL = "its pre-commit hook is not a shell script";
+const WRAPPER = `#!/bin/sh\n${LINE}\nexec "$(dirname "$0")/pre-commit-own" "$@"\n`;
+
 const PRE_COMMIT = `#!/bin/sh
 # Checks the staged notes of a honeyspec vault. Written by the plugin, which replaces it when it updates.
 if ! command -v node >/dev/null 2>&1; then
@@ -105,7 +109,7 @@ function notOurs(top, common, hooks, hook) {
   if (process.platform !== "win32" && !(stat.mode & 0o100)) return "its pre-commit hook is not executable, so git does not run it";
   const text = fs.readFileSync(hook, "latin1");
   // The program itself has to be a shell: /opt/sh/bin/python3 is not one.
-  if (!/^#!(?:.*[\/\\\s])?(?:sh|bash|dash|ksh|zsh)(?:\.exe)?(?:[ \t]+-\S+)*[ \t]*\r?(?:\n|$)/.test(text)) return "its pre-commit hook is not a shell script";
+  if (!/^#!(?:.*[\/\\\s])?(?:sh|bash|dash|ksh|zsh)(?:\.exe)?(?:[ \t]+-\S+)*[ \t]*\r?(?:\n|$)/.test(text)) return NOT_SHELL;
   const count = (marker) => text.split(marker).length - 1;
   const begins = count(HOOK_BEGIN), ends = count(HOOK_END);
   if (begins !== ends || begins > 1 || text.indexOf(HOOK_END) < text.indexOf(HOOK_BEGIN)) return "its pre-commit hook has damaged honeyspec markers";
@@ -215,7 +219,12 @@ function install(vault) {
     try { return [name, installIn(vault, dir)]; } catch (e) { return [name, `not installed: ${e.message}`]; }
   });
   for (const [name, result] of results) console.log(`${name}: ${result}`);
-  if (results.some(([, r]) => r.startsWith("add the line"))) console.log(`The line to add to the pre-commit hook:\n${LINE}`);
+  const byHand = results.map(([, r]) => r).filter((r) => r.startsWith("add the line"));
+  if (byHand.some((r) => !r.includes(NOT_SHELL))) console.log(`The line to add to the pre-commit hook:\n${LINE}`);
+  if (byHand.some((r) => r.includes(NOT_SHELL))) {
+    console.log("Where the hook is not a shell script, do not add the line to it: every commit would fail. Rename that hook to " +
+      `pre-commit-own, in the same folder, and create an executable pre-commit with this content, which runs both:\n${WRAPPER}`);
+  }
   return results.some(([, r]) => r.startsWith("not installed")) ? 1 : 0;
 }
 

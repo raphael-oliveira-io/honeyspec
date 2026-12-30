@@ -216,7 +216,7 @@ The hooks above run inside the agent. For notes you edit by hand, or write with 
 
 - **It only warns.** The commit goes on, unless Note-Conventions has `hook-mode: block`: then a note with an error stops it. `git commit --no-verify` skips the check once. If Node is missing or the check itself fails, the commit goes on.
 - **It checks what you staged,** not what is on disk, and says nothing when the notes pass.
-- **Your own hook stays.** In an existing `pre-commit`, it only adds a marked block. With husky, `core.hooksPath` or a hook that is not a shell script, it changes nothing and shows you the line to add.
+- **Your own hook stays.** In an existing `pre-commit`, it only adds a marked block. With husky, `core.hooksPath` or a hook that is not a shell script, it changes nothing and shows you what to add.
 - **The choice belongs to the vault.** It is `validation: [pre-commit]` in `_Hub/Note-Conventions.md`, for everyone who uses the vault. Git does not copy hooks to a new clone, so the plugin tells you when a repo is missing it, and `/honeyspec:update-vault` installs it there and renews it after a plugin update.
 - **To turn it off,** set `validation: []`: the installed hooks then do nothing, and the agent's own hooks keep working. To remove one, delete the block between `# honeyspec:begin` and `# honeyspec:end` in `.git/hooks/pre-commit`, and the `.git/honeyspec/` folder.
 

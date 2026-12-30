@@ -292,3 +292,20 @@ test("without Node the hook says so and lets the commit go on", { skip: process.
   assert.strictEqual(r.status, 0);
   assert.match(r.stderr, /Node\.js was not found/);
 });
+
+test("for a hook that is not a shell script, install prints a hook that runs both", () => {
+  const { vault, repo } = chosenVault();
+  // Node stands in for the other language: it is on every machine that runs these tests.
+  write(hookOf(repo), "#!/usr/bin/env node\nconsole.log('own-hook-ran');\n", 0o755);
+  const out = install(vault);
+  assert.match(out, /do not add the line to it/);
+  assert.doesNotMatch(out, /The line to add to the pre-commit hook/);
+  fs.renameSync(hookOf(repo), `${hookOf(repo)}-own`);
+  write(hookOf(repo), out.slice(out.indexOf("#!/bin/sh")), 0o755);
+  write(path.join(repo, "docs", "x.md"), BROKEN);
+  git(repo, "add", "-A");
+  const r = commit(repo);
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.out, /Missing the navigation line/);
+  assert.match(r.out, /own-hook-ran/);
+});
