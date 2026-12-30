@@ -57,7 +57,19 @@ Install it for your user (the default), not only for the vault folder's project 
 
 Honeyspec is tested in Claude Code, Codex CLI and Antigravity CLI. The Codex desktop app has not been tested yet. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
 
-Install Matt Pocock's skills there too (`npx skills add mattpocock/skills` in each repo), then Honeyspec, from your terminal:
+First install Matt Pocock's skills, from your terminal:
+
+- **Codex:** as a plugin, once for all your repos:
+
+  ```
+  codex plugin marketplace add mattpocock/skills
+  codex plugin add mattpocock-skills@mattpocock
+  ```
+
+- **Antigravity CLI:** `npx skills add mattpocock/skills -a antigravity-cli` in each repo.
+- **Any other agent:** `npx skills add mattpocock/skills` in each repo, and choose your agent. If it is not in the list, it may be one of those that read `.agents/skills/`, which is always included.
+
+With `npx skills`, take all the skills when it asks which ones. Then install Honeyspec:
 
 | Agent | Status | Install | Automatic note check |
 | --- | --- | --- | --- |

@@ -28,7 +28,7 @@ Run it before each release. It takes one throwaway repo and covers what the auto
   **Expected:** the validation passes (it warns that `AGENTS.md` and `hooks/hooks.json` are not loaded), and the install reports 3 skills and 2 hooks.
 - [ ] Open `agy` in the test repo and run `/hooks`.
   **Expected:** `honeyspec-note-check` and `honeyspec-session-start` are listed.
-- [ ] In the test repo, run `npx skills add mattpocock/skills` and pick Antigravity.
+- [ ] In the test repo, run `npx skills add mattpocock/skills -a antigravity-cli` and take all the skills.
   **Expected:** the skills are in `.agents/skills/`.
 
 ## 2. Set up a vault
