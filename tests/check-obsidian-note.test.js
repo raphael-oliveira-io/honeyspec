@@ -156,6 +156,64 @@ test("a ticket whose status disagrees with the spec checklist gets a warning", (
   assert.match(r.context, /spec shows `ready-for-agent`/);
 });
 
+const TICKET = "repo-a/docs/specs/feat/issues/feat-01-one.md";
+const ticketWith = (vault, body) => write(vault, TICKET, note("ticket", "feature: feat\nstatus: ready-for-agent\nblocked-by: []\n", `# 01\n\nBack to [[feat - spec]]\n\n${body}`));
+
+test("a Status or Blocked by line in a ticket's body gets a warning that names both values", () => {
+  const vault = makeVault();
+  const r = hook(ticketWith(vault, "Status: claimed\nBlocked by: 02, 03\n\n**What to build:** x"));
+  assert.match(r.context, /The body has "Status: claimed", but only the frontmatter counts \(status: ready-for-agent\)/);
+  assert.match(r.context, /put its value in the frontmatter first; then remove the line\. If the status changes, update the spec's checklist too/);
+  assert.match(r.context, /The body has "Blocked by: 02, 03", but only the frontmatter counts \(blocked-by: \[\]\)/);
+  assert.strictEqual(hook(ticketWith(vault, "**What to build:** x")).context, "");
+});
+
+test("a status word, and blockers given as numbers, ticket names, links or None, are seen in every form", () => {
+  const vault = makeVault();
+  for (const line of ["**Status:** done", "**Status**: `resolved`", "status: done (PR 12)", "**Blocked by:** None - can start immediately", "Blocked by: None (can start immediately)",
+    "Blocked by: [[feat-02-two]] and #3", "Blocked by: feat-02-two, 03-three.md", "Blocked by: 01."]) {
+    assert.match(hook(ticketWith(vault, line)).context, /The body has/, line);
+  }
+});
+
+test("a bold line is quoted without its stars", () => {
+  assert.match(hook(ticketWith(makeVault(), "**Status: claimed**")).context, /The body has "Status: claimed", but/);
+});
+
+test("prose, remarks, code, list items and lines below a section are not body fields", () => {
+  const vault = makeVault();
+  for (const body of ["**Blocked by:** 03; status-history-and-epics 03 (the Epic view)", "Blocked by: 02 until the API ships", "Blocked by: 01 (Totals page)", "Blocked by: Totals page", "Status: waiting for the reporter's answer", "Status:",
+    "- **Status:** done", "```\nStatus: claimed\n```", "Set `Status: claimed` first.", "## Comments\n\nStatus: done", "None of it is blocked by: 02"]) {
+    assert.strictEqual(hook(ticketWith(vault, body)).context, "", body);
+  }
+});
+
+test("body fields: specs, briefs and maps are checked for the fields they have, other notes are not", () => {
+  const vault = makeVault();
+  const spec = path.join(vault, "repo-a/docs/specs/feat/feat - spec.md");
+  const text = fs.readFileSync(spec, "utf8");
+  // Its own "**Status:** none done → **next: 01**" line stays out of it, also with one ticket's status word.
+  fs.writeFileSync(spec, text.replace("none done", "01 done"));
+  assert.strictEqual(hook(spec).context, "");
+  fs.writeFileSync(spec, text.replace("## Tickets", "Status: done\nBlocked by: 01\n\n## Tickets"));
+  const r = hook(spec);
+  assert.match(r.context, /"Status: done"/);
+  assert.doesNotMatch(r.context, /Blocked by|update the spec's checklist/);
+  for (const type of ["brief", "map"]) {
+    const file = write(vault, `repo-a/docs/specs/feat/feat - ${type}.md`, note(type, "feature: feat\nstatus: done\n", `# ${type}\n\nBack to [[repo-a]]\n\nStatus: done`));
+    assert.match(hook(file).context, /"Status: done"/, type);
+  }
+  const adr = write(vault, "repo-a/docs/adr/p-0001-x.md", note("adr", "status: accepted\n", "# x\n\nBack to [[repo-a]]\n\nStatus: accepted"));
+  assert.doesNotMatch(hook(adr).context, /The body has/);
+});
+
+test("body fields never block, also with hook-mode: block, and need a profile", () => {
+  const strict = hook(ticketWith(makeVault("sdd: mattpocock\nhook-mode: block\n"), "Status: claimed"));
+  assert.strictEqual(strict.code, 0);
+  assert.match(strict.context, /The body has "Status: claimed"/);
+  assert.doesNotMatch(hook(ticketWith(makeVault("sdd: nope\n"), "Status: claimed")).context, /The body has/);
+});
+
 test("an unknown sdd falls back to core rules, with one notice", () => {
   const vault = makeVault("sdd: nope\n");
   const ticket = write(vault, "repo-a/docs/specs/feat/issues/feat-01-one.md", note("ticket", "feature: feat\nstatus: done\n", "# 01\n\nBack to [[feat - spec]]"));

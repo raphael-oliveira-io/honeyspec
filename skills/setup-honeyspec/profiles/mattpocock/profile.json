@@ -78,6 +78,7 @@
   "rules": {
     "ignore": ["docs/agents/"],
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],
+    "frontmatter-only": ["spec", "brief", "map", "ticket"],
     "ticket-progress": {
       "ticketsDir": "issues", "done": ["done", "resolved"], "closed": ["wontfix"]
     }

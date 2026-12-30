@@ -206,7 +206,7 @@ Running it again is safe: it skips what is done and picks up only what is new or
 
 ## The hooks
 
-When Claude writes or edits a note in the vault with its Write or Edit tool, the hook checks it: frontmatter, the `Back to` line, wikilinks instead of relative links, unique file names, that some note links to it, and that a ticket's status matches the spec's checklist. It tells the agent what to fix and does not block. Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md` to make problems blocking.
+When Claude writes or edits a note in the vault with its Write or Edit tool, the hook checks it: frontmatter, the `Back to` line, wikilinks instead of relative links, unique file names, that some note links to it, that a ticket's status matches the spec's checklist, and that no `Status:` or `Blocked by:` line in the text repeats the frontmatter. It tells the agent what to fix and does not block. Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md` to make problems blocking.
 
 A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
 
