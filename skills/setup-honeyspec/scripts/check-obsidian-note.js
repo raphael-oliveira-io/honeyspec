@@ -23,6 +23,7 @@ const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = re
 const { driftWarning } = require("./vault-status");
 const { ticketProgress } = require("./progress");
 const { doneReview, sweepText } = require("./done-review");
+const { proposalText } = require("./modules");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
 // What the core note types need besides that. A module note names the folders it covers.
@@ -121,7 +122,7 @@ function check(filePath) {
 }
 
 // What a note check tells the agent about one written file: { file, msg, title, hasError, block, drift, done },
-// or null when there is nothing to say. done is what doneReview returns, or "". Used by the Claude hook below and by hook.js for the other agents.
+// or null when there is nothing to say. done is what doneReview returns with the module proposal, or "". Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
@@ -147,7 +148,7 @@ const texts = (reviews) => ({
   msg: reviews.map((r) => r.msg).filter(Boolean).join("\n"),
   // What the agent should know but never blocks: the drift warning and the done review.
   // Reviews of the same repo share one sweep.
-  notes: [...reviews.flatMap((r) => [r.drift, r.done && r.done.text]), sweepText(reviews)].filter(Boolean),
+  notes: [...reviews.flatMap((r) => [r.drift, r.done && r.done.text, r.done && r.done.proposal]), sweepText(reviews)].filter(Boolean),
 });
 
 // Everything the reviews of one tool call tell the agent, as one text, or "" when there is nothing to say.
@@ -213,8 +214,13 @@ function driftOnce(file, session) {
   return warning && once("drift", session, warning, () => warning);
 }
 
-// The done review of the ticket in file (see done-review.js), once per ticket per session.
-const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => doneReview(file, result));
+// The done review of the ticket in file (see done-review.js), once per ticket per session. It proposes a module note for
+// each folder only once per session.
+const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => {
+  const done = doneReview(file, result);
+  const isNew = (folder) => Boolean(once("module", session, path.join(result.vault, done.modules.repo, folder), () => "proposed"));
+  return done && { ...done, proposal: done.modules ? proposalText(done.modules, isNew) : "" };
+});
 
 if (require.main === module) process.exit(main());
 

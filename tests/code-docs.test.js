@@ -2,8 +2,10 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
-const { SCRIPTS, node, makeVault } = require("./vault-helpers");
+const { spawnSync } = require("node:child_process");
+const { SCRIPTS, node, makeVault, commitAll } = require("./vault-helpers");
 
 test("a new project note has a place for modules and research, and passes the note check", () => {
   const vault = makeVault("api");
@@ -22,4 +24,153 @@ test("the module template has the agreed shape, and Note-Conventions names the t
   const conventions = fs.readFileSync(path.join(makeVault("api"), "_Hub", "Note-Conventions.md"), "utf8");
   assert.match(conventions, /^note-type: .*\| module \| research \| review \|/m);
   assert.match(conventions.split("profile:begin")[1], /docs\/modules\/<project> - <module>\.md/);
+});
+
+// ---- The module proposal in the done review ----
+
+let sessions = 0;
+const newSession = () => `code-docs-${process.pid}-${Date.now()}-${++sessions}`;
+const DAY = "2026-12-30";
+
+function write(vault, rel, text) {
+  const file = path.join(vault, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+const props = (type, extra = "") => `---\nnote-type: ${type}\nproject: api\ntags: [${type}, api]\ncreated: ${DAY}\n${extra}---\n`;
+
+// Moves the ticket pay-<nn> of api to done, and returns what the hook tells the agent about it.
+function done(vault, session = newSession(), nn = "01") {
+  const file = write(vault, `api/docs/specs/pay/issues/pay-${nn}.md`, `${props("ticket", "feature: pay\nstatus: done\nblocked-by: []\n")}# ${nn}\n\nBack to [[pay - spec]]\n`);
+  const r = spawnSync(process.execPath, [path.join(SCRIPTS, "check-obsidian-note.js")],
+    { input: JSON.stringify({ session_id: session, tool_input: { file_path: file } }), encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout || '{"hookSpecificOutput":{"additionalContext":""}}').hookSpecificOutput.additionalContext;
+}
+
+// The folders the hook proposes, in order.
+const proposed = (context) => [...(context.split("Module notes: ")[1] || "").split("\nLeave out")[0].matchAll(/^- (?:`(.+)`|(and .*))$/gm)].map((m) => m[1] || m[2]);
+const COMMIT = "2026-12-01T00:00:00Z";
+const commit = (vault) => commitAll(path.join(vault, "api"), COMMIT);
+
+// A vault whose repo api has code in src/core and an open ticket, all committed.
+function codeVault() {
+  const vault = makeVault("api");
+  write(vault, "api/src/core/a.js", "1\n");
+  write(vault, "api/docs/specs/pay/pay - spec.md", `${props("spec", "feature: pay\nstatus: ready-for-agent\n")}# pay\n\nBack to [[api]]\n\n## Tickets\n\n- [x] [[pay-01]] · \`done\`\n- [x] [[pay-02]] · \`done\`\n`);
+  commit(vault);
+  return vault;
+}
+
+const setProject = (vault, change) => { const f = path.join(vault, "api/docs/api.md"); fs.writeFileSync(f, change(fs.readFileSync(f, "utf8"))); };
+const moduleNote = (vault, name, code) => {
+  write(vault, `api/docs/modules/api - ${name}.md`, `${props("module", `code: ${code}\n`)}# api - ${name}\n\nBack to [[api]]\n`);
+  setProject(vault, (t) => t.replace("## Modules\n", `## Modules\n\n- [[api - ${name}]]\n`));
+};
+
+test("a done ticket lists the touched folders no module note covers, new files included, and says how to propose", () => {
+  const vault = codeVault();
+  write(vault, "api/src/core/a.js", "2\n");
+  write(vault, "api/src/new/deep/é b.js", "");
+  const context = done(vault);
+  assert.deepStrictEqual(proposed(context), ["src/core", "src/new/deep"]);
+  assert.match(context, /propose to the user[\s\S]*Never write a module note without a yes/);
+  assert.match(context, /add the folder to `no-module-note` in the frontmatter of \[\[api\]\]/);
+  assert.match(context, /docs\/modules\/api - <module>\.md/);
+  assert.ok(fs.existsSync(context.match(/from the template (.+?module\.md)/)[1]));
+});
+
+test("a covered folder, one under a covering parent and a declined one are not listed", () => {
+  const vault = codeVault();
+  moduleNote(vault, "core", '["./src/Core/"]');
+  moduleNote(vault, "web", "[web]");
+  setProject(vault, (t) => t.replace("no-module-note: []", "no-module-note: [lib, tests/**]"));
+  commit(vault);
+  for (const f of ["src/core/a.js", "web/x/y.js", "lib/a.js", "lib/sub/a.js", "tests/a.js", "tests/unit/a.js", "web-v2/a.js"]) write(vault, `api/${f}`, "x\n");
+  assert.deepStrictEqual(proposed(done(vault)), ["lib/sub", "web-v2"]);
+});
+
+test("the review names the module notes that cover the touched code, also when the folder is gone, and no others", () => {
+  const vault = codeVault();
+  moduleNote(vault, "core", "[src/core]");
+  moduleNote(vault, "web", "[web]");
+  commit(vault);
+  fs.rmSync(path.join(vault, "api/src/core"), { recursive: true });
+  const context = done(vault);
+  assert.match(context, /^- \[\[api - core\]\]$/m);
+  assert.doesNotMatch(context, /api - web/);
+  assert.deepStrictEqual(proposed(context), []);
+});
+
+test("with no code pending, the last commit's folders are used", () => {
+  const vault = codeVault();
+  write(vault, "api/src/late/a.js", "");
+  commit(vault);
+  write(vault, "api/package.json", "{}");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/late"]);
+});
+
+test("after a merge, the folders of both sides are listed", () => {
+  const vault = codeVault();
+  const git = (...argv) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...argv], { cwd: path.join(vault, "api"), encoding: "utf8" }); assert.strictEqual(r.status, 0, r.stderr); };
+  git("checkout", "-qb", "ticket");
+  write(vault, "api/src/two/a.js", "");
+  commit(vault);
+  git("checkout", "-q", "-");
+  write(vault, "api/src/one/a.js", "");
+  commit(vault);
+  git("merge", "-q", "--no-edit", "ticket");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/one", "src/two"]);
+});
+
+test("docs, dot folders, build output, notes and the repo's root are never listed", () => {
+  const vault = codeVault();
+  write(vault, "api/.gitignore", "dist/\n");
+  for (const f of ["docs/x/a.js", "pkg/docs/a.js", ".github/workflows/a.yml", "node_modules/m/a.js", "dist/a.js", "index.js"]) write(vault, `api/${f}`, "");
+  write(vault, "api/ideas/one.md", `${props("note")}# one\n\nBack to [[api]]\n`);
+  write(vault, "api/src/core/a.js", "2\n");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/core"]);
+});
+
+test("a repo that hides its non-note files in Obsidian still gets the proposal", () => {
+  const vault = codeVault();
+  assert.strictEqual(node(vault, "non-notes.js", "hide", "--vault", ".", "--folder", "api").status, 0);
+  assert.match(fs.readFileSync(path.join(vault, ".obsidian/app.json"), "utf8"), /api\/src/);
+  write(vault, "api/src/core/a.js", "2\n");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/core"]);
+});
+
+test("a folder is proposed once per session, and at most 20 at a time", () => {
+  const vault = codeVault();
+  const names = Array.from({ length: 23 }, (_, i) => `src/m${i + 10}`);
+  for (const n of names) write(vault, `api/${n}/a.js`, "");
+  const session = newSession();
+  assert.deepStrictEqual(proposed(done(vault, session)), [...names.slice(0, 20), "and 3 more"]);
+  assert.deepStrictEqual(proposed(done(vault, session, "02")), names.slice(20));
+  assert.strictEqual(proposed(done(vault)).length, 21);
+});
+
+test("in a project that is a folder of a larger git repo, folders are relative to the project", () => {
+  const vault = codeVault();
+  const outer = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-outer-"));
+  fs.rmSync(path.join(vault, "api/.git"), { recursive: true });
+  fs.renameSync(vault, path.join(outer, "vault"));
+  commitAll(outer, COMMIT);
+  write(outer, "other/a.js", "");
+  write(outer, "vault/api/src/core/a.js", "2\n");
+  assert.deepStrictEqual(proposed(done(path.join(outer, "vault"))), ["src/core"]);
+});
+
+test("no proposal without a project note, or without commits", () => {
+  const vault = codeVault();
+  write(vault, "api/src/core/a.js", "2\n");
+  fs.rmSync(path.join(vault, "api/.git"), { recursive: true });
+  spawnSync("git", ["init", "-q"], { cwd: path.join(vault, "api") });
+  assert.deepStrictEqual(proposed(done(vault)), []);
+  commit(vault);
+  write(vault, "api/src/core/a.js", "3\n");
+  fs.rmSync(path.join(vault, "api/docs/api.md"));
+  assert.deepStrictEqual(proposed(done(vault)), []);
 });

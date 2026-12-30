@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: code-docs
-status: ready-for-agent
+status: done
 blocked-by: ["[[code-docs-01-module-note-and-project-sections]]", "[[done-review-01-done-reminder]]"]
 ---
 # 02: Module proposal in the done review
@@ -26,12 +26,12 @@ See [[code-docs - spec|the spec]] and its grill decisions.
 
 **Blocked by:** 01; done-review 01 (the done review and the real-git test helper)
 
-- [ ] A done ticket with uncommitted changes in an uncovered folder lists that folder
-- [ ] A covered folder, a folder under a covering parent, and a declined folder are not listed
-- [ ] With nothing pending, the last commit's folders are used
-- [ ] After a merge, the ticket's folder is listed whichever side it came from
-- [ ] Changes under `docs/` are never listed
-- [ ] A repo that hides its non-note files still gets the proposal
-- [ ] A folder is proposed once per session
-- [ ] The module notes that cover a touched folder are named, and the others are not
-- [ ] The review tells the agent to ask, write only on a yes, and record a no
+- [x] A done ticket with uncommitted changes in an uncovered folder lists that folder
+- [x] A covered folder, a folder under a covering parent, and a declined folder are not listed
+- [x] With nothing pending, the last commit's folders are used
+- [x] After a merge, the ticket's folder is listed whichever side it came from
+- [x] Changes under `docs/` are never listed
+- [x] A repo that hides its non-note files still gets the proposal
+- [x] A folder is proposed once per session
+- [x] The module notes that cover a touched folder are named, and the others are not
+- [x] The review tells the agent to ask, write only on a yes, and record a no
