@@ -59,6 +59,7 @@ This repo lives in an Obsidian vault (the folder that holds `_Hub`). Everything 
   - A second review on the same day gets ` 2` at the end of the name, then ` 3`. Never write over an older review.
   - Frontmatter: `note-type: review`, `project: honeyspec`, `tags: [review, honeyspec]`, `created: YYYY-MM-DD`, `feature: <feature-slug>`. Right below the title: `Back to [[<feature-slug> - spec]]`, then one line saying what was reviewed (the spec or issue, and the fixed point).
   - Then the report word for word, with its `## Standards` and `## Spec` sections. Change only two things: a markdown link to a file becomes a wikilink (a note) or the path in code (any other file), and a secret becomes `[removed]`. Do not edit the report after the fixes.
-  - Add a line such as `- [[<feature-slug> - review <YYYY-MM-DD>]]: issue 02` to the spec's `## Reviews` section, at the end of the spec. Create the section with the first review.
+  - Before writing the note, add a line such as `- [[<feature-slug> - review <YYYY-MM-DD>]]: issue 02` to the spec's `## Reviews` section, at the end of the spec. Create the section with the first review. Commit both on the branch that was reviewed.
+  - This only records what the skill already produced: do not write more than the report.
 - **Pull requests:** when you open a pull request, add `pr: <url>` to the frontmatter of the note it closes: the spec when it closes the whole spec, otherwise each issue it closes. If another pull request replaces it, replace the URL. Commit and push that change on the pull request's branch. Record only the link, never a copy of the body.
 <!-- honeyspec:end -->

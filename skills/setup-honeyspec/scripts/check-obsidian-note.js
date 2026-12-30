@@ -194,12 +194,14 @@ function main() {
   return reply.code;
 }
 
+const markerFile = (prefix, session, key) => path.join(os.tmpdir(),
+  `honeyspec-${prefix}-${crypto.createHash("sha1").update(`${session || "no-session"}\n${key}`).digest("hex").slice(0, 16)}`);
+
 // What make returns, once per key per session (a marker in the temp folder), or "" when it was already said. Never
 // throws: a hook that fails here must not hide the note check.
 function once(prefix, session, key, make) {
   try {
-    const id = crypto.createHash("sha1").update(`${session || "no-session"}\n${key}`).digest("hex").slice(0, 16);
-    const marker = path.join(os.tmpdir(), `honeyspec-${prefix}-${id}`);
+    const marker = markerFile(prefix, session, key);
     if (fs.existsSync(marker)) return "";
     const text = make();
     if (text) fs.writeFileSync(marker, "");
@@ -218,8 +220,8 @@ function driftOnce(file, session) {
 // each folder only once per session.
 const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => {
   const done = doneReview(file, result);
-  const isNew = (folder) => Boolean(once("module", session, path.join(result.vault, done.modules.repo, folder), () => "proposed"));
-  return done && { ...done, proposal: done.modules ? proposalText(done.modules, isNew) : "" };
+  const marker = (folder) => markerFile("module", session, path.join(result.vault, done.modules.repo, folder));
+  return done && { ...done, proposal: done.modules ? proposalText(done.modules, (f) => fs.existsSync(marker(f)), (f) => fs.writeFileSync(marker(f), "")) : "" };
 });
 
 if (require.main === module) process.exit(main());

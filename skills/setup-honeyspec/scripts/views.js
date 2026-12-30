@@ -28,8 +28,8 @@ function embeddedBases(text) {
   return new Set([...prose.matchAll(/!\[\[(?:[^\]#|]*\/)?([^\]#|/]+)\.base(?:[#|][^\]]*)?\]\]/gi)].map((m) => m[1].trim().toLowerCase()));
 }
 
-// The note's lines with code blocks blanked, so a heading in an example is not taken for the note's own.
-const plainLines = (text) => lf(text).replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, (block) => block.replace(/[^\n]+/g, "")).split("\n");
+// The note's lines with code blocks and comments blanked, so a heading in an example is not taken for the note's own.
+const plainLines = (text) => lf(text).replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$|<!--[\s\S]*?-->/gm, (block) => block.replace(/[^\n]+/g, "")).split("\n");
 const hasSection = (text, heading) => plainLines(text).some((l) => l.trimEnd() === `## ${heading}`);
 
 // The note with the field at the end of its frontmatter and the empty sections before "## Views", or at its end. The

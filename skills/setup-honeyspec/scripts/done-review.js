@@ -165,7 +165,7 @@ function doneReview(file, checked) {
   const text = names.length && `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
     `${names.map((n) => `- ${n}`).join("\n")}\n` +
     "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this, except a module note the user agrees to. Nothing to change is a normal outcome.";
-  return { text: text || "", sweep: problems, modules: uncovered.length ? { name: project.name, project: project.project || project.name, repo, uncovered } : null };
+  return { text: text || "", sweep: problems, modules: uncovered.length ? { name: project.name, project: unquote(project.project) || project.name, repo, uncovered } : null };
 }
 
 module.exports = { doneReview, sweepText, statusAtHead };

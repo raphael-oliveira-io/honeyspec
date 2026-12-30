@@ -211,6 +211,12 @@ When Claude writes or edits a note in the vault with its Write or Edit tool, the
 
 When a ticket's status changes to `done`, the same hook also asks the agent, once per session, to check whether the project note, the Hub notes it links to and the spec still describe the system. It also lists problems across the repo's notes: links that point nowhere, missing blockers and checklists that disagree with their tickets. This review never blocks, also with `hook-mode: block`.
 
+A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
+
+They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
+
+Notes that were in the vault before the setup stay as they are until you [convert them](#convert-existing-files). The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
+
 ### Module notes
 
 A module note explains one part of the code: what it does, its main pieces and how it connects to the rest. It lives in the repo's `docs/modules/` and names the folders it covers in `code`.
@@ -218,12 +224,6 @@ A module note explains one part of the code: what it does, its main pieces and h
 When a ticket is done, the hook tells the agent which of the folders it touched have no module note, and the agent asks you which ones deserve one. Nothing is written without a yes. A folder you decline goes in `no-module-note` in the project note and is not proposed again, until you take it off that list. `tests/**` declines everything under `tests`. Once a module note exists, the agent is asked to check it whenever a ticket touches its folders.
 
 When a whole feature is committed before its tickets are closed, the hook sees only the last commit and proposes only its folders.
-
-A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
-
-They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
-
-Notes that were in the vault before the setup stay as they are until you [convert them](#convert-existing-files). The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).
 
 ## Profiles
 

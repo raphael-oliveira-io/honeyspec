@@ -279,3 +279,57 @@ test("a note that lacks the views too gets everything in the order of a new one"
   views(vault);
   assert.deepStrictEqual(headings(fs.readFileSync(projectFile(vault), "utf8")), ["## Specs", "## Decisions", "## Domain", "## Modules", "## Research", "## Views"]);
 });
+
+// ---- Found by the review of this feature ----
+
+test("folder lists are read in every form YAML allows, with comments and names in brackets", () => {
+  const forms = ["  - app/[id] # legacy\n  - \"app/[slug]\" # x\n", " [\n  \"app/[id]\", # legacy\n  \"app/[slug]\"\n]\n", " [\"app/[id]\", \"/app/[slug]/\"] # both\n"];
+  for (const form of forms) {
+    const vault = codeVault();
+    setProject(vault, (t) => t.replace(/no-module-note: \[\]\r?\n/, `no-module-note:${form.startsWith("  -") ? "\n" : ""}${form}`));
+    for (const f of ["app/[id]/a.js", "app/[slug]/a.js", "app/a.js"]) write(vault, `api/${f}`, "");
+    assert.deepStrictEqual(proposed(done(vault)), ["app"], form);
+  }
+  const vault = codeVault();
+  moduleNote(vault, "core", "[\n  src/core,\n]");
+  assert.strictEqual(check(vault, "api/docs/modules/api - core.md"), "");
+});
+
+test("a note that cannot be read does not silence the done review", { skip: process.platform === "win32" }, () => {
+  const vault = codeVault();
+  fs.symlinkSync("nowhere.md", path.join(vault, "api/docs/old.md"));
+  write(vault, "api/src/core/a.js", "2\n");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/core"]);
+});
+
+test("a git repo inside the project and the end of a shallow clone propose nothing", () => {
+  const vault = codeVault(), api = path.join(vault, "api");
+  write(vault, "api/src/late/a.js", "");
+  commit(vault);
+  write(vault, "api/sandbox/a.js", "");
+  commitAll(path.join(api, "sandbox"), COMMIT);
+  assert.deepStrictEqual(proposed(done(vault)), ["src/late"]);
+  fs.renameSync(api, path.join(vault, "full"));
+  const r = spawnSync("git", ["clone", "-q", "--depth", "1", `file://${path.join(vault, "full").split(path.sep).join("/").replace(/^(?!\/)/, "/")}`, "api"], { cwd: vault, encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stderr);
+  fs.renameSync(path.join(vault, "full"), fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-full-")) + "/full");
+  const context = done(vault);
+  assert.match(context, /Done review/);
+  assert.deepStrictEqual(proposed(context), []);
+});
+
+test("\"and N more\" counts only folders not proposed yet in the session", () => {
+  const vault = codeVault(), session = newSession();
+  const add = (from, to) => { for (let i = from; i < to; i++) write(vault, `api/src/m${i}/a.js`, ""); };
+  add(10, 30);
+  assert.strictEqual(proposed(done(vault, session)).length, 20);
+  add(30, 32);
+  assert.deepStrictEqual(proposed(done(vault, session, "02")), ["src/m30", "src/m31"]);
+});
+
+test("a Views heading in a comment is not where the sections go", () => {
+  const vault = makeVault("api");
+  olderProject(vault, (t) => t.replace("## Specs", "<!--\n## Views\n-->\n\n## Specs"));
+  views(vault);
+  assert.deepStrictEqual(headings(fs.readFileSync(projectFile(vault), "utf8")).slice(-3), ["## Modules", "## Research", "## Views"]);
+});

@@ -118,7 +118,7 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 | # | Question | Decision | Why |
 |---|---|---|---|
-| 1 | When is "nothing pending" true, if the ticket itself was just written? | When no file is pending in a folder that could be listed | The ticket and the spec are always pending, so the last commit would never be used |
+| 1 | When is "nothing pending" true, if the ticket itself was just written? | When no file is pending in a folder that could be listed, before looking at `no-module-note` and at the module notes | The ticket and the spec are always pending, so the last commit would never be used |
 | 2 | Which folder is listed? | The one that holds the file, at most 20 and "and N more". Never the repo's root, nor a folder that no longer exists | The agent does the grouping. `code: ["."]` still covers everything |
 | 3 | Does declining `src` also decline `src/api`? | No, only that folder. `src/**` declines everything under it too | A no for one folder must not silence the rest, and a whole area such as `tests/**` needs one entry |
 | 4 | How are the entries compared? | Relative to the project's folder, without regard to case, `./`, a trailing slash or backslashes, by whole folder names | `src/api` must not cover `src/api-v2` |
@@ -126,7 +126,7 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 | 6 | When does the agent ask? | At the end of its work. If it cannot ask, the proposal goes in its report. No answer is not a no | The agent may be a subagent |
 | 7 | A new folder that belongs to a module with a note? | The agent adds it to that note's `code` | That is upkeep of an existing note, so it needs no yes |
 | 8 | Which existing module notes does the review name? | Those whose `code` covers a touched folder, deleted folders included | Naming all of them teaches the agent to skip the list |
-| 9 | No project note, no git, or no commits? | No proposal | There is no parent note, or nothing to compare with |
+| 9 | No project note, no git, or no commits? | No proposal | There is no parent note, or nothing to compare with. The same goes for the last commit of a shallow clone, which git shows as the whole repo |
 | 10 | Where is the template? | `templates/module.md` in the setup skill. The proposal gives its path, and section 6 of Note-Conventions gives the type and place | `update-vault` refreshes only section 6 in existing vaults |
 | 11 | How is a missing `code` reported? | Like any missing required field. `code: []` counts as missing | One rule for all types |
 | 12 | Must the link be under `## Modules`? | Any note that links it satisfies the check, whose text says to link it from its parent | The same rule as for specs and ADRs |
