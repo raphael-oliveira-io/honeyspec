@@ -55,17 +55,31 @@ Install it for your user (the default), not only for the vault folder's project 
 
 ### Other agents
 
-Each release is tested by hand in Claude Code, in the Codex desktop app and in Antigravity CLI. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
+Honeyspec is tested in Claude Code, Codex CLI and Antigravity CLI. The Codex desktop app has not been tested yet. The other agents that run `SKILL.md` skills, Gemini CLI included, are expected to work but are not tested, and in them notes are not checked automatically.
 
-Install Matt Pocock's skills there too (`npx skills add mattpocock/skills` in each repo), then Honeyspec, from your terminal:
+First install Matt Pocock's skills, from your terminal:
+
+- **Codex:** as a plugin, once for all your repos:
+
+  ```
+  codex plugin marketplace add mattpocock/skills
+  codex plugin add mattpocock-skills@mattpocock
+  ```
+
+- **Antigravity CLI:** `npx skills add mattpocock/skills -a antigravity-cli` in each repo.
+- **Any other agent:** `npx skills add mattpocock/skills` in each repo, and choose your agent. If it is not in the list, it may be one of those that read `.agents/skills/`, which is always included.
+
+With `npx skills`, take all the skills when it asks which ones. Then install Honeyspec:
 
 | Agent | Status | Install | Automatic note check |
 | --- | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex) | Tested in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
+| [Codex](https://developers.openai.com/codex) | Tested in the CLI, not yet in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
 | [Antigravity CLI](https://antigravity.google) 1.5.22 or later | Tested | `agy plugin install https://github.com/raphael-oliveira-io/honeyspec` | Yes. It only warns, also with `hook-mode: block` |
 | Any agent that reads `SKILL.md` (Gemini CLI, OpenCode, Cursor, Copilot and others) | Expected to work | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault).
+
+Outside Claude Code, the skills may ask their questions as plain text, with no buttons to pick from. The skill has not finished: it is waiting for you. Type your answer in the chat, and keep going until it says it is done. This applies to `setup-matt-pocock-skills` and to `setup-honeyspec`.
 
 The check runs when the agent writes a note with its editing tool. A note written by a shell command is not checked.
 
@@ -158,7 +172,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 **One repo** (the repo itself is the vault):
 
-1. In the repo, run `/setup-matt-pocock-skills`.
+1. In the repo, run `/setup-matt-pocock-skills` and answer its questions to the end. If the folder is not a git repo yet, run `git init -b main` in it first.
 2. In the same folder, run `/setup-honeyspec`.
 
 **Several repos** (a parent folder holds them and is the vault):

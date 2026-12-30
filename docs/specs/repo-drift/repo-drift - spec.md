@@ -97,7 +97,7 @@ A new skill, `update-vault`, run from the vault folder, finds every repo of the 
 ## Further Notes
 
 - The checks only read files, but the session-start hook runs at every session: it must stay fast, with no scan below each repo's top-level config files.
-- The ComprAI vault keeps its own format and is not an sdd-vault vault (no `_Hub/Note-Conventions.md` with `sdd:`), so none of this runs there.
+- The author's first vault, older than the plugin, keeps its own format and is not an sdd-vault vault (no `_Hub/Note-Conventions.md` with `sdd:`), so none of this runs there.
 
 ## Tickets
 

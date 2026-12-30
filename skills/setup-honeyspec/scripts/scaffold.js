@@ -52,7 +52,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
+const { BEGIN, END, outsideCwd, enclosingRepo, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
 const { planViews, applyViews } = require("./views");
@@ -199,6 +199,20 @@ const singleRepo = fs.existsSync(path.join(vault, ".git"));
 const sdd = a.sdd || vaultSdd(vault);
 const profile = sdd && loadProfile(sdd);
 if (!profile) { console.error(sdd ? `No profile '${sdd}'.` : "--sdd is required (no sdd: in _Hub/Note-Conventions.md yet)."); process.exit(1); }
+// Without .git, a repo that is its own vault would be written as a vault of several repos. The SDD's config is only ever
+// in a repo, so finding it in the vault folder (or being told that the vault is the repo) gives the case away.
+const vaultIsProject = mode === "hub"
+  ? profile.validation.files.some((f) => fs.existsSync(path.join(vault, f)))
+  : mode === "project" && a.folder !== undefined && path.resolve(vault, a.folder) === vault;
+if (!singleRepo && vaultIsProject) {
+  const outer = enclosingRepo(vault);
+  console.error(`${vault} is a project, but not the root of a git repo, so it would be set up as a vault of several repos. Nothing was written. ` +
+    (outer
+      ? `It is a subfolder of the git repo ${outer}: do not create a git repo inside it. Open the session in ${outer} and run the setup there. `
+      : `Run \`git init -b main\` in it, then run this again. `) +
+    `If it is meant to hold several repos, the SDD's config (${profile.validation.files.join(", ")}) belongs inside each repo, not here.`);
+  process.exit(1);
+}
 const read = (f) => fs.readFileSync(path.join(profile.dir, f), "utf8");
 
 const vars = {

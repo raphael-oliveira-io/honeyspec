@@ -41,7 +41,7 @@ A system with one repo does not need a parent folder: the repo is the vault. `_H
 └── docs/<Repo>.md, docs/specs/…
 ```
 
-The entry note is named after the system and the project note after the repo, so they need different names (for example system `Marvim`, repo `MarvimCompras`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
+The entry note is named after the system and the project note after the repo, so they need different names (for example system `Shop`, repo `ShopOrders`). When the system grows a second repo, split it first: [Growing to several repos](#growing-to-several-repos).
 
 Scripts are in this skill's `scripts/` folder; run them with `node`. Node.js 22 or later must be on the PATH.
 
@@ -56,7 +56,7 @@ Before anything else, before the layout question and before any script, run `nod
 
 The vault is always the folder this session runs in. Never create, move or change anything above it or beside it.
 
-- **One repo:** the session runs in the repo, and the repo is the vault. If the folder is not a git repo yet, offer `git init -b main` there.
+- **One repo:** the session runs in the repo, and the repo is the vault. If the folder is not a git repo yet, say so and offer `git init -b main` there: the scripts know a one-repo vault by its `.git`, and `scaffold.js` refuses the folder without it. In a subfolder of another git repo, do not offer it: the session belongs in that repo's root.
 - **Several repos:** the session runs in the parent folder that holds the repos (or will hold them). Confirm with the user that this folder is the system's folder. If the session runs inside a project repo (the folder is a git repo) and the user wants several repos, create nothing: tell them to open a session in the folder that holds the repos and run the setup there, or to pick the one-repo layout.
 - Pass `--vault .` to the scripts. They refuse a vault outside the current folder.
 
@@ -75,7 +75,7 @@ The order for several repos, for each repo: create the repo folder inside the va
 
 ## The three steps
 
-Run once per repo. Confirm the names with the user before creating anything: the layout (one repo, where the repo is the vault, or several repos under a parent folder; on the first run only; see [Where the session runs](#where-the-session-runs)), the system name (first run only), the repo folder, the project slug and the first feature. Ask the layout as a neutral question and mark neither option as recommended: only the user knows whether more repos are coming, and both layouts are equally supported. A multiple-choice question needs at least two real options: ask every setup question, names and descriptions included, as a multiple-choice card, **one card at a time**, waiting for the answer before the next (later suggestions depend on earlier answers). Each card offers 2 to 4 real suggestions worked out from the folder and the answers so far: for a name, the folder's name and variants of it (PascalCase, kebab-case, a shorter form); for a slug, kebab-case forms of the name; for the first feature, names drawn from the repo's README or code, plus a generic one such as `first-feature`; for a description, one or two drafted from the README or the code, plus "Fill in later" (leaves a placeholder for the user to edit). The tool adds "Other" for typing a custom answer, so do not add it yourself. Never ask these questions in plain text, and never offer a card with a single option: if only one suggestion fits, add a variant of it. Only move to the next step when the current one passes.
+Run once per repo. Confirm the names with the user before creating anything: the layout (one repo, where the repo is the vault, or several repos under a parent folder; on the first run only; see [Where the session runs](#where-the-session-runs)), the system name (first run only), the repo folder, the project slug and the first feature. Ask the layout as a neutral question and mark neither option as recommended: only the user knows whether more repos are coming, and both layouts are equally supported. A multiple-choice question needs at least two real options: ask every setup question, names and descriptions included, as a multiple-choice card, **one card at a time**, waiting for the answer before the next (later suggestions depend on earlier answers). Each card offers 2 to 4 real suggestions worked out from the folder and the answers so far: for a name, the folder's name and variants of it (PascalCase, kebab-case, a shorter form); for a slug, kebab-case forms of the name; for the first feature, names drawn from the repo's README or code, plus a generic one such as `first-feature`; for a description, one or two drafted from the README or the code, plus "Fill in later" (leaves a placeholder for the user to edit). The tool adds "Other" for typing a custom answer, so do not add it yourself. When you have a tool that shows such cards, never ask these questions in plain text. Without one (many agents other than Claude Code), ask the same questions as text, still one at a time: number the options, say that any other answer is fine too, and end with a line saying that the setup is not finished and waits for the user to type the number or the answer in the chat. Never offer a single option: if only one suggestion fits, add a variant of it. Only move to the next step when the current one passes.
 
 ### 1. Select the SDD
 
@@ -91,8 +91,8 @@ node <skill>/scripts/check-sdd.js --sdd <profile id> --repo <repo dir> --agent <
 Pass `--agent claude` when you are Claude Code and `--agent other` in any other agent (Codex, Antigravity CLI, Gemini CLI, OpenCode and so on): Claude Code reads skills only from `.claude/skills/`, other agents also from `.agents/skills/` and their own folders. Use the same `--agent` wherever this skill runs `check-sdd.js`.
 
 - Exit 2: the skills are not where this agent reads them in the repo, so they may come from a plugin or, outside Claude Code, be installed for the user. Do what the output says: look for the skills and run the check again with `--skills-loaded yes` or `--skills-loaded no`. In Claude Code they count only with the plugin's prefix. In any other agent, the skills the output names count with or without a prefix, also when the session does not list them but their folders are in the agent's user-level or plugin skills: many agents hide the skills that only the user can call.
-- Exit 1: show the user the printed steps exactly and **stop**. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
-- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`) and go on.
+- Exit 1: show the user everything it prints, in the language you are speaking with them, and **stop**. Keep the commands and names as printed, and keep the difference it makes between skills that are not installed and skills that are installed but whose own setup has not been finished. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
+- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`). If it also says something about git, tell the user and do what it says before going on. Never run `git init` in a subfolder of another git repo.
 
 ### 3. Apply the Obsidian adaptation
 

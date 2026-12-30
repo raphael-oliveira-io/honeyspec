@@ -23,8 +23,8 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 ## 1. Install
 
-- [ ] In a terminal, run `claude plugin install mattpocock-skills@claude-plugins-official`.
-  **Expected:** it is installed, or was already.
+- [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for Claude Code, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.
+  **Expected:** the `setup-matt-pocock-skills` skill is available in Claude Code.
 - [ ] Open every session of this test with `claude --plugin-dir "<clone>"`, so it runs the version under test and not an installed release.
   **Expected:** typing `/honeyspec:` offers `setup-honeyspec`, `update-vault` and `convert-existing`.
 

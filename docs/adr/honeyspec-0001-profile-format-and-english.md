@@ -36,5 +36,5 @@ Back to [[honeyspec]]
 
 ## Consequences
 
-- The ComprAI vault keeps the Portuguese format (`Padrao-Obsidian.md`, `tipo:`, `Volta para`) and the personal `obsidian-sdd` skill and global hook. The two hooks do not overlap: the old one acts only where `Padrao-Obsidian.md` exists, the plugin's only where `Note-Conventions.md` exists. ComprAI stays the lab; migrating it is optional and after v0.1.
+- The author's first vault, older than the plugin, keeps the Portuguese format (`Padrao-Obsidian.md`, `tipo:`, `Volta para`) and the personal `obsidian-sdd` skill and global hook. The two hooks do not overlap: the old one acts only where `Padrao-Obsidian.md` exists, the plugin's only where `Note-Conventions.md` exists. That vault stays the lab; migrating it is optional and after v0.1.
 - The Phase 3 `/grill-with-docs` on profile format is no longer needed.
