@@ -4,16 +4,17 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-19
 feature: read-side
-status: needs-triage
+status: ready-for-agent
 blocked-by: []
 ---
 # 01: Read rules in the issue-tracker block
 
 Back to [[read-side - spec]]
 
-**What to build:** the "Obsidian format" block in `profiles/mattpocock/append/docs/agents/issue-tracker.md` also covers reading: frontier, claim and resolve read and write `status` / `blocked-by` in frontmatter only (never a body line), and a wikilink in `blocked-by` is resolved by finding the file of that name anywhere in the vault and reading its `status:`. Repos pick it up through `/sdd-vault:update-vault` (outdated blocks). See [[read-side - spec|the spec]].
+**What to build:** the "Obsidian format" block in `profiles/mattpocock/append/docs/agents/issue-tracker.md` also covers reading: which place holds the status and the blockers, how to find a blocker in another repo, and when a ticket is unblocked. Existing repos get it through `/honeyspec:update-vault` (outdated blocks). See [[read-side - spec|the spec]].
 
-- [ ] The block states that claim/resolve set the frontmatter `status:` and add no `Status:` line
-- [ ] The block says how to resolve a cross-repo wikilink in `blocked-by` and when such a ticket counts as unblocked
-- [ ] Scaffold and vault-status tests pass with the new block text (existing repos show as outdated-blocks)
-- [ ] Headless check: `/implement-spec` on a throwaway vault with a cross-repo blocker leaves the blocked ticket alone until the other repo's ticket is done
+- [ ] The block says that frontier, claim and resolve use the frontmatter only and add no `Status:` line
+- [ ] The block says how to find a blocker in another repo, and that `done` and `resolved` free a ticket
+- [ ] The block says that a `wontfix` or missing blocker still blocks, and that the user is told
+- [ ] A vault with the older block is reported as outdated, and the update brings the new text in
+- [ ] Agents asked for the next ticket, in a throwaway vault of two repos, skip a blocker that is open, `wontfix` or missing, and take the ticket whose blocker is `done`
