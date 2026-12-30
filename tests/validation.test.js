@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { SCRIPTS, node, makeRepo, makeVault, commitAll } = require("./vault-helpers");
-const { DATE, LINE, BROKEN, GOOD, byHand, chosenVault, choose, commit, conventions, git, hookOf, identify, install, installedVault, linkFrom, note, read, write } = require("./validation-helpers");
+const { addSetting, DATE, LINE, BROKEN, GOOD, byHand, chosenVault, choose, commit, conventions, git, hookOf, identify, install, installedVault, linkFrom, note, read, write } = require("./validation-helpers");
 
 test("the choice is recorded in Note-Conventions, and only there", () => {
   const vault = makeVault("api");
@@ -15,17 +15,17 @@ test("the choice is recorded in Note-Conventions, and only there", () => {
   const before = read(conventions(vault));
   choose(vault, "pre-commit");
   assert.strictEqual(show(), "pre-commit");
-  assert.match(read(conventions(vault)), /^validation: \[pre-commit\]$/m);
-  assert.strictEqual(read(conventions(vault)).replace("validation: [pre-commit]\n", ""), before);
+  assert.match(read(conventions(vault)), /^validation: \[pre-commit\]\r?$/m);
+  assert.strictEqual(read(conventions(vault)).replace(/validation: \[pre-commit\]\r?\n/, ""), before);
   choose(vault, "none");
   assert.strictEqual(show(), "none");
-  assert.match(read(conventions(vault)), /^validation: \[\]$/m);
+  assert.match(read(conventions(vault)), /^validation: \[\]\r?$/m);
 });
 
 test("a choice written as a list, in a note with Windows line endings, is read and replaced", () => {
   const vault = makeVault("api");
   const file = conventions(vault);
-  fs.writeFileSync(file, read(file).replace("---\n", "---\nvalidation:\n  - pre-commit\n").replace(/\n/g, "\r\n"));
+  fs.writeFileSync(file, read(file).replace(/\r\n/g, "\n").replace("---\n", "---\nvalidation:\n  - pre-commit\n").replace(/\n/g, "\r\n"));
   assert.strictEqual(node(vault, "validation.js", "choice", "--vault", ".").stdout.trim(), "pre-commit");
   choose(vault, "none");
   const text = read(file);
@@ -89,7 +89,7 @@ for (const [name, prepare] of Object.entries(byHand)) {
 
 test("the printed line works in a shared hook, and does nothing for someone without the copy", () => {
   const { vault, repo } = chosenVault();
-  fs.writeFileSync(conventions(vault), read(conventions(vault)).replace("---\n", "---\nhook-mode: block\n"));
+  addSetting(vault, "hook-mode: block");
   git(repo, "config", "core.hooksPath", ".githooks");
   const line = install(vault).split("\n").find((l) => LINE.test(l));
   write(path.join(repo, ".githooks", "pre-commit"), `#!/bin/sh\n${line}\n`, 0o755);

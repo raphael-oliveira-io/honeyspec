@@ -50,6 +50,18 @@ function identify(repo) {
   git(repo, "config", "maintenance.auto", "false");
 }
 
+// Not fs.cpSync: on Windows it fails in a folder with accents in its name, which this folder has on purpose.
+function copyDir(from, to) {
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    if (!e.isDirectory()) { fs.copyFileSync(path.join(from, e.name), path.join(to, e.name)); continue; }
+    fs.mkdirSync(path.join(to, e.name));
+    copyDir(path.join(from, e.name), path.join(to, e.name));
+  }
+}
+
+// Adds a line to the frontmatter of Note-Conventions, which has Windows line endings when this repo was checked out so.
+const addSetting = (vault, line) => fs.writeFileSync(conventions(vault), read(conventions(vault)).replace(/^---(\r?\n)/, `---$1${line}$1`));
+
 // A vault whose repo "api" is a real git repo with everything committed, and which chose the hook. Built once and copied.
 let ready;
 function chosenVault() {
@@ -62,13 +74,13 @@ function chosenVault() {
     assert.strictEqual(choose(ready, "pre-commit").status, 0);
   }
   const vault = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec validação "));
-  fs.cpSync(ready, vault, { recursive: true });
+  copyDir(ready, vault);
   return { vault, repo: path.join(vault, "api") };
 }
 
 function installedVault(mode) {
   const { vault, repo } = chosenVault();
-  if (mode === "block") fs.writeFileSync(conventions(vault), read(conventions(vault)).replace("---\n", "---\nhook-mode: block\n"));
+  if (mode === "block") addSetting(vault, "hook-mode: block");
   install(vault);
   return { vault, repo };
 }
@@ -91,4 +103,4 @@ if (process.platform !== "win32") {
   byHand["a hook that is a link"] = (repo) => { write(path.join(repo, "h.sh"), "#!/bin/sh\n", 0o755); fs.mkdirSync(path.dirname(hookOf(repo)), { recursive: true }); fs.symlinkSync(path.join(repo, "h.sh"), hookOf(repo)); };
 }
 
-module.exports = { DATE, LINE, BROKEN, GOOD, byHand, chosenVault, choose, commit, conventions, git, hookOf, identify, install, installedVault, linkFrom, note, read, states, write };
+module.exports = { addSetting, DATE, LINE, BROKEN, GOOD, byHand, chosenVault, choose, commit, conventions, git, hookOf, identify, install, installedVault, linkFrom, note, read, states, write };
