@@ -32,7 +32,7 @@ Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
 <!-- honeyspec:begin -->
 ## Obsidian format (overrides the paths and file names above)
 
-This repo lives in an Obsidian vault (the folder that holds `_Hub`). Everything above still holds, with these changes so Obsidian can see and link the files. They change where files go and how they are named, never what a skill does.
+This repo lives in an Obsidian vault (the folder that holds `_Hub`). Everything above still holds, with these changes so Obsidian can see and link the files. They change how the work is written and kept true in the vault: where files go, their names, frontmatter, links, progress lists and the existing notes that describe what was built. They never add work to a skill's cycle (code, tests, new documentation) and never change what a skill decides.
 
 - **Folder:** use `docs/specs/<feature-slug>/` instead of `.scratch/<feature-slug>/`. Obsidian hides folders that start with a dot.
 - **File names must be unique in the vault**, because Obsidian links by file name:

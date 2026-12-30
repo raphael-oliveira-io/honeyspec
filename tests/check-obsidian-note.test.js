@@ -24,7 +24,7 @@ function makeVault(conventionsExtra = "sdd: mattpocock\n") {
     "repo-a/GLOSSARY.md": note("glossary", "", "# repo-a\n\nBack to [[repo-a]]"),
     "repo-a/docs/specs/feat/feat - spec.md": note("spec", "feature: feat\nstatus: ready-for-agent\n",
       "# feat - spec\n\nBack to [[repo-a]]\n\n## Tickets\n\n**Status:** none done → **next: 01**\n\n- [ ] [[feat-01-one]] · `ready-for-agent`\n"),
-    "repo-a/docs/specs/feat/issues/feat-01-one.md": note("ticket", "feature: feat\nstatus: ready-for-agent\nblocked-by: []\n", "# 01\n\nBack to [[feat - spec]]"),
+    "repo-a/docs/specs/feat/issues/feat-01-one.md": note("ticket", "feature: feat\nstatus: ready-for-agent\nblocked-by: []\nstatus-history: [\"ready-for-agent 2026-10-27\"]\n", "# 01\n\nBack to [[feat - spec]]"),
     "repo-a/docs/agents/issue-tracker.md": "# no frontmatter, ignored by the profile\n",
     "repo-b/docs/repo-b.md": note("project", "", "# repo-b\n\nBack to [[Sys]]\n\n- [[repo-b/GLOSSARY|glossary]]"),
     "repo-b/GLOSSARY.md": note("glossary", "", "# repo-b\n\nBack to [[repo-b]]"),
