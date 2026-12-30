@@ -118,6 +118,7 @@ First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>
 2. Every run:
    `node <skill>/scripts/scaffold.js project --vault . --repo <RepoName> --project <slug> --feature <feature-slug> --description "<1–2 sentences>"`
    - In a single-repo vault, pass `--folder .`: the repo is the vault. The scaffold refuses any other repo there, and a `--repo` named like the entry note.
+   - With an SDD in observe mode it also refuses a new project note named like another file of the vault, such as a `contracts/api.md` in the repo `api`. Tell the user, and pass the name it suggests, with `--folder`.
    - If the repo is not directly under the vault (for example `<vault>/services/collector`), add `--folder <path relative to the vault>`. `--repo` stays the name of the project note.
    - It reads the SDD from the vault, creates the profile's project files, registers the project in the entry note's Projects table and in Architecture, and writes the profile's marked blocks at the end of files the SDD's own setup wrote. Nothing else in those files changes. Running it again leaves the same result.
    - If this command or the hub one prints "Not written" with the graph's colours, the vault has its graph tab open in Obsidian, and the tab would write its old settings back. Ask the user to close the graph tab, wait for the answer and run the same command again: it only adds what is missing. If they say Obsidian is not running, add `--graph-closed`.

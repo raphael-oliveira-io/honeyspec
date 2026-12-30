@@ -155,7 +155,7 @@ function indexText(old, oldName, { title, parent, own, region }) {
 
 const DAMAGED = `it needs frontmatter with no key twice, and exactly one pair of the markers ${BEGIN} and ${END}. ` +
   "Repair them, or move your own text out, delete the file and run this again.";
-const STRAY = "it belongs to no feature any more, and it has text of yours. Move that text out and delete the file.";
+const STRAY = "it belongs to no feature any more, and you changed its title, frontmatter or text. Move what you want to keep out and delete the file.";
 
 // One index: { file, from, state, text, extra, why }. state is up-to-date, missing, stale or damaged. from is the index's
 // file now, when its feature or project was renamed, and extra lists other index notes in the same folder. why says what
@@ -174,22 +174,31 @@ function planIndex(dir, name, wanted) {
   return { file, from, state, text, extra, why: DAMAGED };
 }
 
-// Whether an index note holds nothing but what the script writes in a new one.
+// Whether an index note holds nothing but what the script writes in a new one: its keys, its tags, its title and the
+// "Back to" line, with no comment in the frontmatter.
 function onlyGenerated(text) {
-  const parts = text.split(BEGIN), keys = [...(frontmatter(text) || new Map()).keys()];
-  return parts.length === 2 && matches(text, END) === 1 && /^---\n[\s\S]*?\n---\n# [^\n]*\n\nBack to \[\[[^\]\n]*\]\]\n\n$/.test(parts[0]) &&
-    parts[1].split(END)[1].trim() === "" && keys.every((k) => ["note-type", "project", "feature", "status", "progress", "tags", "created"].includes(k));
+  const parts = text.split(BEGIN), head = parts[0].match(/^---\n([\s\S]*?)\n---\n# ([^\n]*)\n\nBack to \[\[[^\]\n]*\]\]\n\n$/);
+  if (!head || parts.length !== 2 || matches(text, END) !== 1 || parts[1].split(END)[1].trim() !== "") return false;
+  const props = frontmatter(text), project = props.get("project"), feature = props.get("feature");
+  if (!project || /(^|\s)#/m.test(head[1].replace(/"[^"\n]*"/g, ""))) return false;
+  if (![...props.keys()].every((k) => ["note-type", "project", "feature", "status", "progress", "tags", "created"].includes(k))) return false;
+  const plain = (v) => v.replace(/^"(.*)"$/, "$1");
+  // Obsidian writes the tags as a list with one per line.
+  const tags = (props.get("tags") || "").replace(/^\[(.*)\]$/, "$1").split(",").map((t) => plain(t.trim()));
+  return tags.join("\n") === `index\n${plain(project)}` && plain(yaml(head[2])) === plain(feature || yaml(projectIndexName(plain(project))));
 }
 
-// The indexes that belong to no feature, because its folder was moved deeper, as when an SDD archives it, or lost its
-// files. One with only generated text can go; the user decides about any other.
-function strayIndexes(root, list) {
-  const walk = (dir) => entries(dir).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-  const others = entries(root).filter((e) => e.isDirectory()).flatMap((e) => {
-    const files = walk(path.join(root, e.name));
-    return list.includes(e.name) ? files.filter((f) => path.dirname(f) !== path.join(root, e.name)) : files;
+// The indexes that belong to no feature: its folder was moved deeper, as when an SDD archives it, or lost its files, or
+// the features folder is another one now. One with only generated text can go; the user decides about any other.
+function strayIndexes(repoDir, root, list) {
+  const walk = (dir) => entries(dir).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    return !e.isDirectory() ? [p] : fs.existsSync(path.join(p, ".git")) ? [] : walk(p);
   });
-  return others.filter(isIndex).map((file) => ({ file, from: file, text: null, extra: [], ...(onlyGenerated(readNote(file)) ? { state: "stray" } : { state: "damaged", why: STRAY }) }));
+  // planIndex answers for what sits beside the project's index and each feature's.
+  const planned = new Set([root, ...list.map((name) => path.join(root, name))]);
+  const ours = (file) => !planned.has(path.dirname(file)) && isIndex(file) && readNote(file).includes(BEGIN);
+  return walk(repoDir).filter(ours).map((file) => ({ file, from: file, text: null, extra: [], ...(onlyGenerated(readNote(file)) ? { state: "stray" } : { state: "damaged", why: STRAY }) }));
 }
 
 // What every index of the repo should hold: the features', the stray ones and then the project's, each as planIndex gives
@@ -204,7 +213,7 @@ function deriveIndexes(repoDir, profile, { project, note }) {
       title: f.feature, parent: projectIndexName(project), region: featureRegion(f),
       own: { "note-type": "index", project, feature: f.feature, status: f.status, progress: f.progress },
     }) })),
-    ...strayIndexes(root, list.map((f) => f.feature)),
+    ...strayIndexes(repoDir, root, list.map((f) => f.feature)),
     planIndex(root, projectIndexName(project), {
       title: projectIndexName(project), parent: note, region: projectRegion(project, list, features), own: { "note-type": "index", project },
     }),

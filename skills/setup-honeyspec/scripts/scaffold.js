@@ -65,6 +65,7 @@ const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN
 const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
+const { makeIgnored, vaultNotes } = require("./check-obsidian-note");
 const { projectNote } = require("./vault-status");
 const { deriveIndexes, writeIndexes, featureFolders } = require("./indexes");
 const { TEMPLATE: EPIC_TEMPLATE, epicsIntro, epicVars, vaultViews } = require("./epics");
@@ -341,6 +342,17 @@ if (mode === "conventions") {
       `To add ${a.repo}, first split it into a vault that holds several repos (see "Growing to several repos" in SKILL.md). ` +
       `To set up this repo itself, pass --folder .`);
     process.exit(1);
+  }
+  // The files of an SDD in observe mode are never renamed, so the new note is the one that needs a free name.
+  if (observes(profile) && !(fs.existsSync(repoDir) && projectNote(repoDir))) {
+    const own = path.join(repoDir, "docs", `${a.repo}.md`);
+    const twin = vaultNotes(vault, makeIgnored(vault, profile.rules?.ignore || []))
+      .find((n) => path.posix.basename(n).toLowerCase() === `${a.repo}.md`.toLowerCase() && path.join(vault, n) !== own);
+    if (twin) {
+      console.error(`The project note would be named ${a.repo}.md, like ${twin}, and Obsidian links by file name. ` +
+        `Pick another --repo name (for example ${a.repo}-project) and pass --folder ${a.folder || a.repo}. Nothing was written.`);
+      process.exit(1);
+    }
   }
   vars.HUB = path.relative(repoDir, hubDir).split(path.sep).join("/");
   vars.GLOSSARY = a.glossary || detectGlossary(repoDir, profile.validation.glossary);

@@ -104,3 +104,18 @@ test("the list of SDDs ends with the custom one", () => {
   const lines = node(tmp(), "profile.js").stdout.trim().split("\n").map((l) => l.split("\t")[0]);
   assert.deepStrictEqual(lines, ["mattpocock", "speckit", "custom"]);
 });
+
+test("when the features folder changes, the indexes in the old one go, except what the user changed", () => {
+  const vault = customVault();
+  write(vault, { "api/other/add-item/proposal.md": "# Why\n" });
+  const own = path.join(vault, "_Hub/profile.json"), old = path.join(vault, "api/openspec/changes");
+  fs.appendFileSync(path.join(old, "idea/api - idea.md"), "\nMine.\n");
+  fs.writeFileSync(own, read(own).replaceAll("openspec/changes", "other"));
+  assert.ok(status(vault).api.states.includes("stale-index"));
+  const r = node(vault, "index-notes.js", "--repo", "api");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /Deleted \(2\)[\s\S]*To do by hand \(1\):\n {2}api\/openspec\/changes\/idea\/api - idea\.md/);
+  assert.ok(!fs.existsSync(path.join(old, "api - specs.md")) && fs.existsSync(path.join(old, "add-item/proposal.md")));
+  assert.strictEqual(check(vault, "api/other/api - specs.md"), "");
+  assert.strictEqual(check(vault, "api/other/add-item/api - add-item.md"), "");
+});
