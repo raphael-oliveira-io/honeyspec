@@ -1,6 +1,6 @@
 ---
 name: update-vault
-description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, updates the index notes of an SDD that keeps its own file format, and offers the views and graph colours an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
+description: Brings every repo of a honeyspec Obsidian vault back to the vault format in one pass. It puts back the vault blocks an SDD setup rewrote, updates outdated blocks and Note-Conventions after a plugin update, registers repos added to the vault later, refreshes the list of files hidden from search and the graph, updates the index notes of an SDD that keeps its own file format, and offers the views, graph colours and epic template an older vault is missing. Use when the honeyspec warning says a repo is out of the vault format, after updating the plugin, or when the user wants to update all repos of the vault.
 ---
 
 # Update every repo of the vault
@@ -26,7 +26,7 @@ The vault is the folder this session runs in: it holds `.obsidian/` and `_Hub/No
 node <scripts>/vault-status.js --vault . --json
 ```
 
-Then list the views, graph colours and embeds the vault is missing. This writes nothing:
+Then list the views, graph colours, embeds and epic parts the vault is missing. This writes nothing:
 
 ```
 node <scripts>/scaffold.js views --vault . --dry-run
@@ -67,7 +67,7 @@ Then ask **once** to apply these repairs. A multiple-choice question needs two r
 
 ### Views and colours
 
-The dry run of step 2 lists what the vault is missing, one line per addition: the views in `_Hub/`, the colours of the graph and the embeds in the entry note and the project notes. When it lists nothing, do not mention it.
+The dry run of step 2 lists what the vault is missing, one line per addition: the views in `_Hub/`, the colours of the graph, the embeds in the entry note and the project notes, and, with several repos, what epics need (a note in the Hub for a goal that spans projects): their template and the entry note's `## Epics` section. When it lists nothing, do not mention it.
 
 Otherwise ask about them in **a question of their own**, apart from the repairs: show the list, then ask whether to add them (add, or leave as it is). Say that something on the list may be missing because the user deleted it, and that nothing the vault already has is changed. The two answers are independent: refusing the views and colours still applies the repairs, and refusing the repairs still allows the views and colours. If the user wants only some of the list, add those by hand, as the script would, instead of running it.
 

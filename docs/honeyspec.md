@@ -16,13 +16,13 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 | cleaner-vault | done | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
-| done-review | ready-for-agent | [[done-review - spec]] |
+| done-review | done | [[done-review - spec]] |
 | observe-mode | 01–07 done, 08 waits | [[observe-mode - spec]] |
 | other-agents | ready-for-agent | [[other-agents - spec]] |
 | other-sdds | needs-triage | [[other-sdds - spec]] |
 | read-side | needs-triage | [[read-side - spec]] |
 | repo-drift | done | [[repo-drift - spec]] |
-| status-history-and-epics | ready-for-agent | [[status-history-and-epics - spec]] |
+| status-history-and-epics | done | [[status-history-and-epics - spec]] |
 
 ## Decisions
 - [[honeyspec-0008-convert-existing-files-by-script]]

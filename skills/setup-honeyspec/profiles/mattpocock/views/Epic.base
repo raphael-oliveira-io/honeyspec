@@ -1,0 +1,19 @@
+filters:
+  and:
+    - note["note-type"] == "ticket"
+    - list(this.features).contains(feature)
+views:
+  - type: table
+    name: Progress
+    groupBy:
+      property: note.project
+      direction: ASC
+    order:
+      - file.name
+      - note.status
+      - note.feature
+    sort:
+      - property: note.status
+        direction: ASC
+      - property: file.name
+        direction: ASC

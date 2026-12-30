@@ -22,7 +22,7 @@ The vault is the folder that holds `_Hub/`. Obsidian resolves wikilinks by **fil
 Every note starts with YAML:
 ```yaml
 ---
-note-type: hub | project | brief | spec | ticket | map | adr | glossary | note
+note-type: hub | project | brief | spec | ticket | map | adr | glossary | epic | note
 project: system | <project slug>
 tags: [<note-type>, <project>, ...]
 created: YYYY-MM-DD

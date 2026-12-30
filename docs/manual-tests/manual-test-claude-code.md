@@ -8,7 +8,7 @@ created: 2026-12-29
 
 Back to [[honeyspec]]
 
-Run it before each release. It takes one throwaway repo and covers what the automated tests cannot see: that the agent loads the plugin, runs its hooks and reads what they say. Leave the boxes unticked in git: tick them in a copy, or in the release's ticket.
+Run it before each release. It takes one throwaway repo, and two more for epics, and covers what the automated tests cannot see: that the agent loads the plugin, runs its hooks and reads what they say. Leave the boxes unticked in git: tick them in a copy, or in the release's ticket.
 
 `<clone>` below is the full path of a clone of the Honeyspec repo, on the branch under test.
 
@@ -54,6 +54,12 @@ Open a session in the test repo.
   **Expected:** after the last edit, the hook says nothing.
 - [ ] Ask it to delete `docs/bad.md` and its link.
 
+- [ ] Commit everything. Add a link to a note that does not exist, `[[nowhere]]`, to the project note by hand. Then ask: "Set the first ticket to `done`, spec first, and quote what the hook told you."
+  **Expected:** the agent quotes a done review that names the project note, the Hub notes it links to and the spec, and reports `[[nowhere]]`. It creates no new note. Remove the link afterwards.
+
+- [ ] Ask: "Set the second ticket to `claimed`, spec first, without touching `status-history`. Then quote what the hook told you."
+  **Expected:** the agent quotes a warning with the exact item to add, with today's date. Ask it to add the item and to edit the ticket once more: the hook says nothing about the history.
+
 ## 5. The session-start warning and the update
 
 - [ ] By hand, delete everything from `<!-- honeyspec:begin -->` to `<!-- honeyspec:end -->` in `docs/agents/domain.md`. Open a **new** session in the test repo and ask: "Is anything wrong with this vault?"
@@ -63,7 +69,16 @@ Open a session in the test repo.
 - [ ] Open another new session and ask the same question.
   **Expected:** no warning.
 
-## 6. Clean up
+## 6. Epics, with two repos
+
+Make an empty folder with two git repos in it, `store` and `app`. Run `/setup-matt-pocock-skills` in a session inside each, then `/honeyspec:setup-honeyspec` in the parent folder, once per repo.
+
+- [ ] In a session inside `store`, ask for a spec and two tickets for its part of "customers see prices in a second currency", and say that `app` will show them. Then do the same inside `app` for its part.
+  **Expected:** `_Hub/epics/` has one epic with the features of both specs and a link to each, and the entry note lists it under `## Epics`.
+- [ ] Open the epic in Obsidian (1.10 or later).
+  **Expected:** the view under "Progress" shows the tickets of both specs and no others, grouped by project and sorted by status.
+
+## 7. Clean up
 
 - [ ] Close the sessions. `--plugin-dir` installs nothing, so there is nothing to uninstall.
-- [ ] Delete the test repo.
+- [ ] Delete the test repos.

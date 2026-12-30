@@ -40,9 +40,10 @@
 // The rules mode puts the vault rules where the agents read them (see rules.js), moving them out of a file where they
 // no longer belong. The hub mode does the same.
 //
-// The views mode gives a vault set up before they existed the views and colours it is missing, in one run: the
+// The views mode gives a vault set up before they existed the views, colours and epic files it is missing, in one run: the
 // .base files, the graph's colour groups, and a "## Views" section in the entry note and in each project note that
-// does not embed a view's .base yet (see views.js). With --dry-run it lists what it would add and writes nothing.
+// does not embed a view's .base yet (see views.js). With several repos it also adds the epic template and the entry
+// note's "## Epics" (see epics.js). With --dry-run it lists what it would add and writes nothing.
 //
 // Every mode that writes first renames what an older version of the plugin wrote under its old name (see migrate.js).
 //
@@ -66,6 +67,7 @@ const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
 const { projectNote } = require("./vault-status");
 const { deriveIndexes, writeIndexes, featureFolders } = require("./indexes");
+const { TEMPLATE: EPIC_TEMPLATE, epicsIntro, epicProgress, vaultViews } = require("./epics");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
@@ -252,6 +254,7 @@ const vars = {
   REPO: a.repo,
   PROJECT: a.project,
   FEATURE: a.feature,
+  SEVERAL_REPOS: !singleRepo,
   PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
   ...sddVars(profile),
 };
@@ -276,7 +279,7 @@ if (mode === "views") {
   // The dry run lists the graph's additions either way, and says when they would have to wait.
   const lines = held && !a["dry-run"] ? plan.list : [...plan.list, ...plan.graphList];
   if (lines.length) console.log(`${a["dry-run"] ? "Would add" : "Added"} (${lines.length}):\n  ${lines.join("\n  ")}`);
-  else if (!held) console.log("No view, colour or embed is missing.");
+  else if (!held) console.log("No view, colour, embed or epic template is missing.");
   if (held && !a["dry-run"]) console.log(`Not written (${plan.graphList.length}):\n  ${plan.graphList.join("\n  ")}`);
   if (held) console.log(a["dry-run"] ? GRAPH_TAB_DRY_RUN : GRAPH_TAB_ADVICE);
   if (report.updated.length) console.log(`Updated (${report.updated.length}):\n  ` + report.updated.join("\n  "));
@@ -307,13 +310,17 @@ if (mode === "conventions") {
   if (!a.system) { console.error("--system is required"); process.exit(1); }
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
+  vars.EPICS_INTRO = epicsIntro(singleRepo);
+  vars.EPIC_PROGRESS = epicProgress(profile);
   vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
-  // A single-repo vault has no _Hub repo to ignore files in: the repo's own .gitignore does it.
-  const skip = singleRepo ? [path.join(TEMPLATES, "hub", "_Hub", ".gitignore")] : [];
+  // A single-repo vault has no _Hub repo to ignore files in (the repo's own .gitignore does it) and no epics.
+  const skip = singleRepo ? [path.join("_Hub", ".gitignore"), path.dirname(EPIC_TEMPLATE)].map((f) => path.join(TEMPLATES, "hub", f)) : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
   // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
-  copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
+  const views = path.join(profile.dir, "views");
+  const mine = vaultViews(profile, singleRepo);
+  copyTree(views, path.join(vault, "_Hub"), vars, report, walk(views).filter((f) => !mine.includes(f)).map((f) => path.join(views, f)));
   addGraph(vault, profile, { single: singleRepo, hub: true }, report);
   writeRules();
   if (singleRepo) addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);

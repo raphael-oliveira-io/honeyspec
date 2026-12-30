@@ -106,6 +106,7 @@ function vaultStatus(vault, withIndexes = true) {
       REPO: note?.name,
       PROJECT: note?.project,
       GLOSSARY: detectGlossary(repoDir, profile.validation.glossary),
+      SEVERAL_REPOS: !isSingle(vault),
     };
     const missing = [], outdated = [];
     for (const b of profileBlocks(profile, repoDir, vars)) {

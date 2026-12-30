@@ -1,4 +1,4 @@
-// The Bases views and graph colours a vault set up before they existed is missing. planViews only looks;
+// The Bases views, graph colours and epic files a vault set up before they existed is missing. planViews only looks;
 // applyViews writes what the plan lists. Both only add: what the vault already has is the user's.
 
 const fs = require("fs");
@@ -6,6 +6,7 @@ const path = require("path");
 const { walk, entryNote } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
 const { planGraph, writeGraph } = require("./graph");
+const { vaultViews, planEpics, applyEpics } = require("./epics");
 const { withoutFences } = require("./check-obsidian-note");
 
 const lf = (text) => text.replace(/\r\n/g, "\n");
@@ -42,7 +43,7 @@ function withEmbeds(text, embeds) {
   return parts.join(eol + eol) + (next === -1 ? eol : "");
 }
 
-// { bases: [{ from, to }], graph, notes: [{ file, embeds }], list, graphList, manual }: list has one line per view and embed,
+// { bases: [{ from, to }], epics, graph, notes: [{ file, embeds }], list, graphList, manual }: list has one line per view, epic part and embed,
 // and graphList one per addition to the graph.
 function planViews(vault, profile) {
   const rel = (f) => path.relative(vault, f).split(path.sep).join("/");
@@ -51,8 +52,11 @@ function planViews(vault, profile) {
   const list = [], graphList = [], manual = [];
 
   const viewsDir = path.join(profile.dir, "views");
-  const bases = walk(viewsDir).map((f) => ({ from: path.join(viewsDir, f), to: path.join(vault, "_Hub", f) })).filter((b) => !fs.existsSync(b.to));
+  const bases = vaultViews(profile, single).map((f) => ({ from: path.join(viewsDir, f), to: path.join(vault, "_Hub", f) })).filter((b) => !fs.existsSync(b.to));
   for (const b of bases) list.push(`${rel(b.to)} (view)`);
+  const epics = single ? {} : planEpics(vault, profile, entry);
+  if (epics.template) list.push(`${rel(epics.template.file)} (epic template)`);
+  if (epics.section) list.push(`${rel(epics.section.file)}: section "## Epics"`);
 
   const projects = vaultRepos(vault, entry)
     .map((folder) => ({ folder, note: projectNote(path.join(vault, folder)) })).filter((p) => p.note);
@@ -78,12 +82,13 @@ function planViews(vault, profile) {
     for (const e of missing) list.push(`${rel(file)}: embed ![[${e.link}]]`);
   }
   if (!entry) manual.push("No entry note found in _Hub/, so the vault-wide views cannot be embedded.");
-  return { bases, graph, notes, list, graphList, manual };
+  return { bases, epics, graph, notes, list, graphList, manual };
 }
 
 // withGraph false leaves the graph as it is.
 function applyViews(plan, withGraph) {
   for (const b of plan.bases) fs.writeFileSync(b.to, fs.readFileSync(b.from, "utf8"));
+  applyEpics(plan.epics);
   if (withGraph && plan.graphList.length) writeGraph(plan.graph);
   for (const n of plan.notes) fs.writeFileSync(n.file, withEmbeds(fs.readFileSync(n.file, "utf8"), n.embeds));
 }
