@@ -71,7 +71,7 @@ The review is switched on by a profile rule, `done-review`, which names the stat
 
 - Tests check external behaviour only: what the hook prints and how it exits, given a vault on disk and a PostToolUse payload. They do not test the internal functions.
 - One seam: the note hook run as a process, with `tool_input.file_path` and `session_id` on stdin. Prior art: `tests/check-obsidian-note.test.js` and `tests/write-drift.test.js`, with throwaway vaults from `tests/vault-helpers.js`.
-- The vault helper gains an option to make a repo a real git repo with an initial commit, because the transition is detected against `HEAD`. Existing tests keep the fake `.git` folder.
+- The transition is detected against `HEAD`, so these tests use real git repos, made by `commitAll` in the vault helper. Existing tests keep the fake `.git` folder.
 - Cases to cover:
   - the reminder fires when a ticket moves to done against `HEAD`;
   - it does not fire when the ticket was already done at `HEAD`, or for `wontfix`;
@@ -85,6 +85,35 @@ The review is switched on by a profile rule, `done-review`, which names the stat
   - a by-hand run produces no review.
 - The block wording is covered by the existing scaffold tests, which render the profile's blocks.
 
+## Grill decisions
+
+Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an agent answered in Raphael's place after reading the code and trying the sweep on this vault and on a new one. Raphael has not confirmed them yet. Where one differs from the text above, this section wins.
+
+> [!decision] Narrower than the spec and ADR 0002
+> **Which Hub notes are named?** The ones the project note links to, except the entry note, Note-Conventions and ADRs. The entry note is an index that every project note links to, Note-Conventions holds writing rules, and an ADR records a decision and should not be edited to match the code. Naming them in every review would teach the agent to skip the list.
+
+> [!decision] Wider than "resolves to no note"
+> **Is a link to a file that is not a note broken?** No. Every project note embeds `Tickets.base`, `Specs.base` and `ADRs.base`, so the literal reading would report false problems in every vault. A link is broken when it points to no file Obsidian can see, including files in its excluded folders. Dot folders and `node_modules` do not count.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | What about notes in the repo that describe the code, such as a current-state note? | The line for the project note adds "and the notes it links to that describe the code" | No new rule to maintain; module notes come with [[code-docs - spec]] |
+| 2 | Is a plain glossary link in a vault of several repos broken? | No | It is ambiguous, but it points somewhere |
+| 3 | Which files does the sweep read? | Only notes: `note-type` in the frontmatter, or a glossary | Other markdown holds examples and text that only looks like links |
+| 4 | Does the sweep read `_Hub/`? | Only in a single-repo vault | The scope is the ticket's repo, and the Hub of a larger vault is a repo of its own |
+| 5 | Does the sweep repeat the checklist problems of the ticket just written? | No | The note check already reports them in the same message |
+| 6 | What about tickets without a spec, or whose spec has no `## Tickets`? | The sweep says nothing | The spec limits it to specs with that section |
+| 7 | How long can the list be? | 20 problems and "and N more", in this order: blockers, checklists, links | A long list is not read, and the cut must not hide the more serious ones |
+| 8 | Two tickets done in one patch (Codex)? | One reminder each, and the sweep once | The sweep is the same for both |
+| 9 | Must every problem in the sweep be fixed? | No: fix what is clearly wrong, leave links to notes planned for later, tell the user when unsure | Linking to a note not written yet is a normal Obsidian habit, and some problems are older than the ticket |
+| 10 | How does the sweep know that a missing blocker in another repo was meant for this one? | Its name starts with a feature of this repo and a number, or its path names the repo's folder | Otherwise nobody can tell, and it stays silent, also when the whole feature is gone from this repo |
+| 11 | Does `resolved` trigger the review? | No, only `done` | `resolved` closes a wayfinder question, which changes no code |
+| 12 | How are statuses compared? | As the checklist check does, so `done (PR 12)` is still done | Adding a PR number to a done ticket is not a transition |
+| 13 | What if git cannot read the last commit? | It counts as a transition, once per session | A missed review is silent; an extra one costs one message |
+| 14 | What if there is no note to name and no problem? | The hook says nothing | |
+| 15 | Do the other "never what a skill does" texts change? | Only the `issue-tracker.md` block, and the profile's `adaptation.md`, which describes that block | The others are about the setup or the writing rules, and are still true |
+| 16 | Does this need an ADR? | No | ADR 0002 holds the decision, and all of this is easy to reverse |
+
 ## Out of Scope
 
 - Creating new notes or documentation of any kind, including comments, docstrings and READMEs in code.
@@ -97,7 +126,7 @@ The review is switched on by a profile rule, `done-review`, which names the stat
 ## Further Notes
 
 - Decided in ADR 0002, which amends ADR 0001. The glossary term is **Representation**.
-- The read-side spec (`.scratch/read-side/`) also touches `blocked-by` across repos and the `issue-tracker.md` block. If both are built, the block wording should be written once to cover both.
+- The read-side spec ([[read-side - spec]]) also touches `blocked-by` across repos and the `issue-tracker.md` block. If both are built, the block wording should be written once to cover both.
 
 ## Tickets
 
