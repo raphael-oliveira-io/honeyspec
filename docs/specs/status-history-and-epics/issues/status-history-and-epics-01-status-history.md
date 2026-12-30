@@ -4,8 +4,9 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 blocked-by: ["[[done-review-01-done-reminder]]"]
+status-history: ["done 2026-12-30"]
 ---
 # 01: Status history on tickets
 
@@ -20,10 +21,10 @@ See [[status-history-and-epics - spec|the spec]].
 
 **Blocked by:** done-review 01 (the comparison with `HEAD`)
 
-- [ ] A status change without a matching last history item gets a warning
-- [ ] A matching history passes in silence
-- [ ] An edit with no status change gets no warning, even with no history
-- [ ] A new ticket file counts as a change
-- [ ] A profile without the rule produces no check, and `hook-mode: block` never blocks on it
-- [ ] `done (PR 12)` counts as `done`, and the conversion of existing files gives no history warning
-- [ ] The block carries the instruction, and an older block is reported as outdated
+- [x] A status change without a matching last history item gets a warning
+- [x] A matching history passes in silence
+- [x] An edit with no status change gets no warning, even with no history
+- [x] A new ticket file counts as a change
+- [x] A profile without the rule produces no check, and `hook-mode: block` never blocks on it
+- [x] `done (PR 12)` counts as `done`, and the conversion of existing files gives no history warning
+- [x] The block carries the instruction, and an older block is reported as outdated

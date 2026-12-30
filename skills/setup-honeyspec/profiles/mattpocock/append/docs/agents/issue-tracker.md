@@ -18,8 +18,10 @@ This repo lives in an Obsidian vault (the folder that holds `{{HUB}}`). Everythi
   feature: <feature-slug>
   status: <the Status value the skill would write>
   blocked-by: ["[[<feature-slug>-01-<slug>]]"]   # issues only; [] when nothing blocks
+  status-history: ["<status> YYYY-MM-DD"]   # issues only; one item per status change, newest last
   ---
   ```
+- **Status history:** whenever an issue's `status:` changes, append `"<status> <YYYY-MM-DD>"` with today's date to its `status-history`, in the same edit. A new issue starts with its first status. An older issue without the field starts it at its next change: do not fill in past changes.
 - **Features that cross projects:** this repo keeps its own spec and issues, under a feature slug of its own (never the same slug as another repo's spec). An issue that waits on an issue in another repo lists it by wikilink in `blocked-by`, such as `["[[store-currency-pair-01-<slug>]]"]`. When the work here turns out to be needed **before** an issue in another repo, add this repo's issue to that issue's `blocked-by` and to its line in that repo's spec checklist, in the same change: the other repo's sessions cannot know it otherwise.
 - **Links** between spec, issues, map and Hub notes are wikilinks `[[...]]`. Right below the title: `Back to [[{{REPO}}]]` in specs, maps and briefs, `Back to [[<feature-slug> - spec]]` in issues.
 - **Progress:** the spec has a `## Tickets` section. When publishing issues, write this section in the spec **first**, listing every issue about to be created, then write the issue files: a `**Status:** NN done → **next: NN**` line and one checklist item per issue, in order, such as `` - [x] [[<feature-slug>-01-<slug>]] · `done` `` or `` - [ ] [[<feature-slug>-02-<slug>]] · `ready-for-agent` · blocked by 01 ``. **Whenever an issue's `status:` changes, update that checklist and the status line in the same change, editing the spec first and the issue after.**

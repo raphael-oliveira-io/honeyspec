@@ -163,9 +163,9 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 ## Tickets
 
-**Status:** none done → **next: 02**
+**Status:** 01 done → **next: 02**
 
-- [ ] [[status-history-and-epics-01-status-history|01-status-history]] · `ready-for-agent` · blocked by done-review 01
+- [x] [[status-history-and-epics-01-status-history|01-status-history]] · `done` · blocked by done-review 01
 - [ ] [[status-history-and-epics-02-epic-note-new-vaults|02-epic-note-new-vaults]] · `ready-for-agent`
 - [ ] [[status-history-and-epics-03-epic-progress-view|03-epic-progress-view]] · `ready-for-agent` · blocked by 02, cleaner-vault 01
 - [ ] [[status-history-and-epics-04-epic-instructions-in-block|04-epic-instructions-in-block]] · `ready-for-agent` · blocked by 02

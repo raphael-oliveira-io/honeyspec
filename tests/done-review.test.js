@@ -40,7 +40,7 @@ const ticketRel = (repo, name) => `${repo}/docs/specs/${name.replace(/-\d+-.*/, 
 function ticket(vault, repo, name, status, { blockedBy = "[]", body = "" } = {}) {
   const feature = name.replace(/-\d+-.*/, "");
   return write(vault, ticketRel(repo, name),
-    `---\nnote-type: ticket\nproject: ${repo}\ntags: [ticket, ${repo}]\ncreated: ${DAY}\nfeature: ${feature}\nstatus: ${status}\nblocked-by: ${blockedBy}\n---\n# ${name}\n\nBack to [[${feature} - spec]]\n${body}`);
+    `---\nnote-type: ticket\nproject: ${repo}\ntags: [ticket, ${repo}]\ncreated: ${DAY}\nfeature: ${feature}\nstatus: ${status}\nstatus-history: ["${status.replace(/ .*/, "")} ${DAY}"]\nblocked-by: ${blockedBy}\n---\n# ${name}\n\nBack to [[${feature} - spec]]\n${body}`);
 }
 
 // Writes the spec of a feature, whose checklist has the given tickets: { name: status }.

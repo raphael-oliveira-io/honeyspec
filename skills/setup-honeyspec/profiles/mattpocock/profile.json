@@ -81,6 +81,7 @@
     "ticket-progress": {
       "ticketsDir": "issues", "done": ["done", "resolved"], "closed": ["wontfix"]
     },
-    "done-review": { "status": "done" }
+    "done-review": { "status": "done" },
+    "status-history": { "types": ["ticket"] }
   }
 }

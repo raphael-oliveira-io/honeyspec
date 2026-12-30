@@ -6,7 +6,7 @@
 //
 // Core rules hold for every SDD. The SDD's profile (named by `sdd:` in Note-Conventions' frontmatter)
 // adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
-// the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
+// the ticket-progress and status-history checks. A missing or unknown `sdd:` means core rules only, with one notice.
 //
 // Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
 // the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
@@ -22,6 +22,7 @@ const { readNote, frontmatter, statusWord, unquote } = require("./notes");
 const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = require("./links");
 const { driftWarning } = require("./vault-status");
 const { doneReview } = require("./done-review");
+const { historyWarning } = require("./status-history");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
 
@@ -151,6 +152,9 @@ function ticketProgress(filePath, props, rule) {
 // when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
+  // Not part of check(), which also runs on files that were only converted.
+  const history = byHand || !result ? "" : historyWarning(filePath, result);
+  if (history) result.problems.push({ level: "warning", text: history });
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
   const done = byHand || !result ? "" : doneOnce(filePath, result, sessionId);
   if (!result?.problems.length && !drift && !done) return null;
