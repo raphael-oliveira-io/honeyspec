@@ -91,7 +91,18 @@ Make an empty folder with two git repos in it, `store` and `app`. Run `/setup-ma
 - [ ] Open the epic in Obsidian (1.10 or later).
   **Expected:** the view under "Progress" shows the tickets of both specs and no others, grouped by project and sorted by status.
 
-## 7. Clean up
+## 7. The check at commit
+
+- [ ] In step 2 the setup asked whether git should also check the notes of each commit. If you said no, ask Claude to turn that check on.
+  **Expected:** `_Hub/Note-Conventions.md` has `validation: [pre-commit]`, and `.git/hooks/pre-commit` exists.
+- [ ] In a terminal, or in the git client you use, create `docs/bad.md` with only `# Bad` and commit it.
+  **Expected:** the commit is made. The terminal shows what is wrong with the note.
+- [ ] Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md`, change `docs/bad.md` and commit it again.
+  **Expected:** the commit is stopped, with the reason.
+- [ ] Delete `docs/bad.md` and the `hook-mode` line, and commit.
+  **Expected:** the commit is made and nothing is printed.
+
+## 8. Clean up
 
 - [ ] Close the sessions. `--plugin-dir` installs nothing, so there is nothing to uninstall.
 - [ ] Delete the test repos.

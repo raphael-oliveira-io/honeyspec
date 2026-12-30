@@ -1,0 +1,7 @@
+{
+  "name": "setup-honeyspec",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Lets the scripts run as CommonJS wherever the skill is copied, and says which version they are.",
+  "type": "commonjs"
+}

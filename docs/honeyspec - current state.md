@@ -32,6 +32,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `vault-status.js` | Reports the state of each repo in the vault, and notices about its hidden files |
 | `non-notes.js` | Shows or hides a repo's non-note files in Obsidian's explorer, search and graph |
 | `hide.js`, `notes.js` | What hiding covers and records, and what counts as a note |
+| `validation.js` | The check at commit: records the vault's choice, installs the pre-commit hook with its copy of the check, and runs the check on staged notes |
 | `migrate.js` | Renames what the plugin wrote under its old name, sdd-vault |
 | `rules.js` | Where the vault rules go, `CLAUDE.md` or `AGENTS.md`, and what is wrong with them |
 | `lines.js` | Reading a note line by line, for the note check and the conversion |

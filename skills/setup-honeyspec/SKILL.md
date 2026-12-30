@@ -1,6 +1,6 @@
 ---
 name: setup-honeyspec
-description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (Matt Pocock's skills, GitHub Spec Kit, or another SDD whose files it only links), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, or asks how the structure works.
+description: Sets up a system of one or more repos as an Obsidian vault on top of an SDD (Matt Pocock's skills, GitHub Spec Kit, or another SDD whose files it only links), so every spec, ticket, glossary and ADR is linked in one graph and checked by a hook. Use when the user wants to start a vault in this format, add a repo to an existing one, show or hide a repo's non-note files (code folders, root files such as the README, the SDD's config) in the vault, turn the check of notes at commit on or off, or asks how the structure works.
 ---
 
 # Set up an Obsidian vault on top of an SDD
@@ -128,10 +128,15 @@ First read the profile's `adaptation.md` (in this skill's `profiles/<profile id>
    - hide: `node <skill>/scripts/non-notes.js hide --vault . --folder <path> [--keep "<folders and files to keep shown>"]`
    - show: do nothing.
    Say that hidden files leave Obsidian's explorer, search and graph, that nothing on disk moves, that code folders added later are hidden from the explorer too (a new root file is not, until `hide` runs again), and that it can be changed any time (see [Non-note files](#non-note-files)). In a single-repo vault, also say that `.obsidian/` is committed with the repo, so the team gets this choice, the views and the colours too.
-4. If the repo already had code, write `docs/<Repo> - current state.md` with the same frontmatter as the project note but `note-type: note` and `tags: [note, <slug>]`, and `Back to [[<Repo>]]` below the title: what the code does today and its known problems. Link it from the project note.
-5. Run the validator on every note created or changed, in the Hub and in the repo: `node <skill>/scripts/check-obsidian-note.js "<note.md>"`, one note per call. No output means the note passes; otherwise fix what it reports.
-6. Look for files the repo had before the setup: `node <skill>/scripts/convert-existing.js plan --vault . --counts --folder <repo path relative to the vault, or . in a single-repo vault>`. It writes nothing. If it prints a line, tell the user in one sentence how many existing files of each kind are not in the vault format, and that `/honeyspec:convert-existing`, run in this folder once the repo is committed, shows a plan to convert them whenever they want. Do not ask whether to convert, and convert nothing. If it prints nothing, do not mention it. If it exits 1, show the reason it gives.
-7. Tell the user the next step that `adaptation.md` gives.
+4. The check at commit. Run `node <skill>/scripts/validation.js choice --vault .`, and act on what it prints:
+   - `not asked`: ask one neutral question, with no option marked as recommended: should git also check the notes of each commit? Say that it installs a pre-commit hook in each repo of the vault, that it covers notes written by hand or by an agent without a hook, and that it only warns unless Note-Conventions has `hook-mode: block`. Record the answer with `node <skill>/scripts/validation.js choice --vault . --set <pre-commit|none>`. **Install nothing without a yes.** On a yes, go on to the install below.
+   - `pre-commit`: the vault already said yes, so do not ask. Install it, and tell the user this repo has it too.
+   - `none`: the vault already said no. Do nothing.
+   The install is `node <skill>/scripts/validation.js install --vault .`, for every repo of the vault at once. When it prints a line to add by hand, show the user the reason and the line, and change none of their hooks yourself.
+5. If the repo already had code, write `docs/<Repo> - current state.md` with the same frontmatter as the project note but `note-type: note` and `tags: [note, <slug>]`, and `Back to [[<Repo>]]` below the title: what the code does today and its known problems. Link it from the project note.
+6. Run the validator on every note created or changed, in the Hub and in the repo: `node <skill>/scripts/check-obsidian-note.js "<note.md>"`, one note per call. No output means the note passes; otherwise fix what it reports.
+7. Look for files the repo had before the setup: `node <skill>/scripts/convert-existing.js plan --vault . --counts --folder <repo path relative to the vault, or . in a single-repo vault>`. It writes nothing. If it prints a line, tell the user in one sentence how many existing files of each kind are not in the vault format, and that `/honeyspec:convert-existing`, run in this folder once the repo is committed, shows a plan to convert them whenever they want. Do not ask whether to convert, and convert nothing. If it prints nothing, do not mention it. If it exits 1, show the reason it gives.
+8. Tell the user the next step that `adaptation.md` gives.
 
 ## Non-note files
 
@@ -150,6 +155,17 @@ Hiding works in two places, and the script keeps both:
 The repo's block in `honeyspec.css` records its `--keep` list and the entries `hide` added. `list` prints the keep list. `show` removes only those entries, so the data and build folders excluded with `--ignore` stay excluded. Obsidian picks the change up on its own; if not, the user can reload it. If Obsidian is open while the script runs, it may write its own settings back over the change: then run the command again.
 
 In a vault of several repos, the `CLAUDE.md` and `AGENTS.md` at the vault's root belong to no repo, so they stay shown.
+
+## The check at commit
+
+`validation: [pre-commit]` in the frontmatter of Note-Conventions turns it on for the whole vault, and `validation: []` turns it off. The user can change it any time, without running the setup again:
+
+- **On:** `node <skill>/scripts/validation.js choice --vault . --set pre-commit`, then `node <skill>/scripts/validation.js install --vault .`
+- **Off:** `node <skill>/scripts/validation.js choice --vault . --set none`. The installed hooks read the choice and do nothing: tell the user that their files stay in place.
+
+The choice is a change to Note-Conventions, so tell the user to commit it.
+
+The hook runs a copy of the check kept in the repo's git directory (`.git/honeyspec/`), so git never commits it and a new clone does not have it. `/honeyspec:update-vault` installs it where it is missing and renews it after a plugin update.
 
 ## Growing to several repos
 

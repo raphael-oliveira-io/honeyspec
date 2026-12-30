@@ -95,14 +95,26 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - **Validation script** (next version). One new script with two commands:
   - **`install`:**
     - copies the scripts and profiles it needs into the repo's git directory, so a plugin update cannot break the hook;
-    - creates the pre-commit hook, or adds a marked block to an existing one;
-    - when husky or `core.hooksPath` is in use, does not change the hooks and prints the line to add.
+    - creates the pre-commit hook, or adds a marked block to an existing one, right after its first line;
+    - when husky or `core.hooksPath` is in use, does not change the hooks and prints the line to add. The same goes for a hook that is a link, is not a shell script, is not executable (Linux and macOS) or has damaged markers.
   - **`pre-commit`:**
     - runs the note checks on the staged notes, using the same rules as the note hook;
     - adds the done review and the `status-history` check for tickets whose status differs from `HEAD`;
-    - prints problems and exits 0, or 1 when `hook-mode: block` and there is an error.
-- **Recording the choice** (next version). Note-Conventions gains `validation: [pre-commit]`, or an empty list. The setup asks once per vault, then runs `install` for each repo.
-- **Validation drift** (next version). `vault-status` reports a repo where the chosen hook is missing or its copy of the scripts is old. `update-vault` fixes it by running `install`.
+    - prints problems and lets the commit go on, or stops it when `hook-mode: block` and there is an error.
+- **Pre-commit details** (grilled on 2026-12-30, see [Further Notes](#further-notes)).
+  - **Staged version.** The note, the spec's checklist and the repo's other notes are read as the commit will hold them, so a fix that was not staged does not hide a problem. Files git does not track do not count. Settings (`validation`, `hook-mode`, `sdd`) and other repos' notes are read from disk.
+  - **A permanent line.** The hook holds one line, which calls `<git common dir>/honeyspec/pre-commit` and does nothing when that file is absent. People commit it in shared husky hooks, where no update reaches it, so neither the line nor the path may change. Everything else goes in the called file.
+  - **A broken tool never stops a commit.** Without Node, or when the check crashes, one message is printed and the commit goes on, also with `hook-mode: block`. The script uses an exit code of its own for "stop", because Node exits 1 on a crash.
+  - **The copy** holds only the scripts the check loads and each `profile.json`, with a `package.json` that keeps them running in a repo of ES modules.
+  - **Merges.** When a conflicted merge is committed, notes that are the same as in the other branch are not checked.
+  - **Where it installs.** Every project of the vault, and `_Hub` when it is a repo of its own. Never in a folder that is not a repo of its own, or whose git directory is outside the vault.
+- **Recording the choice** (next version). Note-Conventions gains `validation: [pre-commit]`, or an empty list. A script writes it.
+  - **Asked once per vault,** while the field is absent: by the setup, and by `update-vault` in a vault set up before the question existed. A repo added to a vault that said yes gets the hook without a new question.
+  - **Off** means an empty list or no field. Installed hooks read the field and do nothing, so there is no uninstall command.
+- **Validation drift** (next version). `vault-status` reports a repo where the chosen hook is missing or its copy of the scripts is old (`missing-validation`, `outdated-validation`). `update-vault` fixes it by running `install`.
+  - **Old means different content,** unless the copy comes from a newer version, so two agents with different plugin versions do not undo each other. The version is in the setup skill's `package.json`, because `npx skills` copies no plugin manifest.
+  - **When the line is added by hand,** only the copy is checked. Nobody can tell for sure whether the line is there, and a warning that cannot be cleared would show in every session.
+  - **Converting existing files** does not depend on it.
 - **README.** It lists Claude Code, the Codex app and Antigravity CLI as tested, GitHub Copilot as packaged but not yet tested with a real account, and the other agents, Gemini CLI included, as expected through `npx skills` with no automatic check.
 
 ## Testing Decisions
@@ -142,22 +154,24 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 
 - Decided in ADR 0006, which amends ADR 0001's definition of "SDD configured" and its rules placement, and in ADR 0009, which amends 0006.
 - Reviewed on 2026-12-29 against the code already on the `other-agents` branch (0.3.0). Most of it had been built before the review.
+- Tickets 05 and 07 were grilled on 2026-12-30. Raphael was away and asked for it, so a subagent answered in their place. The questions, answers and reasons are in the tickets.
 - Checked on 2026-12-29 with `agy` 1.4.12: `agy plugin install` accepts the Claude plugin and reports its hooks as installed, but copies them in Claude's format. A scratch copy with the Antigravity package described above passed `agy plugin validate` and installed. Later that day, with `agy` 1.6.5, the package's two hooks reached the agent in a real session.
 - The done review (done-review spec) and the `status-history` check (status-history-and-epics spec) must run through the shared check functions, so every agent's hook and the pre-commit command get them without extra work. If those specs land later, their tickets should add the checks there, not in the Claude hook alone.
 
 ## Tickets
 
-**Status:** 01–04, 06, 08–10 done → **next: 11**
+**Status:** 01–10 done → **next: 11**
 
 - [x] [[other-agents-01-self-contained-setup-skill|01-self-contained-setup-skill]] · `done`
 - [x] [[other-agents-02-sdd-detection-any-agent|02-sdd-detection-any-agent]] · `done`
 - [x] [[other-agents-03-rules-in-the-sdd-file|03-rules-in-the-sdd-file]] · `done`
 - [x] [[other-agents-04-checks-apart-from-claude-io|04-checks-apart-from-claude-io]] · `done`
-- [ ] [[other-agents-05-pre-commit|05-pre-commit]] · `ready-for-agent` · next version
+- [x] [[other-agents-05-pre-commit|05-pre-commit]] · `done`
 - [x] [[other-agents-06-antigravity-package|06-antigravity-package]] · `done`
-- [ ] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `ready-for-agent` · blocked by 05 · next version
+- [x] [[other-agents-07-validation-choice-and-drift|07-validation-choice-and-drift]] · `done`
 - [x] [[other-agents-08-readme-and-manual-checklists|08-readme-and-manual-checklists]] · `done`
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
 - [x] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `done`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human`
 - [ ] [[other-agents-12-copilot-package|12-copilot-package]] · `ready-for-human` · waits for a test with a real account
+- [ ] [[other-agents-13-done-review-at-commit|13-done-review-at-commit]] · `ready-for-agent` · blocked by 05 and done-review 01

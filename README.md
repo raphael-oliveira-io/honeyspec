@@ -270,6 +270,18 @@ When a ticket's status changes to `done`, the same hook also asks the agent, onc
 
 A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
 
+### Check notes at commit
+
+The hooks above run inside the agent. For notes you edit by hand, or write with an agent that has no hook, the setup offers a git **pre-commit hook** that runs the same check on the notes of each commit. It asks once per vault and installs nothing without your yes. In a vault set up before this option, `/honeyspec:update-vault` asks.
+
+- **It only warns.** The commit goes on, unless Note-Conventions has `hook-mode: block`: then a note with an error stops it. `git commit --no-verify` skips the check once. If Node is missing or the check itself fails, the commit goes on.
+- **It checks what you staged,** not what is on disk, and says nothing when the notes pass.
+- **Your own hook stays.** In an existing `pre-commit`, it only adds a marked block. With husky, `core.hooksPath` or a hook that is not a shell script, it changes nothing and shows you what to add.
+- **The choice belongs to the vault.** It is `validation: [pre-commit]` in `_Hub/Note-Conventions.md`, for everyone who uses the vault. Git does not copy hooks to a new clone, so the plugin tells you when a repo is missing it, and `/honeyspec:update-vault` installs it there and renews it after a plugin update.
+- **To turn it off,** set `validation: []`: the installed hooks then do nothing, and the agent's own hooks keep working. To remove one, delete the block between `# honeyspec:begin` and `# honeyspec:end` in `.git/hooks/pre-commit`, and the `.git/honeyspec/` folder.
+
+### Where they act
+
 They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.
 
 Notes that were in the vault before the setup stay as they are until you [convert them](#convert-existing-files). The hook checks them only when they are next written; folders you want left out can go in Obsidian's excluded files (`.obsidian/app.json`).

@@ -17,6 +17,8 @@ The vault is the folder that holds `_Hub/`. Obsidian resolves wikilinks by **fil
 
 > [!note] Automatic validation
 > The `honeyspec` plugin's hook checks every note written or edited inside a vault that has `.obsidian/` and `_Hub/Note-Conventions.md`, and tells the agent what to fix. It only warns; add `hook-mode: block` to this note's frontmatter to make problems blocking.
+>
+> With `validation: [pre-commit]` in the frontmatter, git also checks the notes of each commit, whoever wrote them. `validation: []` turns that off.
 
 ## 1. Required frontmatter
 Every note starts with YAML:

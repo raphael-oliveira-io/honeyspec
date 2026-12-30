@@ -47,9 +47,12 @@ function inRepoFolder(vault, profile, folder) {
   return (rel) => roots.some((r) => rel.toLowerCase().startsWith(r));
 }
 
+// Where the check reads notes from: the disk, or what a commit will hold (see validation.js). Settings always come from disk.
+const DISK = { has: () => true, read: readNote };
+
 // Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope, and what
 // the done review needs: the note's props, the profile, and every checked note in the vault.
-function check(filePath) {
+function check(filePath, source = DISK) {
   if (!filePath || !filePath.toLowerCase().endsWith(".md")) return null;
   const vault = findVault(path.dirname(path.resolve(filePath)));
   if (!vault) return null;
@@ -64,7 +67,7 @@ function check(filePath) {
   if (ignored(rel.toLowerCase())) return null;
 
   let text;
-  try { text = readNote(filePath); } catch { return null; }
+  try { text = source.read(path.resolve(filePath)); } catch { return null; }
 
   const inSddFolder = inRepoFolder(vault, profile, sddFolder);
   const props = frontmatter(text);
@@ -115,12 +118,12 @@ function check(filePath) {
   const name = path.posix.basename(rel).replace(/\.md$/i, "");
   const nameLower = name.toLowerCase();
   const exempt = new Set((rules["unique-name-exceptions"] || []).map((n) => n.toLowerCase()));
-  const notes = vaultNotes(vault, ignored);
+  const notes = vaultNotes(vault, ignored).filter((n) => source.has(path.join(vault, n)));
   if (!exempt.has(nameLower)) {
     const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
     const sddTwin = twins.some((n) => {
       // One that cannot be read, such as a broken link, is not a note.
-      try { return isSddFile(n, frontmatter(readNote(path.join(vault, n)))); } catch { return inSddFolder(n); }
+      try { return isSddFile(n, frontmatter(source.read(path.join(vault, n)))); } catch { return inSddFolder(n); }
     });
     if (twins.length) error(`Another ${sddTwin ? "file" : "note"} has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.` +
       (sddTwin ? ` Never rename the files of ${profile.name}: it finds them by name.` : ""));
@@ -132,7 +135,7 @@ function check(filePath) {
     const linked = notes.some((n) => {
       if (n === rel) return false;
       let other;
-      try { other = readNote(path.join(vault, n)); } catch { return false; }
+      try { other = source.read(path.join(vault, n)); } catch { return false; }
       return wikilinkTargets(other, n).some((t) => (plainNameCounts || t.includes("/")) && pointsTo(t, rel));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
@@ -141,7 +144,7 @@ function check(filePath) {
   // In observe mode an epic's view finds each feature by the exact name of its index note.
   if (noteType === "epic" && observes(profile)) {
     const listed = ((props.get("features") || "").replace(/^\[(.*)\]$/, "$1").match(/"[^"]*"|'[^']*'|[^,]+/g) || []).map(unquote).filter(Boolean);
-    const isIndex = (n) => { try { return frontmatter(readNote(path.join(vault, n)))?.get("note-type") === "index"; } catch { return false; } };
+    const isIndex = (n) => { try { return frontmatter(source.read(path.join(vault, n)))?.get("note-type") === "index"; } catch { return false; } };
     const unknown = listed.filter((f) => !notes.some((n) => path.posix.basename(n) === `${f}.md` && isIndex(n)));
     if (unknown.length) warning(`'features' lists ${unknown.map((f) => `"${f}"`).join(", ")}, and no index note has exactly that name, so the epic does not show it. ` +
       "Use the index's name, <project> - <feature>, with the same capitals.");
@@ -150,7 +153,7 @@ function check(filePath) {
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
   if (tp && noteType === "ticket" && props?.get("status")) {
-    const progress = ticketProgress(filePath, props, tp);
+    const progress = ticketProgress(filePath, props, tp, source);
     for (const t of progress?.problems || []) warning(t);
     if (progress?.problems.length) warning(`Update the checklist in [[${progress.spec}]] in the same change (and the "**Status:** … → **next: NN**" line).`);
   }
@@ -192,9 +195,9 @@ function bodyFields(text, props, noteType, profile) {
 }
 
 // What a note check tells the agent about one written file: { file, msg, title, hasError, block, drift, done },
-// or null when there is nothing to say. done is what doneReview returns with the module proposal, or "". Used by the Claude hook below and by hook.js for the other agents.
-function review(filePath, sessionId, byHand = false) {
-  const result = check(filePath);
+// or null when there is nothing to say. done is what doneReview returns with the module proposal, or "". Used by the Claude hook below, by hook.js for the other agents and by validation.js at commit.
+function review(filePath, sessionId, byHand = false, source = DISK) {
+  const result = check(filePath, source);
   // Not part of check(), which also runs on files that were only converted.
   const history = byHand || !result ? "" : historyWarning(filePath, result);
   if (history) result.problems.push({ level: "warning", text: history });

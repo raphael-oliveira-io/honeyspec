@@ -8,7 +8,8 @@ const { withoutFences } = require("./links");
 // Compares a ticket with its line in the spec's checklist: { spec, problems } with the spec's name and the problems, or
 // null without a spec to compare with. noSection: the spec has no "## Tickets" section, which is then the only problem.
 // rule.done are the statuses whose item is ticked, and rule.closed those whose item may be ticked or not.
-function ticketProgress(filePath, props, rule) {
+// source says where the spec is read from (see DISK in check-obsidian-note.js).
+function ticketProgress(filePath, props, rule, source = { read: readNote }) {
   const ticketsDirName = rule.ticketsDir || "issues";
   const ticketsDir = path.dirname(path.resolve(filePath));
   if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return null;
@@ -16,7 +17,7 @@ function ticketProgress(filePath, props, rule) {
   const feature = unquote(props.get("feature")) || path.basename(featureDir);
   const specName = `${feature} - spec`;
   let spec;
-  try { spec = readNote(path.join(featureDir, `${specName}.md`)); } catch { return null; }
+  try { spec = source.read(path.join(featureDir, `${specName}.md`)); } catch { return null; }
 
   const status = unquote(props.get("status"));
   const name = path.basename(filePath).replace(/\.md$/i, "");
