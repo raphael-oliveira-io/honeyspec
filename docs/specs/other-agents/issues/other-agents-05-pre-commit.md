@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: ["[[other-agents-04-checks-apart-from-claude-io]]"]
 ---
 # 05: Pre-commit validation
@@ -25,11 +25,11 @@ Tests use the real-git helper from done-review 01 if it has landed, and add it o
 
 See [[other-agents - spec|the spec]].
 
-- [ ] `install` creates a hook, adds a marked block to an existing one without losing its content, and changes nothing on a second run
-- [ ] The hook still works after the folder it was installed from is gone
-- [ ] Under `core.hooksPath`, `install` leaves the hooks alone and prints the line
-- [ ] A real `git commit` of a broken note warns and succeeds; with `hook-mode: block` it fails
-- [ ] A commit of notes that pass prints nothing
+- [x] `install` creates a hook, adds a marked block to an existing one without losing its content, and changes nothing on a second run
+- [x] The hook still works after the folder it was installed from is gone
+- [x] Under `core.hooksPath`, `install` leaves the hooks alone and prints the line
+- [x] A real `git commit` of a broken note warns and succeeds; with `hook-mode: block` it fails
+- [x] A commit of notes that pass prints nothing
 
 ## Grill (2026-12-30)
 

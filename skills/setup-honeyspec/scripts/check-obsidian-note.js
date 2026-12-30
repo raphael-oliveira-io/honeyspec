@@ -76,8 +76,11 @@ function wikilinkTargets(text) {
   return [...withoutFences(text).replace(/`[^`\n]*`/g, "").matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
 }
 
+// Where the check reads notes from: the disk, or what a commit will hold (see validation.js). Settings always come from disk.
+const DISK = { has: () => true, read: readNote };
+
 // Returns { vault, rel, problems: [{ level: "error" | "warning", text }], block } or null when out of scope.
-function check(filePath) {
+function check(filePath, source = DISK) {
   if (!filePath || !filePath.toLowerCase().endsWith(".md")) return null;
   const vault = findVault(path.dirname(path.resolve(filePath)));
   if (!vault) return null;
@@ -92,7 +95,7 @@ function check(filePath) {
   if (ignored(rel.toLowerCase())) return null;
 
   let text;
-  try { text = readNote(filePath); } catch { return null; }
+  try { text = source.read(path.resolve(filePath)); } catch { return null; }
 
   const problems = [];
   const error = (t) => problems.push({ level: "error", text: t });
@@ -133,7 +136,7 @@ function check(filePath) {
   const name = path.posix.basename(rel).replace(/\.md$/i, "");
   const nameLower = name.toLowerCase();
   const exempt = new Set((rules["unique-name-exceptions"] || []).map((n) => n.toLowerCase()));
-  const notes = vaultNotes(vault, ignored);
+  const notes = vaultNotes(vault, ignored).filter((n) => source.has(path.join(vault, n)));
   if (!exempt.has(nameLower)) {
     const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
     if (twins.length) error(`Another note has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.`);
@@ -146,7 +149,7 @@ function check(filePath) {
     const linked = notes.some((n) => {
       if (n === rel) return false;
       let other;
-      try { other = readNote(path.join(vault, n)); } catch { return false; }
+      try { other = source.read(path.join(vault, n)); } catch { return false; }
       return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
@@ -155,14 +158,14 @@ function check(filePath) {
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
   if (tp && noteType === "ticket" && props?.get("status")) {
-    for (const t of ticketProgress(filePath, props, tp)) warning(t);
+    for (const t of ticketProgress(filePath, props, tp, source)) warning(t);
   }
 
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block" };
 }
 
 // rule.done are the statuses whose item is ticked, and rule.closed those whose item may be ticked or not.
-function ticketProgress(filePath, props, rule) {
+function ticketProgress(filePath, props, rule, source) {
   const ticketsDirName = rule.ticketsDir || "issues";
   const ticketsDir = path.dirname(path.resolve(filePath));
   if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
@@ -170,7 +173,7 @@ function ticketProgress(filePath, props, rule) {
   const feature = unquote(props.get("feature")) || path.basename(featureDir);
   const specName = `${feature} - spec`;
   let spec;
-  try { spec = readNote(path.join(featureDir, `${specName}.md`)); } catch { return []; }
+  try { spec = source.read(path.join(featureDir, `${specName}.md`)); } catch { return []; }
 
   const status = unquote(props.get("status"));
   const name = path.basename(filePath).replace(/\.md$/i, "");
@@ -194,9 +197,9 @@ function ticketProgress(filePath, props, rule) {
 }
 
 // What a note check tells the agent about one written file: { msg, title, hasError, block, drift }, or null
-// when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
-function review(filePath, sessionId, byHand = false) {
-  const result = check(filePath);
+// when there is nothing to say. Used by the Claude hook below, by hook.js for the other agents and by validation.js at commit.
+function review(filePath, sessionId, byHand = false, source = DISK) {
+  const result = check(filePath, source);
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
   if ((!result || !result.problems.length) && !drift) return null;
 
