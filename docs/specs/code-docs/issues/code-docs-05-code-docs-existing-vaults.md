@@ -11,9 +11,9 @@ blocked-by: ["[[code-docs-01-module-note-and-project-sections]]"]
 
 Back to [[code-docs - spec]]
 
-**What to build:** running `update-vault` on an older vault adds `## Modules`, `## Research` and `no-module-note` to project notes that lack them. It adds each once, never changes what is there, and lists them in its plan. Changed blocks are replaced through the existing outdated-block path.
+**What to build:** running `update-vault` on an older vault adds `## Modules`, `## Research` and `no-module-note` to project notes that lack them. It adds each once, never changes what is there, and lists them in its plan, in the question about views and colours, which the user can refuse. Changed blocks are replaced through the existing outdated-block path.
 
-See [[code-docs - spec|the spec]].
+See [[code-docs - spec|the spec]] and its grill decisions.
 
 - [ ] An older project note gains the sections and the field
 - [ ] A second run adds nothing

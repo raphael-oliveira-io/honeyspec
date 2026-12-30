@@ -26,6 +26,10 @@ _Avoid_: root repo, docs repo
 One repo of the system inside the vault, with its own SDD setup and its own project note.
 _Avoid_: module, service, app
 
+**Module**:
+A part of a project's code, one or more folders, that the user chose to document with a note of its own.
+_Avoid_: component, package, folder
+
 **Note**:
 A markdown file written in the vault format, or a project's glossary. Other markdown, such as a README, is a non-note file.
 _Avoid_: document, page, markdown file

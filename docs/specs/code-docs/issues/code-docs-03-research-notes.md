@@ -16,12 +16,14 @@ Back to [[code-docs - spec]]
 - The Matt profile's `domain.md` block tells the agent where research goes:
   - research about one project goes in the project's research folder, with `Back to` the project note and a line under its `## Research`;
   - research that spans projects goes in the Hub's research folder, with the entry note as parent;
-  - the spec that prompted it links it.
+  - the brief or spec that prompted it links it, and so does a spec written later.
+- Notes are named `<project> - research <topic>`, or `system - research <topic>` in the Hub.
+- The config block and section 6 of Note-Conventions also say where research goes, because `/research` does not read `domain.md`.
 
 Existing repos then show an outdated block.
 
-See [[code-docs - spec|the spec]].
+See [[code-docs - spec|the spec]] and its grill decisions.
 
-- [ ] The `domain.md` block carries the research rules
+- [ ] The `domain.md` block carries the research rules, and the config block points to them
 - [ ] A research note following the rules passes the hook
 - [ ] An older block is reported as outdated by vault status
