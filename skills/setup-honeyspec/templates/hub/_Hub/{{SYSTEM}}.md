@@ -16,6 +16,10 @@ tags: [hub, moc]
 | Project | Role | State | Note |
 |---|---|---|---|
 
+## Epics
+
+{{EPICS_INTRO}}
+
 {{SDD_VIEWS}}
 
 ## System notes

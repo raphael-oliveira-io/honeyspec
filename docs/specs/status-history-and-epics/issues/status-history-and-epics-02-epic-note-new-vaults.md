@@ -4,8 +4,9 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 blocked-by: []
+status-history: ["done 2026-12-30"]
 ---
 # 02: Epic note in new vaults
 
@@ -19,8 +20,8 @@ Back to [[status-history-and-epics - spec]]
 
 See [[status-history-and-epics - spec|the spec]].
 
-- [ ] A new multi-repo vault has the epic template and `## Epics` in the entry note
-- [ ] A single-repo vault's `## Epics` holds the explanatory line
-- [ ] An epic without `features` is reported, and one with an empty list gets a warning
-- [ ] An epic not linked from the entry note gets the incoming-link warning
-- [ ] A complete epic linked from `## Epics` passes in silence
+- [x] A new multi-repo vault has the epic template and `## Epics` in the entry note
+- [x] A single-repo vault's `## Epics` holds the explanatory line
+- [x] An epic without `features` is reported, and one with an empty list gets a warning
+- [x] An epic not linked from the entry note gets the incoming-link warning
+- [x] A complete epic linked from `## Epics` passes in silence

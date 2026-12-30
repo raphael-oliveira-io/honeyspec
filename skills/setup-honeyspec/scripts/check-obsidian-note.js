@@ -25,9 +25,11 @@ const { doneReview } = require("./done-review");
 const { historyWarning } = require("./status-history");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
+// The core note types that need more.
+const TYPE_FIELDS = { epic: ["features"] };
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
-const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+const requiredFields = (profile, noteType) => [...REQUIRED, ...(TYPE_FIELDS[noteType] || []), ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
 
@@ -74,6 +76,7 @@ function check(filePath) {
     tags = props.get("tags") || "";
     const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
+    if (noteType === "epic" && /^(\[\s*\])?$/.test(props.get("features") ?? "-")) warning("'features' is empty, so the epic shows no tickets. List the feature slug of each spec that serves it.");
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
   }
