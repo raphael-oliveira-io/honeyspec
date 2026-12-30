@@ -17,6 +17,7 @@ node <skill>/../setup-honeyspec/scripts/index-notes.js --repo .
 
 - It writes only index notes, and keeps the text outside their markers. It never changes the SDD's own files.
 - **Renamed:** a feature's folder has a new name, so its index has one too. Update the links to the old name that it prints.
+- **Deleted:** the feature's folder was archived or lost its files, and its index held nothing of the user's. Look for links to it, and tell the user about them.
 - **To do by hand:** it left a note alone. Tell the user what it says.
 
 Say what changed in one line, or nothing when every index was up to date.

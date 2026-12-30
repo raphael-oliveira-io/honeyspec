@@ -8,4 +8,4 @@
 
 To link a feature from another note, link its index: `[[<project> - <feature>]]`. To link one of its files, use its path: `[[<repo>/{{SDD_FOLDER}}/<feature>/plan|plan]]`, without `<repo>/` when the repo itself is the vault.
 
-Your own notes in a feature's folder follow every rule above.
+Your own notes in a feature's folder follow every rule above. `note-type` in the frontmatter is what tells them from {{SDD_NAME}}'s files.

@@ -27,7 +27,8 @@ const entries = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTyp
 const yaml = (v) => (/^[A-Za-z0-9_][\w ./-]*$/.test(v) && !/^[\d.:-]+$/.test(v) ? v : JSON.stringify(v));
 
 const projectIndexName = (project) => `${project} - specs`;
-const featureIndexName = (project, feature) => `${project} - ${feature}`;
+// A feature's folder may itself be called specs, which is the project index's name.
+const featureIndexName = (project, feature) => (feature.toLowerCase() === "specs" ? `${project} - ${feature} (feature)` : `${project} - ${feature}`);
 
 // Whether the file is an index note, by its frontmatter.
 function isIndex(file) {
@@ -51,11 +52,11 @@ function featureFiles(dir, known) {
 }
 
 // The task file's checkboxes, counted per `## ` heading: [{ name, done, total }]. Tasks before any heading have no name.
-// An example in a code block or a comment is not a task.
+// An example in a code block, indented or not, or in a comment is not a task.
 function phases(text) {
   const out = [];
   let name = "";
-  for (const line of withoutFences(text).replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  for (const line of withoutFences(text.replace(/^[ \t]+(?=`{3,}|~{3,})/gm, "")).replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
     const heading = line.match(/^## +(.+?)[ \t#]*$/);
     if (heading) name = heading[1];
     const task = line.match(/^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s/);
@@ -85,7 +86,8 @@ const cell = (text) => text.replace(/\|/g, "\\|");
 
 // A file in a feature's index: a link relative to the index, so that it does not depend on the repo's folder name.
 // Obsidian cannot link a file that is not a note, or a name with its own link characters.
-const fileLine = (f) => (isMarkdown(f) && !/[[\]|#^]/.test(f) ? `- [[./${f.replace(/\.md$/i, "")}|${f}]]` : `- \`${f}\``);
+const linkable = (name) => !/[[\]|#^]/.test(name);
+const fileLine = (f) => (isMarkdown(f) && linkable(f) ? `- [[./${f.replace(/\.md$/i, "")}|${f}]]` : `- \`${f}\``);
 
 function featureRegion(f) {
   const lines = ["## Files", "", ...f.files.map(fileLine)];
@@ -96,23 +98,30 @@ function featureRegion(f) {
 // The table of a project's features, with only the columns the profile can fill.
 function projectRegion(project, list, features) {
   if (!list.length) return "No features yet.";
-  const columns = [["Feature", (f) => `[[${featureIndexName(project, f.feature)}\\|${f.feature}]]`],
+  const columns = [["Feature", (f) => (linkable(f.feature) ? `[[${featureIndexName(project, f.feature)}\\|${f.feature}]]` : `\`${cell(f.feature)}\``)],
     ...(features.tasks ? [["Status", (f) => f.status]] : []), ...(features.progress ? [["Progress", (f) => f.progress || ""]] : [])];
   const row = (cells) => `| ${cells.join(" | ")} |`;
   return [row(columns.map((c) => c[0])), `|${"---|".repeat(columns.length)}`, ...list.map((f) => row(columns.map((c) => c[1](f))))].join("\n");
 }
 
 // The frontmatter lines with the script's own keys set, or taken out when undefined. The user's keys stay as they are.
-// What git leaves after a merge conflict goes: its marker lines, and a key given twice.
+// What git leaves after a merge conflict goes: its marker lines, and one of the script's keys given twice. Returns null
+// when a key of the user's is there twice, because only they know which one is right.
 function mergeFrontmatter(lines, own) {
   const out = [], seen = new Set();
   let skipping = false;
   for (const line of lines) {
     if (/^(<{7}|={7}|>{7}|\|{7})( |$)/.test(line)) continue;
     const key = line.match(/^([A-Za-z][\w-]*):/)?.[1];
-    if (!key) { if (!skipping) out.push(line); continue; }
+    // A value can go on in indented lines and list items. Any other line without a plain key is the user's.
+    if (!key) {
+      if (!/^\s|^- |^$/.test(line)) skipping = false;
+      if (!skipping) out.push(line);
+      continue;
+    }
+    if (seen.has(key) && !(key in own) && !["tags", "created"].includes(key)) return null;
     skipping = key in own || seen.has(key);
-    if (!seen.has(key) && !skipping) out.push(line);
+    if (!skipping) out.push(line);
     if (!seen.has(key) && key in own && own[key] !== undefined) out.push(`${key}: ${yaml(own[key])}`);
     seen.add(key);
   }
@@ -123,7 +132,7 @@ function mergeFrontmatter(lines, own) {
 const matches = (text, part) => text.split(part).length - 1;
 
 // The text an index should have. old is its text now, or null for a new one, and oldName its name now. Returns null when old cannot be updated,
-// because it has no frontmatter or not exactly one pair of markers.
+// because it has no frontmatter, a key of the user's twice in it, or not exactly one pair of markers.
 function indexText(old, oldName, { title, parent, own, region }) {
   const generated = `${BEGIN}\n${region}\n${END}`;
   if (old === null) {
@@ -136,28 +145,57 @@ function indexText(old, oldName, { title, parent, own, region }) {
   if (!fm || start < fm[0].length || end < start || matches(old, BEGIN) !== 1 || matches(old, END) !== 1) return null;
   // After a rename the title is still the feature's old name, or the project index's.
   const oldTitles = [frontmatter(old).get("feature")?.replace(/^"|"$/g, ""), oldName].map((t) => `# ${t}`);
+  const keys = mergeFrontmatter(fm[1].split("\n"), own);
+  if (!keys) return null;
   const head = old.slice(fm[0].length, start).split("\n")
     .map((l) => (oldTitles.includes(l) ? `# ${title}` : l)).join("\n")
     .replace(/^Back to \[\[[^\]|#]+/m, () => `Back to [[${parent}`);
-  return `---\n${mergeFrontmatter(fm[1].split("\n"), own).join("\n")}\n---${head}${generated}${old.slice(end + END.length)}`;
+  return `---\n${keys.join("\n")}\n---${head}${generated}${old.slice(end + END.length)}`;
 }
 
-// One index: { file, from, state, text, extra }. state is up-to-date, missing, stale or damaged. from is the index's file
-// now, when its feature or project was renamed, and extra lists other index notes in the same folder.
+const DAMAGED = `it needs frontmatter with no key twice, and exactly one pair of the markers ${BEGIN} and ${END}. ` +
+  "Repair them, or move your own text out, delete the file and run this again.";
+const STRAY = "it belongs to no feature any more, and it has text of yours. Move that text out and delete the file.";
+
+// One index: { file, from, state, text, extra, why }. state is up-to-date, missing, stale or damaged. from is the index's
+// file now, when its feature or project was renamed, and extra lists other index notes in the same folder. why says what
+// the user has to do about a damaged one.
 function planIndex(dir, name, wanted) {
   const file = path.join(dir, `${name}.md`);
-  const others = entries(dir).filter((e) => e.isFile() && e.name !== `${name}.md`).map((e) => path.join(dir, e.name)).filter(isIndex);
-  const from = !fs.existsSync(file) && others.length === 1 ? others[0] : file;
+  const names = entries(dir).filter((e) => e.isFile()).map((e) => e.name);
+  // Where names ignore case, as on Windows, the file of a feature renamed only in case is there under its old name.
+  const there = !names.includes(`${name}.md`) && fs.existsSync(file) && names.find((n) => n.toLowerCase() === `${name}.md`.toLowerCase());
+  const others = names.filter((n) => n !== `${name}.md` && n !== there).map((n) => path.join(dir, n)).filter(isIndex);
+  const from = there ? path.join(dir, there) : !fs.existsSync(file) && others.length === 1 ? others[0] : file;
   const extra = from === file ? others : [];
   const old = fs.existsSync(from) ? readNote(from) : null;
   const text = indexText(old, path.basename(from, ".md"), wanted);
   const state = old === null ? "missing" : text === null ? "damaged" : text !== old || from !== file ? "stale" : "up-to-date";
-  return { file, from, state, text, extra };
+  return { file, from, state, text, extra, why: DAMAGED };
 }
 
-// What every index of the repo should hold: the features' and then the project's, each as planIndex gives it, with the
-// name of its feature. project is the project's slug and note the name of its project note. Writes nothing.
+// Whether an index note holds nothing but what the script writes in a new one.
+function onlyGenerated(text) {
+  const parts = text.split(BEGIN), keys = [...(frontmatter(text) || new Map()).keys()];
+  return parts.length === 2 && matches(text, END) === 1 && /^---\n[\s\S]*?\n---\n# [^\n]*\n\nBack to \[\[[^\]\n]*\]\]\n\n$/.test(parts[0]) &&
+    parts[1].split(END)[1].trim() === "" && keys.every((k) => ["note-type", "project", "feature", "status", "progress", "tags", "created"].includes(k));
+}
+
+// The indexes that belong to no feature, because its folder was moved deeper, as when an SDD archives it, or lost its
+// files. One with only generated text can go; the user decides about any other.
+function strayIndexes(root, list) {
+  const walk = (dir) => entries(dir).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+  const others = entries(root).filter((e) => e.isDirectory()).flatMap((e) => {
+    const files = walk(path.join(root, e.name));
+    return list.includes(e.name) ? files.filter((f) => path.dirname(f) !== path.join(root, e.name)) : files;
+  });
+  return others.filter(isIndex).map((file) => ({ file, from: file, text: null, extra: [], ...(onlyGenerated(readNote(file)) ? { state: "stray" } : { state: "damaged", why: STRAY }) }));
+}
+
+// What every index of the repo should hold: the features', the stray ones and then the project's, each as planIndex gives
+// it, with the name of its feature. A stray one has state "stray" and goes. project is the project's slug and note the name of its project note. Writes nothing.
 function deriveIndexes(repoDir, profile, { project, note }) {
+  project = project.replace(/^(["'])(.*)\1$/, "$2");
   const { features } = profile;
   const root = path.join(repoDir, features.folder);
   const list = featureFolders(repoDir, features).map((f) => readFeature(repoDir, features, f));
@@ -166,20 +204,24 @@ function deriveIndexes(repoDir, profile, { project, note }) {
       title: f.feature, parent: projectIndexName(project), region: featureRegion(f),
       own: { "note-type": "index", project, feature: f.feature, status: f.status, progress: f.progress },
     }) })),
+    ...strayIndexes(root, list.map((f) => f.feature)),
     planIndex(root, projectIndexName(project), {
       title: projectIndexName(project), parent: note, region: projectRegion(project, list, features), own: { "note-type": "index", project },
     }),
   ];
 }
 
-// Writes the indexes that are missing or stale, each with the line endings it had. A damaged one is left alone.
+// Writes the indexes that are missing or stale, each with the line endings it had, and deletes the stray ones. A damaged
+// one is left alone.
 function writeIndexes(indexes) {
   for (const { file, from, state, text } of indexes) {
+    if (state === "stray") fs.unlinkSync(file);
     if (state !== "missing" && state !== "stale") continue;
     const crlf = state === "stale" && fs.readFileSync(from, "utf8").includes("\r\n");
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    // First the name: where names ignore case, both can be the same file.
+    if (from !== file) fs.renameSync(from, file);
     fs.writeFileSync(file, crlf ? text.replace(/\n/g, "\r\n") : text);
-    if (from !== file) fs.unlinkSync(from);
   }
 }
 

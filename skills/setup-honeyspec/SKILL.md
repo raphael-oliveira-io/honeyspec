@@ -65,7 +65,7 @@ The vault is always the folder this session runs in. Never create, move or chang
 
 **Ask the layout first, on its own** (on the first run, right after step 1 picks the SDD): one multiple-choice question, before any name or description. Never decide the layout for the user from what the folder looks like; say what you see as context for the question. First look at the folder:
 
-1. Run `check-sdd.js --sdd <profile id> --repo . --agent <claude|other>` on the session folder (its exit codes are in [step 2](#2-check-that-the-sdd-is-configured-in-this-repo)), and list its subfolders that are git repos (`<folder>/.git` exists).
+1. Run `check-sdd.js --sdd <profile id> --repo . --agent <claude|other>` on the session folder (not for `custom`), and list its subfolders that are git repos (`<folder>/.git` exists). Here the check is only something to tell the user: exit 1 does not stop the setup, and its steps are not for this folder when it holds several repos.
 2. Ask: is this folder the parent folder that holds the system's repos (several repos), or is it the repo itself, which then is the vault (one repo)? Add what you saw, for example "this folder is not a git repo and holds one repo, `api`".
 3. Then follow the answer:
    - **Several repos**, and the session folder is a git repo or holds the SDD's config itself: create nothing; this folder is a project, so the session must run in the folder above. Give the order below.

@@ -217,6 +217,7 @@ In the setup, choose "Another SDD" and say which folder holds one folder per fea
 
 - It is untested with your SDD, and shows only whether a feature has a task file, with no progress numbers.
 - The SDD needs one folder per feature, in a folder Obsidian can show. One that keeps its files in a folder starting with a dot, such as `.kiro/`, cannot be used.
+- A feature that the SDD archives in a deeper folder leaves the index.
 - Your answers are saved in `_Hub/profile.json`. Edit them there and run `/honeyspec:update-index`.
 
 ## Convert existing files

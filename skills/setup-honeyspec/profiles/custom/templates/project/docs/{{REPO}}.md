@@ -11,7 +11,7 @@ Back to [[{{SYSTEM}}]] · [[Architecture]]
 {{PROJECT_DESCRIPTION}}
 
 ## Specs
-- Every feature, with its status and progress: [[{{PROJECT}} - specs]]
+- Every feature, and whether it has tasks: [[{{PROJECT}} - specs]]
 
 ## Decisions
 

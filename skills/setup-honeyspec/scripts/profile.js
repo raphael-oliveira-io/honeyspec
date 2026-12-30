@@ -28,7 +28,10 @@ function loadProfile(id, vault) {
   if (id === CUSTOM) {
     try {
       const own = JSON.parse(fs.readFileSync(customFile(vault), "utf8").replace(/^\uFEFF/, ""));
-      return customProblem(own.features || {}) ? null : { dir, ...own, id, custom: true, mode: "observe" };
+      // The user may have edited it by hand, so everything that follows from the answers is worked out again.
+      const { folder, files, tasks } = own.features;
+      const profile = customProfile({ name: String(own.name || "this SDD"), folder, specs: files, tasks });
+      return customProblem(profile.features) ? null : { ...profile, dir, "graph-colors": own["graph-colors"] || profile["graph-colors"] };
     } catch { return null; }
   }
   const file = path.join(dir, "profile.json");
@@ -66,8 +69,15 @@ function customProfile({ name, folder, specs, tasks }) {
 
 const observes = (profile) => profile?.mode === "observe";
 
+// The folder of a repo that holds the SDD's own files, in observe mode: the top folder of the features folder, because an
+// SDD such as OpenSpec keeps other files beside it. docs/ has the project's notes too, so there it is the features folder.
+function sddFolder({ features }) {
+  const top = features.folder.split("/")[0];
+  return top.toLowerCase() === "docs" ? features.folder : top;
+}
+
 // The SDD's name and features folder, for the texts of an observe-mode profile.
-const sddVars = (profile) => (observes(profile) ? { SDD_NAME: profile.name, SDD_FOLDER: profile.features.folder } : {});
+const sddVars = (profile) => (observes(profile) ? { SDD_NAME: profile.name, SDD_FOLDER: profile.features.folder, SDD_ROOT: sddFolder(profile) } : {});
 
 // The `sdd:` value in the frontmatter of <vault>/_Hub/Note-Conventions.md, or null.
 function vaultSdd(vault) {
@@ -86,4 +96,4 @@ if (require.main === module) {
   console.log(`${CUSTOM}\tAnother SDD (untested; Honeyspec only links its files)`);
 }
 
-module.exports = { listProfiles, loadProfile, vaultSdd, observes, sddVars, CUSTOM, customFile, customProfile, customProblem };
+module.exports = { listProfiles, loadProfile, vaultSdd, observes, sddFolder, sddVars, CUSTOM, customFile, customProfile, customProblem };

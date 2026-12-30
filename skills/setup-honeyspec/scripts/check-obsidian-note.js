@@ -8,8 +8,8 @@
 // adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
 // the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
 //
-// In observe mode the SDD's own files are not notes, so nothing is asked of them: markdown in the profile's features
-// folder without `note-type`. What has a `note-type` there is a note like any other.
+// In observe mode the SDD's own files are not notes, so nothing is asked of them: markdown in the SDD's folder (see
+// sddFolder in profile.js) without `note-type`. What has a `note-type` there is a note like any other.
 //
 // Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
 // the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
@@ -19,7 +19,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { loadProfile, vaultSdd, observes, CUSTOM } = require("./profile");
+const { loadProfile, vaultSdd, observes, sddFolder, CUSTOM } = require("./profile");
 const { findVault, entryNote } = require("./vault");
 const { IGNORED_DIRS, readNote, frontmatter, withoutFences } = require("./notes");
 const { driftWarning, vaultRepos, projectNote, indexCommand } = require("./vault-status");
@@ -58,10 +58,10 @@ function makeIgnored(vault, profileIgnore) {
   };
 }
 
-// Whether a vault-relative path is in the features folder of one of the vault's repos, in observe mode.
-function inFeatures(vault, profile) {
+// Whether a vault-relative path is in this folder of one of the vault's repos, in observe mode.
+function inRepoFolder(vault, profile, folder) {
   if (!observes(profile)) return () => false;
-  const roots = vaultRepos(vault, entryNote(vault)).map((r) => `${r === "." ? "" : `${r}/`}${profile.features.folder}/`.toLowerCase());
+  const roots = vaultRepos(vault, entryNote(vault)).map((r) => `${r === "." ? "" : `${r}/`}${folder(profile)}/`.toLowerCase());
   return (rel) => roots.some((r) => rel.toLowerCase().startsWith(r));
 }
 
@@ -102,9 +102,9 @@ function check(filePath) {
   let text;
   try { text = readNote(filePath); } catch { return null; }
 
-  const featureFile = inFeatures(vault, profile);
+  const inSddFolder = inRepoFolder(vault, profile, sddFolder);
   const props = frontmatter(text);
-  const isSddFile = (r, p) => featureFile(r) && !p?.has("note-type");
+  const isSddFile = (r, p) => inSddFolder(r) && !p?.has("note-type");
   if (isSddFile(rel, props)) return null;
   // Without the vault's own profile nobody knows which files are the SDD's.
   if (sdd === CUSTOM && !profile && !props?.has("note-type")) return null;
@@ -151,7 +151,10 @@ function check(filePath) {
   const notes = vaultNotes(vault, ignored);
   if (!exempt.has(nameLower)) {
     const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
-    const sddTwin = twins.some((n) => featureFile(n) && isSddFile(n, frontmatter(readNote(path.join(vault, n)))));
+    const sddTwin = twins.some((n) => {
+      // One that cannot be read, such as a broken link, is not a note.
+      try { return isSddFile(n, frontmatter(readNote(path.join(vault, n)))); } catch { return inSddFolder(n); }
+    });
     if (twins.length) error(`Another ${sddTwin ? "file" : "note"} has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.` +
       (sddTwin ? ` Never rename the files of ${profile.name}: it finds them by name.` : ""));
   }
@@ -306,7 +309,7 @@ function indexOnce(file, session) {
     const profile = vault && loadProfile(vaultSdd(vault) || "", vault);
     if (!observes(profile)) return "";
     const rel = path.relative(vault, file).split(path.sep).join("/");
-    if (!inFeatures(vault, profile)(rel)) return "";
+    if (!inRepoFolder(vault, profile, (p) => p.features.folder)(rel)) return "";
     const inRepo = (r) => r === "." || rel.toLowerCase().startsWith(`${r}/`.toLowerCase());
     const repoDir = path.join(vault, vaultRepos(vault, entryNote(vault)).filter(inRepo).sort((a, b) => b.length - a.length)[0]);
     const note = projectNote(repoDir);
@@ -315,7 +318,7 @@ function indexOnce(file, session) {
     const old = deriveIndexes(repoDir, profile, { project: note.project, note: note.name })
       .filter((x) => (x.state === "missing" || x.state === "stale") && (!x.feature || x.feature === feature));
     if (!old.length) return "";
-    const now = old.map((x) => `${x.file}\n${x.state === "missing" ? "" : fs.readFileSync(x.from, "utf8")}`).join("\n");
+    const now = old.map((x) => `${x.file}\n${x.state === "missing" ? "" : fs.statSync(x.from).mtimeMs}`).join("\n");
     if (!firstTime(`${session || "no-session"}\nindex\n${now}`)) return "";
     return `honeyspec: ${old.map((x) => `[[${path.basename(x.file, ".md")}]]`).join(" and ")} ${old.length > 1 ? "are" : "is"} out of date. ` +
       `When you finish the current ${profile.name} command, not after each edit, run: ${indexCommand(repoDir)}`;

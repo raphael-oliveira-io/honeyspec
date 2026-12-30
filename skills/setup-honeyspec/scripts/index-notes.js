@@ -14,7 +14,7 @@ const path = require("path");
 const { loadProfile, vaultSdd, observes, CUSTOM, customFile } = require("./profile");
 const { findVault, entryNote, outsideCwd, realPath } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
-const { BEGIN, END, deriveIndexes, writeIndexes } = require("./indexes");
+const { deriveIndexes, writeIndexes } = require("./indexes");
 
 const holds = (dir, inner) => { const rel = path.relative(dir, inner); return !rel.startsWith("..") && !path.isAbsolute(rel); };
 
@@ -36,20 +36,20 @@ function main(argv) {
   const outside = repos.find((r) => outsideCwd(r) && !holds(r, realPath(process.cwd())));
   if (outside) return fail(`${outside} is outside the current folder (${process.cwd()}). Run this from the repo or the vault folder.`);
 
-  const lines = { Created: [], Updated: [], Renamed: [], "To do by hand": [] };
+  const lines = { Created: [], Updated: [], Renamed: [], Deleted: [], "To do by hand": [] };
   const feature = option("--feature")?.replace(/[\\/]+$/, "").split(/[\\/]/).at(-1);
   for (const repo of repos) {
     const note = projectNote(repo);
-    if (!note?.project) { lines["To do by hand"].push(`${repo} has no project note. Run /honeyspec:setup-honeyspec for it.`); continue; }
+    if (!note?.project) { lines["To do by hand"].push(`${repo} has no note in docs/ with 'note-type: project' and 'project:'. Run /honeyspec:setup-honeyspec for it.`); continue; }
     const indexes = deriveIndexes(repo, profile, { project: note.project, note: note.name });
     if (feature && !indexes.some((x) => x.feature === feature)) return fail(`No feature ${feature} in ${path.join(repo, profile.features.folder)}.`);
     const chosen = indexes.filter((x) => !feature || !x.feature || x.feature === feature);
     if (!argv.includes("--dry-run")) writeIndexes(chosen);
-    for (const { file, from, state, extra } of chosen) {
+    for (const { file, from, state, extra, why } of chosen) {
       const name = (f) => path.relative(vault, f).split(path.sep).join("/");
       if (state === "missing") lines.Created.push(name(file));
-      else if (state === "damaged") lines["To do by hand"].push(`${name(file)} was left as it is: it needs frontmatter and exactly one pair of the markers ${BEGIN} and ${END}. ` +
-        `Repair them, or move your own text out, delete the file and run this again.`);
+      else if (state === "damaged") lines["To do by hand"].push(`${name(file)} was left as it is: ${why}`);
+      else if (state === "stray") lines.Deleted.push(`${name(file)} (its feature is not there any more)`);
       else if (state === "stale" && from !== file) lines.Renamed.push(`${name(from)} → ${name(file)} (update the links to [[${path.basename(from, ".md")}]])`);
       else if (state === "stale") lines.Updated.push(name(file));
       for (const e of extra) lines["To do by hand"].push(`${name(e)} is another index in the same folder. Delete it, after moving any text of your own.`);

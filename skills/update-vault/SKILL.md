@@ -45,7 +45,7 @@ One line per repo, from its states:
 - `not-registered` with a `project`: register the repo in the Hub.
 - `not-registered` without a `project` (a repo added to the vault later): set it up as a new project.
 - `missing-index` or `stale-index` (only with an SDD in observe mode, such as Spec Kit): write the index notes again (name the files in `indexes`).
-- `damaged-index`: an index note lost its markers. Only the user can repair it, so it is not one of the repairs: name the file, and say that they can fix the markers, or move their own text out and delete it.
+- `damaged-index`: only the user can repair an index note, so it is not one of the repairs. Run `node <scripts>/index-notes.js --repo <folder> --dry-run` and show what it says about the file.
 - `no-sdd`: leave the repo alone and show its `steps`. They run in a session inside that repo; then run this skill again.
 
 Then one line per notice, also for a repo that is `up-to-date`:

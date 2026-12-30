@@ -59,7 +59,7 @@ Following ADR 0007:
 ## Implementation Decisions
 
 - **Mode in the profile.** A profile declares `mode: steer` or `mode: observe`. A missing mode means steer, so existing profiles are unchanged. The scaffold, the hook and `vault-status` branch on it.
-- **Core rules split.** The core rules apply only to notes the plugin or the user writes. In observe mode, any markdown under the profile's features folder without `note-type` is the SDD's own and exempt from all of them, and `.specify/` is ignored. A user's note that shares a name with an SDD file is flagged, and the note is the one to rename.
+- **Core rules split.** The core rules apply only to notes the plugin or the user writes. In observe mode, any markdown in the SDD's folder without `note-type` is the SDD's own and exempt from all of them, and `.specify/` is ignored. A user's note that shares a name with an SDD file is flagged, and the note is the one to rename.
 - **The `speckit` profile.**
   - **Mode:** observe.
   - **"SDD configured":** `.specify/init-options.json`, `.specify/memory/constitution.md`, the spec, plan and tasks templates and `.specify/scripts/`. The skills are not checked (ADR 0010).
@@ -128,7 +128,7 @@ The grill ran on 2026-12-30, before implementation. Raphael delegated the answer
 | Name of a feature's index | `<project> - <feature-folder>`, always | `001-add-item` can exist in two repos. One rule also survives a vault that grows. | ADR 0010 |
 | Name in the markers | `honeyspec` | The old name was never released for indexes. | ADR 0010 |
 | Which rules apply to the SDD's files | None | Any rule would ask the agent to edit files the plugin promised not to touch. | ADR 0010 |
-| What is an SDD file | Markdown anywhere under the features folder without `note-type` | Covers folders such as `specs/archive/` too. A user's note there has `note-type` and is checked. | 02 |
+| What is an SDD file | Markdown anywhere in the SDD's folder without `note-type` | Covers folders such as `specs/archive/` too. A user's note there has `note-type` and is checked. | 02 |
 | A user's note named like an SDD file (`plan`) | Flagged; the user's note is the one to rename | `[[plan]]` is ambiguous, and the SDD's file cannot change. | 02 |
 | Files that are not markdown | Named in `code`, no link | Obsidian does not resolve a link to them. | 03 |
 | What counts as a task | Every checkbox outside code. None means "specifying" | Agents do write tasks without a number. Skipping them could show "done" with work open. | 03 |
@@ -155,6 +155,15 @@ The grill ran on 2026-12-30, before implementation. Raphael delegated the answer
 | Two branches adding features | The project index conflicts; run `update-index` | One table per project is worth it. | 05 |
 | Windows | Fixed order, `/` in paths, each file's line endings kept and ignored when comparing | With git's autocrlf every index would otherwise read as stale. | 03 |
 | Matt-shaped assumptions in the scripts | The glossary is optional, and a new project is one without a project note | Both broke without `--feature`. | 05 |
+
+A subagent then ran the setup and a full Spec Kit cycle on a real project, and another reviewed the code. What they found led to these:
+
+| Question | Decision | Why | Where |
+|---|---|---|---|
+| The SDD's files beside its features (`openspec/specs/`) | Exempt too | The hook told the agent to add frontmatter to them. | ADR 0010 |
+| The index of an archived or emptied feature | Deleted when it holds only generated text, reported otherwise | It stayed as an orphan and blocked its name for a new feature. | 03, 06 |
+| A `profile.json` edited by hand | Paths are cleaned and what follows from them is worked out again | The user may edit it, and a slash too many made the hook flag the SDD's files. | 07 |
+| A user's frontmatter key given twice by a merge | The index is damaged and waits for the user | Dropping one would lose their text. | 03 |
 
 Ticket 08 stays blocked. When it is built, the Epic view matches the feature **and** the project of an index, because two repos can have the same feature folder.
 

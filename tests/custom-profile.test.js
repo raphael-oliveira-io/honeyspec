@@ -49,8 +49,10 @@ test("the hook leaves that SDD's files alone and checks the notes, and status, h
   const vault = customVault();
   for (const f of ["add-item/proposal.md", "archive/old/proposal.md", "add-item/api - add-item.md", "api - specs.md"]) assert.strictEqual(check(vault, `api/openspec/changes/${f}`), "", f);
   for (const f of ["_Hub/Sys.md", "_Hub/Note-Conventions.md", "api/docs/api.md"]) assert.strictEqual(check(vault, f), "", f);
-  write(vault, { "api/openspec/project.md": "# P\n" });
-  assert.match(check(vault, "api/openspec/project.md"), /Missing YAML frontmatter/);
+  write(vault, { "api/openspec/project.md": "# P\n", "api/docs/loose.md": "# L\n" });
+  assert.strictEqual(check(vault, "api/openspec/project.md"), "");
+  assert.match(check(vault, "api/docs/loose.md"), /Missing YAML frontmatter/);
+  fs.rmSync(path.join(vault, "api/docs/loose.md"));
   assert.deepStrictEqual(status(vault).api.states, ["up-to-date"]);
   assert.strictEqual(node(vault, "check-sdd.js", "--sdd", "custom", "--repo", "api").status, 0);
 

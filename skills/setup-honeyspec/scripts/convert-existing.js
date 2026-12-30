@@ -125,12 +125,12 @@ function createdDate(file, committed) {
 // Why the project cannot be planned at all, or "".
 function unplannable(vault, folder, status, profile) {
   if (!status.length) return `${vault} is not a honeyspec vault with projects in it. Run /honeyspec:setup-honeyspec first.`;
+  if (observes(profile)) return `${profile.name} keeps its own file format in this vault, so its files are never converted. Index notes link them.`;
   const s = status.find((p) => p.folder === folder);
   if (!s) return `No project in ${folder}/. The vault's projects are in: ${status.map((p) => p.folder).join(", ")}.`;
   if (s.states.includes("no-sdd")) return `${describe(s)} Then run /honeyspec:setup-honeyspec.`;
   if (!s.project) return `${s.repo} is not set up in this vault. Run /honeyspec:setup-honeyspec first.`;
-  if (!s.states.includes("up-to-date")) return `${describe(s)} Run /honeyspec:update-vault first.`;
-  if (observes(profile)) return `${profile.name} keeps its own file format in this vault, so its files are never converted. Index notes link them.`;
+  if (describe(s)) return `${describe(s)} Run /honeyspec:update-vault first.`;
   if (!profile.existing) return `The profile '${profile.id}' does not say where existing files sit, so there is nothing to convert.`;
   return "";
 }

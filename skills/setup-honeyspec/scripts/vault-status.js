@@ -16,7 +16,7 @@
 //                    entry of its own, with folder "." and no project, only while this is wrong
 //   missing-index, stale-index, damaged-index
 //                    only for an SDD in observe mode: an index note is not there, differs from what the SDD's files
-//                    give, or lost its markers, so that only the user can repair it (indexes lists them; see indexes.js)
+//                    give, or needs the user to repair it (indexes lists them; see indexes.js)
 //   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
 // A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
 //
@@ -127,7 +127,7 @@ function vaultStatus(vault, withIndexes = true) {
     // The index notes need the project's name, which is in its note.
     const indexes = withIndexes && observes(profile) && note?.project
       ? deriveIndexes(repoDir, profile, { project: note.project, note: note.name }).filter((x) => x.state !== "up-to-date")
-        .map((x) => ({ file: path.relative(repoDir, x.file).split(path.sep).join("/"), state: x.state })) : [];
+        .map((x) => ({ file: path.relative(repoDir, x.file).split(path.sep).join("/"), state: x.state === "stray" ? "stale" : x.state })) : [];
     for (const st of ["missing", "stale", "damaged"]) if (indexes.some((x) => x.state === st)) states.push(`${st}-index`);
     if (!states.length) states.push("up-to-date");
     return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, rules, indexes, steps: [] };
@@ -180,7 +180,7 @@ function describeIndexes(vault, s) {
   const shown = (list) => list.slice(0, 5).join(", ") + (list.length > 5 ? ` and ${list.length - 5} more` : "");
   return [
     old.length && `The index notes of ${s.repo} are out of date (${shown(old)}). Tell the user, and if they agree run: ${indexCommand(path.join(vault, s.folder))}`,
-    damaged.length && `These index notes of ${s.repo} lost their markers and only the user can repair them: ${shown(damaged)}. Tell the user.`,
+    damaged.length && `Only the user can repair these index notes of ${s.repo}: ${shown(damaged)}. Tell the user. To see why, run: ${indexCommand(path.join(vault, s.folder))} --dry-run`,
   ].filter(Boolean).join(" ");
 }
 

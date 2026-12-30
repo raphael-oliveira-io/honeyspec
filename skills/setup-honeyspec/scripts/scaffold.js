@@ -65,7 +65,7 @@ const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
 const { projectNote } = require("./vault-status");
-const { deriveIndexes, writeIndexes, projectIndexName, featureFolders } = require("./indexes");
+const { deriveIndexes, writeIndexes, featureFolders } = require("./indexes");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
@@ -173,14 +173,18 @@ function addGraph(vault, profile, wanted, report) {
 // Writes the repo's index notes, and says when the project note, which may be the user's, does not link the project's.
 function addIndexes(repoDir, report) {
   const note = projectNote(repoDir);
+  if (!note?.project) {
+    report.manual.push(`Give the project note in ${path.join(repoDir, "docs")} the frontmatter 'note-type: project' and 'project: ${a.project}', then run this again: without them the index notes cannot be written.`);
+    return;
+  }
   const indexes = deriveIndexes(repoDir, profile, { project: note.project, note: note.name });
   writeIndexes(indexes);
-  for (const { file, state } of indexes) {
+  for (const { file, state, why } of indexes) {
     if (state === "missing") report.created.push(file);
     else if (state === "stale") report.updated.push(file);
-    else if (state === "damaged") report.manual.push(`${file} was left as it is. Run index-notes.js to see why.`);
+    else if (state === "damaged") report.manual.push(`${file} was left as it is: ${why}`);
   }
-  const noteFile = path.join(repoDir, "docs", `${note.name}.md`), link = `[[${projectIndexName(note.project)}]]`;
+  const noteFile = path.join(repoDir, "docs", `${note.name}.md`), link = `[[${path.basename(indexes.at(-1).file, ".md")}]]`;
   if (!fs.readFileSync(noteFile, "utf8").includes(link)) report.manual.push(`Link ${link} from ${noteFile}.`);
 }
 
