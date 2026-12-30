@@ -249,3 +249,20 @@ test("two tickets done in one Codex patch get a reminder each and one sweep, cut
   assert.strictEqual(lines.length, 21);
   assert.strictEqual(lines[20], "- and 3 more");
 });
+
+test("the sweep reports blockers that cross the repo's border and name a missing ticket, and nothing else of the other repo", () => {
+  const vault = payVault();
+  spec(vault, "web", "cart", { "cart-01-a": "ready-for-agent", "cart-02-b": "ready-for-agent", "cart-03-c": "ready-for-agent" });
+  // Of api: by the feature in its name, and by its path. Of web itself, of nobody known, and a feature that only starts alike.
+  ticket(vault, "web", "cart-01-a", "ready-for-agent", { blockedBy: '["[[pay-07-gone]]", "[[pay-01-card]]"]', body: "\n[[web gone]]\n" });
+  ticket(vault, "web", "cart-02-b", "ready-for-agent", { blockedBy: '["[[api/docs/specs/old/issues/old-01-x]]"]' });
+  ticket(vault, "web", "cart-03-c", "ready-for-agent", { blockedBy: '["[[cart-09-gone]]", "[[other-01-x]]", "[[pay-later-01-x]]"]' });
+  // Of api, pointing out.
+  spec(vault, "api", "ship", { "ship-01-a": "ready-for-agent" });
+  ticket(vault, "api", "ship-01-a", "ready-for-agent", { blockedBy: '["[[cart-08-gone]]", "[[cart-01-a]]"]' });
+  const lines = sweepLines(afterWrite(move(vault, "done")).context);
+  assert.strictEqual(lines.length, 3, lines.join("\n"));
+  assert.strictEqual(lines[0], `- \`${ticketRel("api", "ship-01-a")}\` is blocked by [[cart-08-gone]], but the vault has no such note.`);
+  assert.match(lines[1], /cart-01-a\.md`, in another repo, is blocked by \[\[pay-07-gone\]\] of this repo.*otherwise tell the user/);
+  assert.match(lines[2], /cart-02-b\.md`, in another repo, is blocked by \[\[api\/docs\/specs\/old\/issues\/old-01-x\]\]/);
+});

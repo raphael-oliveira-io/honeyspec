@@ -80,18 +80,32 @@ const MAX_PROBLEMS = 20, MAX_LINKS = 5;
 
 const listLinks = (links) => links.slice(0, MAX_LINKS).map((l) => `[[${l}]]`).join(", ") + (links.length > MAX_LINKS ? ` and ${links.length - MAX_LINKS} more` : "");
 
-// The problems in the repo's notes that no check of a single note sees: [{ kind, file, text }].
+// Whether a blocker that no note matches was meant for this repo, as a function: its path names the repo's folder, or its
+// name starts with a feature of the repo and a number, as ticket names do. Otherwise nobody can tell.
+function meantFor(repo, features) {
+  const folder = `/${repo.toLowerCase()}/`;
+  return (link) => {
+    const target = `/${link.toLowerCase()}`, name = path.posix.basename(target);
+    return target.includes(folder) || [...features].some((f) => name.startsWith(`${f}-`) && /^\d/.test(name.slice(f.length + 1)));
+  };
+}
+
+// The problems in the repo's notes that no check of a single note sees, and the blockers in other repos that point to a
+// missing ticket of this one: [{ kind, file, text }].
 function sweep(vault, repo, profile, notes) {
   const resolves = linkResolver(vault);
   const inRepo = (rel) => repo === "." || rel.startsWith(`${repo}/`);
-  const problems = [];
+  const problems = [], features = new Set();
+  const missingBlockers = (props) => [...new Set(wikilinks(props.get("blocked-by") || ""))].filter((l) => !resolves(l, true));
   for (const rel of notes.filter(inRepo)) {
     const file = path.join(vault, rel);
     if (!isNote(file, profile)) continue;
     const text = readNote(file), props = frontmatter(text) || new Map();
     const add = (kind, t) => problems.push({ kind, file: path.resolve(file), text: t });
 
-    const missing = [...new Set(wikilinks(props.get("blocked-by") || ""))].filter((l) => !resolves(l, true));
+    if (unquote(props.get("feature"))) features.add(unquote(props.get("feature")).toLowerCase());
+
+    const missing = missingBlockers(props);
     if (missing.length) add("blocker", `\`${rel}\` is blocked by ${listLinks(missing)}, but the vault has no such note.`);
 
     const rule = profile.rules["ticket-progress"];
@@ -102,6 +116,15 @@ function sweep(vault, repo, profile, notes) {
     const body = text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "");
     const broken = [...new Set(wikilinks(`${others}\n\n${body}`))].filter((l) => !resolves(l));
     if (broken.length) add("link", `\`${rel}\` links to ${listLinks(broken)}, which no file in the vault matches.`);
+  }
+
+  const ours = meantFor(repo, features);
+  for (const rel of notes.filter((n) => !inRepo(n))) {
+    const file = path.join(vault, rel);
+    if (!isNote(file, profile)) continue;
+    const missing = missingBlockers(frontmatter(readNote(file)) || new Map()).filter(ours);
+    if (missing.length) problems.push({ kind: "blocker", file: path.resolve(file), text: `\`${rel}\`, in another repo, is blocked by ${listLinks(missing)} ` +
+      "of this repo, but the vault has no such note. Fix it there if this session can edit that repo, otherwise tell the user." });
   }
   return problems;
 }

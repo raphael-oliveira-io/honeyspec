@@ -130,9 +130,9 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 ## Tickets
 
-**Status:** 01–02 done → **next: 03**
+**Status:** 01–03 done → **next: 04**
 
 - [x] [[done-review-01-done-reminder|01-done-reminder]] · `done`
 - [x] [[done-review-02-repo-sweep|02-repo-sweep]] · `done` · blocked by 01
-- [ ] [[done-review-03-cross-repo-blockers-sweep|03-cross-repo-blockers-sweep]] · `ready-for-agent` · blocked by 02
+- [x] [[done-review-03-cross-repo-blockers-sweep|03-cross-repo-blockers-sweep]] · `done` · blocked by 02
 - [ ] [[done-review-04-representation-block-wording|04-representation-block-wording]] · `ready-for-agent`
