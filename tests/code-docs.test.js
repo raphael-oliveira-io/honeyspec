@@ -208,3 +208,32 @@ test("research notes that follow the rules pass the note check, in the project a
   fs.appendFileSync(path.join(vault, "_Hub/Sys.md"), "\n## Research\n\n- [[system - research auth]]\n");
   assert.deepStrictEqual([check(vault, rel), check(vault, hub)], ["", ""]);
 });
+
+test("the issue-tracker block says how to save reviews and record pull requests, and an older block is outdated", () => {
+  const vault = makeVault("api");
+  const text = block(vault, "docs/agents/issue-tracker.md");
+  assert.match(text, /\*\*Reviews:\*\* when `\/code-review` found a spec/);
+  assert.match(text, /With no such spec, save nothing/);
+  assert.match(text, /`note-type: review`, `project: api`/);
+  assert.match(text, /add `pr: <url>` to the frontmatter/);
+  assert.deepStrictEqual(statusWithout(vault, "docs/agents/issue-tracker.md", /^- \*\*Pull requests:.*\n/m), [["outdated-blocks"], ["docs/agents/issue-tracker.md"]]);
+});
+
+test("a review note without its feature is reported, and a complete one passes", () => {
+  const vault = codeVault();
+  const rel = "api/docs/specs/pay/pay - review 2026-12-30.md";
+  const review = (extra) => write(vault, rel, `${props("review", extra)}# pay - review 2026-12-30\n\nBack to [[pay - spec]]\n\nReviewed: [[pay-01]].\n\n## Standards\n\nNone.\n\n## Spec\n\nNone.\n`);
+  fs.appendFileSync(path.join(vault, "api/docs/specs/pay/pay - spec.md"), "\n## Reviews\n\n- [[pay - review 2026-12-30]]: 01\n");
+  review("");
+  assert.match(check(vault, rel), /Frontmatter is missing: feature \(note-type: review\)/);
+  review("feature: pay\n");
+  assert.strictEqual(check(vault, rel), "");
+});
+
+test("a pr field on a spec passes the note check", () => {
+  const vault = codeVault();
+  const rel = "api/docs/specs/pay/pay - spec.md", file = path.join(vault, rel);
+  setProject(vault, (t) => `${t}\n[[pay - spec]]\n`);
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("feature: pay\n", "feature: pay\npr: https://github.com/o/r/pull/1\n"));
+  assert.strictEqual(check(vault, rel), "");
+});

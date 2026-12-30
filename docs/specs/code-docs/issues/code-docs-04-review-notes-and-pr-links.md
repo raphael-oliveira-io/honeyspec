@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: code-docs
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 04: Review notes and PR links
@@ -19,6 +19,6 @@ Existing repos then show an outdated block.
 
 See [[code-docs - spec|the spec]] and its grill decisions.
 
-- [ ] The block carries the review and PR instructions
-- [ ] A review note without `feature` is reported; a complete one passes
-- [ ] An older block is reported as outdated by vault status
+- [x] The block carries the review and PR instructions
+- [x] A review note without `feature` is reported; a complete one passes
+- [x] An older block is reported as outdated by vault status
