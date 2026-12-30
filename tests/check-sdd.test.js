@@ -108,9 +108,43 @@ test("the check says when the folder is not a git repo, and stays quiet when it 
   fs.rmSync(path.join(repo, ".git"), { recursive: true });
   const configured = check(repo);
   assert.strictEqual(configured.status, 0);
-  assert.match(configured.stdout, /not the root of a git repo.*git init -b main/);
+  assert.match(configured.stdout, /not a git repo.*git init -b main.*vault made of one repo/);
   // Not set up yet, the folder may also be the parent of several repos, which needs no git.
   const empty = check(tmp(), "--agent", "other", "--skills-loaded", "yes");
   assert.strictEqual(empty.status, 1);
   assert.match(empty.stdout, /git init -b main.*several projects, leave it as it is/);
+});
+
+test("a subfolder of a git repo is never told to run git init", () => {
+  const outer = tmp();
+  fs.mkdirSync(path.join(outer, ".git"));
+  const sub = path.join(outer, "packages", "app");
+  makeRepo(sub);
+  fs.rmSync(path.join(sub, ".git"), { recursive: true });
+  const configured = check(sub);
+  assert.strictEqual(configured.status, 0);
+  fs.rmSync(path.join(sub, "docs"), { recursive: true });
+  const unfinished = check(sub);
+  assert.strictEqual(unfinished.status, 1);
+  for (const r of [configured, unfinished]) {
+    assert.match(r.stdout, /is a subfolder of the git repo/);
+    assert.doesNotMatch(r.stdout, /git init/);
+  }
+});
+
+test("a project without git in a vault of several repos is not given the one-repo reason", () => {
+  const vault = tmp();
+  makeRepo(path.join(vault, "api"));
+  fs.rmSync(path.join(vault, "api", ".git"), { recursive: true });
+  const r = node(vault, "check-sdd.js", "--sdd", "mattpocock", "--repo", "api");
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /each project of the vault is meant to be a repo/);
+  assert.doesNotMatch(r.stdout, /made of one repo/);
+});
+
+test("a --repo folder that does not exist is said to be missing, with no setup steps", () => {
+  const r = node(tmp(), "check-sdd.js", "--sdd", "mattpocock", "--repo", "typo", "--skills-loaded", "yes");
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /typo does not exist/);
+  assert.strictEqual(r.stdout, "");
 });

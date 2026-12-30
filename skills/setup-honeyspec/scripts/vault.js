@@ -26,6 +26,15 @@ function realPath(p) {
   return parent === p ? p : path.join(realPath(parent), path.basename(p));
 }
 
+// The git repo that holds dir as a subfolder, or null. A `git init` inside one would nest a repo that git then skips.
+function enclosingRepo(dir) {
+  dir = realPath(dir);
+  for (let up = path.dirname(dir); up !== dir; dir = up, up = path.dirname(dir)) {
+    if (fs.existsSync(path.join(up, ".git"))) return up;
+  }
+  return null;
+}
+
 // Why a script must refuse this vault folder, when it is not the folder the session runs in or one inside it, or "".
 function outsideCwd(vault) {
   const fromCwd = path.relative(realPath(process.cwd()), realPath(vault));
@@ -121,4 +130,4 @@ function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, outsideCwd, enclosingRepo, realPath, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };

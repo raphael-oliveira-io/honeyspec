@@ -52,7 +52,7 @@
 const fs = require("fs");
 const path = require("path");
 const { loadProfile, vaultSdd } = require("./profile");
-const { BEGIN, END, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
+const { BEGIN, END, outsideCwd, enclosingRepo, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, readSettings } = require("./vault");
 const { migrateVault } = require("./migrate");
 const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN } = require("./graph");
 const { planViews, applyViews } = require("./views");
@@ -205,8 +205,11 @@ const vaultIsProject = mode === "hub"
   ? profile.validation.files.some((f) => fs.existsSync(path.join(vault, f)))
   : mode === "project" && a.folder !== undefined && path.resolve(vault, a.folder) === vault;
 if (!singleRepo && vaultIsProject) {
-  console.error(`${vault} is a project, but not the root of a git repo, so it would be set up as a vault of several repos. ` +
-    `Nothing was written. Run \`git init -b main\` in it, then run this again. ` +
+  const outer = enclosingRepo(vault);
+  console.error(`${vault} is a project, but not the root of a git repo, so it would be set up as a vault of several repos. Nothing was written. ` +
+    (outer
+      ? `It is a subfolder of the git repo ${outer}: do not create a git repo inside it. Open the session in ${outer} and run the setup there. `
+      : `Run \`git init -b main\` in it, then run this again. `) +
     `If it is meant to hold several repos, the SDD's config (${profile.validation.files.join(", ")}) belongs inside each repo, not here.`);
   process.exit(1);
 }

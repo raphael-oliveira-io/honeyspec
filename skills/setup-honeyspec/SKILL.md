@@ -56,7 +56,7 @@ Before anything else, before the layout question and before any script, run `nod
 
 The vault is always the folder this session runs in. Never create, move or change anything above it or beside it.
 
-- **One repo:** the session runs in the repo, and the repo is the vault. If the folder is not a git repo yet, say so and offer `git init -b main` there: the scripts know a one-repo vault by its `.git`, and `scaffold.js` refuses the folder without it.
+- **One repo:** the session runs in the repo, and the repo is the vault. If the folder is not a git repo yet, say so and offer `git init -b main` there: the scripts know a one-repo vault by its `.git`, and `scaffold.js` refuses the folder without it. In a subfolder of another git repo, do not offer it: the session belongs in that repo's root.
 - **Several repos:** the session runs in the parent folder that holds the repos (or will hold them). Confirm with the user that this folder is the system's folder. If the session runs inside a project repo (the folder is a git repo) and the user wants several repos, create nothing: tell them to open a session in the folder that holds the repos and run the setup there, or to pick the one-repo layout.
 - Pass `--vault .` to the scripts. They refuse a vault outside the current folder.
 
@@ -92,7 +92,7 @@ Pass `--agent claude` when you are Claude Code and `--agent other` in any other 
 
 - Exit 2: the skills are not where this agent reads them in the repo, so they may come from a plugin or, outside Claude Code, be installed for the user. Do what the output says: look for the skills and run the check again with `--skills-loaded yes` or `--skills-loaded no`. In Claude Code they count only with the plugin's prefix. In any other agent, the skills the output names count with or without a prefix, also when the session does not list them but their folders are in the agent's user-level or plugin skills: many agents hide the skills that only the user can call.
 - Exit 1: show the user everything it prints, in the language you are speaking with them, and **stop**. Keep the commands and names as printed, and keep the difference it makes between skills that are not installed and skills that are installed but whose own setup has not been finished. Do not run any of them: the SDD's skills only run when the user calls them, in a session opened inside the repo. The user does the steps and runs `/setup-honeyspec` again.
-- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`). If it says that the folder is not the root of a git repo, tell the user and offer `git init -b main` there before going on.
+- Exit 0: note the `glossary:` value it prints (a file name without `.md`, such as `GLOSSARY`). If it also says something about git, tell the user and do what it says before going on. Never run `git init` in a subfolder of another git repo.
 
 ### 3. Apply the Obsidian adaptation
 

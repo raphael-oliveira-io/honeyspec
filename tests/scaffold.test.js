@@ -75,6 +75,15 @@ test("a project folder that is not a git repo is refused, instead of becoming a 
   assert.match(hub.stderr, /git init -b main/);
   assert.deepStrictEqual(files(), before);
 
+  // In a subfolder of another repo, git init would nest a repo, so the advice is to go to that repo's root.
+  const outer = tmp();
+  fs.mkdirSync(path.join(outer, ".git"));
+  makeRepo(path.join(outer, "app"));
+  const nested = run("scaffold.js", ...hubArgs(path.join(outer, "app")));
+  assert.strictEqual(nested.status, 1);
+  assert.match(nested.stderr, /subfolder of the git repo/);
+  assert.doesNotMatch(nested.stderr, /git init/);
+
   // A Hub made before the SDD's config was there does not let the project through either.
   const vault = tmp();
   assert.strictEqual(run("scaffold.js", ...hubArgs(vault)).status, 0);
