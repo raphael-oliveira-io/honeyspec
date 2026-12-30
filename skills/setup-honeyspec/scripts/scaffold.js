@@ -211,6 +211,7 @@ const vars = {
   REPO: a.repo,
   PROJECT: a.project,
   FEATURE: a.feature,
+  SEVERAL_REPOS: !singleRepo,
   PROJECT_DESCRIPTION: a.description || "<Describe the project in 1–2 sentences.>",
 };
 const report = { created: [], updated: [], skipped: [], missing: [], manual: [], held: [] };

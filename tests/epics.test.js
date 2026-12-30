@@ -112,3 +112,35 @@ test("an edited epic view or template stays as it is", () => {
   run(vault, "views", "--vault", ".");
   for (const f of mine) assert.strictEqual(fs.readFileSync(f, "utf8"), "mine\n");
 });
+
+const block = (dir) => read(dir, "docs", "agents", "issue-tracker.md");
+const conventions = (vault) => read(vault, "_Hub", "Note-Conventions.md");
+
+test("with several repos, the block and Note-Conventions say how to keep epics", () => {
+  const vault = makeVault("api", "web");
+  const text = block(path.join(vault, "api"));
+  assert.match(text, /\n- \*\*Epics:\*\* [^\n]*`\.\.\/_Hub\/epics\/<epic-slug> - epic\.md`/);
+  assert.match(text, /under `## Epics` in `\.\.\/_Hub\/Sys\.md`/);
+  assert.match(text, /`\.\.\/_Hub\/templates\/Epic template\.md`/);
+  assert.match(conventions(vault), /\n\nEpics: [^\n]*`note-type: epic`[^\n]*\n\nParents for/);
+  for (const t of [text, conventions(vault)]) assert.doesNotMatch(t, /\{\{|\}\}/);
+});
+
+test("a single-repo vault's block and conventions have no epic instructions, and it is up to date", () => {
+  const repo = makeSingleRepoVault();
+  assert.doesNotMatch(block(repo), /epic|\{\{/i);
+  assert.doesNotMatch(section(conventions(repo), "6. SDD rules (Matt Pocock)"), /epic|\{\{/i);
+  assert.match(conventions(repo), /in `blocked-by`\.\n\nParents for/);
+  assert.match(node(repo, "vault-status.js", "--vault", ".").stdout, /up-to-date/);
+});
+
+test("a block without the epic instructions is outdated, and the project command brings them in", () => {
+  const vault = makeVault("api", "web");
+  const file = path.join(vault, "api", "docs", "agents", "issue-tracker.md");
+  const fresh = fs.readFileSync(file, "utf8");
+  edit(file, (t) => t.replace(/- \*\*Epics:\*\*[\s\S]*?(?=- \*\*Links\*\*)/, ""));
+  const states = () => Object.fromEntries(JSON.parse(node(vault, "vault-status.js", "--vault", ".", "--json").stdout).map((s) => [s.folder, s.states]));
+  assert.deepStrictEqual(states(), { api: ["outdated-blocks"], web: ["up-to-date"] });
+  run(vault, "project", "--vault", ".", "--repo", "api", "--project", "api", "--folder", "api");
+  assert.strictEqual(fs.readFileSync(file, "utf8"), fresh);
+});

@@ -4,8 +4,9 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 blocked-by: ["[[status-history-and-epics-02-epic-note-new-vaults]]"]
+status-history: ["done 2026-12-30"]
 ---
 # 04: Epic instructions in the block
 
@@ -21,6 +22,6 @@ A single-repo vault's block leaves these instructions out.
 
 See [[status-history-and-epics - spec|the spec]].
 
-- [ ] A multi-repo vault's block carries the epic instructions
-- [ ] A single-repo vault's block has none
-- [ ] An older block is reported as outdated by vault status
+- [x] A multi-repo vault's block carries the epic instructions
+- [x] A single-repo vault's block has none
+- [x] An older block is reported as outdated by vault status
