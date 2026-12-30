@@ -57,6 +57,7 @@ Files written by Matt Pocock's skills (`mattpocock/skills`). The skills' configu
 Extra frontmatter fields:
 - spec, brief, map, ticket: `feature: <slug>` and `status:` (the triage strings in the repo's `docs/agents/triage-labels.md`, or the state the skill writes)
 - ticket: `blocked-by: ["[[<ticket name>]]"]`, or `[]` when nothing blocks it
+- `status` and `blocked-by` are only in the frontmatter, never repeated as a line in the body
 - adr: `status: proposed | accepted | deprecated | superseded`, and `superseded-by: "[[...]]"` when it applies
 
 File names:

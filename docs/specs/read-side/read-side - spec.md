@@ -4,7 +4,7 @@ project: honeyspec
 tags: [spec, honeyspec]
 created: 2026-11-19
 feature: read-side
-status: ready-for-agent
+status: done
 ---
 # Read side: the skills read back what the vault format writes
 
@@ -54,7 +54,7 @@ From a grill on 2026-12-30. Raphael delegated the answers, and a subagent gave t
 
 ## Tickets
 
-**Status:** 01 done → **next: 02**
+**Status:** all done
 
 - [x] [[read-side-01-read-rules-in-block|01-read-rules-in-block]] · `done`
-- [ ] [[read-side-02-hook-warns-on-body-status|02-hook-warns-on-body-status]] · `ready-for-agent`
+- [x] [[read-side-02-hook-warns-on-body-status|02-hook-warns-on-body-status]] · `done`
