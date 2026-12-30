@@ -4,7 +4,7 @@ project: honeyspec
 tags: [spec, honeyspec]
 created: 2026-11-20
 feature: done-review
-status: ready-for-agent
+status: done
 ---
 # Done review: keep the vault true when a ticket is done
 
@@ -112,7 +112,8 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 | 13 | What if git cannot read the last commit? | It counts as a transition, once per session | A missed review is silent; an extra one costs one message |
 | 14 | What if there is no note to name and no problem? | The hook says nothing | |
 | 15 | Do the other "never what a skill does" texts change? | Only the `issue-tracker.md` block, and the profile's `adaptation.md`, which describes that block | The others are about the setup or the writing rules, and are still true |
-| 16 | Does this need an ADR? | No | ADR 0002 holds the decision, and all of this is easy to reverse |
+| 16 | Is a `blocked-by` entry without `[[ ]]`, such as `[pay-09-x]`, reported? | Not by this review | It is a format problem of that note, for the note check to report if it is ever needed |
+| 17 | Does this need an ADR? | No | ADR 0002 holds the decision, and all of this is easy to reverse |
 
 ## Out of Scope
 
@@ -130,9 +131,9 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 ## Tickets
 
-**Status:** 01 done → **next: 02**
+**Status:** 01–04 done
 
 - [x] [[done-review-01-done-reminder|01-done-reminder]] · `done`
-- [ ] [[done-review-02-repo-sweep|02-repo-sweep]] · `ready-for-agent` · blocked by 01
-- [ ] [[done-review-03-cross-repo-blockers-sweep|03-cross-repo-blockers-sweep]] · `ready-for-agent` · blocked by 02
-- [ ] [[done-review-04-representation-block-wording|04-representation-block-wording]] · `ready-for-agent`
+- [x] [[done-review-02-repo-sweep|02-repo-sweep]] · `done` · blocked by 01
+- [x] [[done-review-03-cross-repo-blockers-sweep|03-cross-repo-blockers-sweep]] · `done` · blocked by 02
+- [x] [[done-review-04-representation-block-wording|04-representation-block-wording]] · `done`

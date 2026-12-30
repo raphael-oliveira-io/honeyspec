@@ -42,19 +42,27 @@ function vaultNotes(vault, ignored) {
   return out;
 }
 
-// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
-// A link in code is only an example, also in a code block indented under a list item: Obsidian does not follow it, and
+// What a note's wikilinks name, without alias, heading, .md or a leading ../: `[[a/b#c|d]]` → `a/b`. In a table the bar
+// is written `\|`.
+// A link in code is only an example, also in a code block inside a list item or a callout: Obsidian does not follow it, and
 // Note-Conventions has some.
-function wikilinkTargets(text) {
-  const prose = text.replace(/^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
-  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
+function wikilinks(text) {
+  const prose = text.replace(/^[ \t]*(?:(?:[-*+]|\d+[.)]|>)[ \t]*)*(`{3,}(?!.*`)|~{3,})[\s\S]*?^[ \t>]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
+  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").replace(/^(?:\.{0,2}\/)+/, ""));
 }
 
-// Whether a target from wikilinkTargets names the note at rel, a vault-relative path: by its path when the target has
-// one, otherwise by its file name.
+// The same in lower case, to compare with pointsTo.
+const wikilinkTargets = (text) => wikilinks(text).map((t) => t.toLowerCase());
+
+// A file's path as wikilinks compare it: without .md, in lower case, and with accents in one form (macOS can store them in
+// another one than the note's text has).
+const linkKey = (rel) => rel.replace(/\.md$/i, "").toLowerCase().normalize("NFC");
+
+// Whether a wikilink's target names the note at rel, a vault-relative path: by its path when the target has one,
+// otherwise by its file name.
 function pointsTo(target, rel) {
-  const noExt = rel.replace(/\.md$/i, "").toLowerCase();
-  return target.includes("/") ? noExt.endsWith(target) : path.posix.basename(noExt) === target;
+  const key = linkKey(rel), wanted = linkKey(target);
+  return wanted.includes("/") ? key.endsWith(wanted) : path.posix.basename(key) === wanted;
 }
 
-module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo };
+module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinks, wikilinkTargets, linkKey, pointsTo };

@@ -209,6 +209,8 @@ Running it again is safe: it skips what is done and picks up only what is new or
 
 When Claude writes or edits a note in the vault with its Write or Edit tool, the hook checks it: frontmatter, the `Back to` line, wikilinks instead of relative links, unique file names, that some note links to it, that a ticket's status matches the spec's checklist, and that a changed status was added to the ticket's history. It tells the agent what to fix and does not block. Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md` to make problems blocking.
 
+When a ticket's status changes to `done`, the same hook also asks the agent, once per session, to check whether the project note, the Hub notes it links to and the spec still describe the system. It also lists problems across the repo's notes: links that point nowhere, missing blockers and checklists that disagree with their tickets. This review never blocks, also with `hook-mode: block`.
+
 A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
 
 They only act in folders that have both `.obsidian/` and `_Hub/Note-Conventions.md`. Everywhere else they do nothing.

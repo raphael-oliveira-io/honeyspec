@@ -46,6 +46,17 @@ test("a block with text from an older profile is outdated", () => {
   assert.deepStrictEqual(s.api.blocks, ["docs/agents/issue-tracker.md"]);
 });
 
+test("a vault with the issue-tracker block from before the representation wording is outdated", () => {
+  const vault = makeVault("api");
+  const file = path.join(vault, "api", "docs", "agents", "issue-tracker.md");
+  const text = fs.readFileSync(file, "utf8");
+  const old = text.replace(/They change how the work is written[^\n]*/, "They change where files go and how they are named, never what a skill does.");
+  assert.notStrictEqual(old, text);
+  fs.writeFileSync(file, old);
+  const { states, blocks } = status(vault).api;
+  assert.deepStrictEqual([states, blocks], [["outdated-blocks"], ["docs/agents/issue-tracker.md"]]);
+});
+
 test("a vault with the ADR numbering rule of 0.2.2 is outdated, and update-vault's commands bring in today's", () => {
   const vault = makeVault("api");
   const domain = path.join(vault, "api", "docs", "agents", "domain.md");

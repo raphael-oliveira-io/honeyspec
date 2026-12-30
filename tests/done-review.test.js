@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { SCRIPTS, makeVault, commitAll } = require("./vault-helpers");
@@ -154,10 +155,24 @@ test("a format error and the review come together in one message", () => {
   assert.match(afterWrite(file).context, /Frontmatter is missing: created[\s\S]*Done review/);
 });
 
-test("a vault whose profile has no done-review rule gets no review", () => {
+test("the profile switches the review on and names the status that means done", () => {
+  // A copy of the plugin's scripts and profiles, to change the profile's rule.
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-profile-"));
+  for (const dir of ["scripts", "profiles", "templates"]) fs.cpSync(path.join(SCRIPTS, "..", dir), path.join(copy, dir), { recursive: true });
+  const profileFile = path.join(copy, "profiles", "mattpocock", "profile.json");
+  const profile = JSON.parse(fs.readFileSync(profileFile, "utf8"));
+  const after = (rule, status) => {
+    profile.rules["done-review"] = rule;
+    fs.writeFileSync(profileFile, JSON.stringify(profile));
+    const r = spawnSync(process.execPath, [path.join(copy, "scripts", "check-obsidian-note.js")],
+      { input: JSON.stringify({ session_id: newSession(), tool_input: { file_path: move(vault, status) } }), encoding: "utf8" });
+    return r.stdout;
+  };
   const vault = payVault();
-  edit(vault, "_Hub/Note-Conventions.md", (t) => t.replace(/^sdd:.*$/m, "sdd: none-such"));
-  assert.doesNotMatch(afterWrite(move(vault, "done")).context, /Done review/);
+  assert.match(after({ status: "done" }, "done"), /is now done/);
+  assert.doesNotMatch(after(undefined, "done"), /Done review/);
+  assert.doesNotMatch(after({ status: "shipped" }, "done"), /Done review/);
+  assert.match(after({ status: "shipped" }, "shipped"), /is now shipped/);
 });
 
 test("by hand there is no review", () => {
@@ -173,4 +188,125 @@ test("Codex and Antigravity get the review too", () => {
   assert.match(JSON.parse(codex.stdout).hookSpecificOutput.additionalContext, /Done review/);
   const agy = run("hook.js", ["antigravity"], { conversationId: newSession(), error: "", result: "Saved.", toolCall: { name: "write_file", args: { Path: file } } });
   assert.match(JSON.parse(agy.stdout).overwriteResult, /^Saved\.\n\nDone review/);
+});
+
+// The lines of the sweep in what the hook said, without the notes to check.
+const sweepLines = (context) => (context.split("Done review: these problems")[1] || "").split("\n").filter((l) => l.startsWith("- "));
+
+test("a clean repo adds no sweep to the review", () => {
+  const { context } = afterWrite(move(payVault(), "done"));
+  assert.match(context, /Done review/);
+  assert.deepStrictEqual(sweepLines(context), []);
+});
+
+test("the sweep reports a broken link, a missing blocker and a checklist that disagrees in another spec of the repo", () => {
+  const vault = payVault();
+  spec(vault, "api", "ship", { "ship-01-a": "ready-for-agent", "ship-02-b": "ready-for-agent" });
+  ticket(vault, "api", "ship-01-a", "done");
+  ticket(vault, "api", "ship-02-b", "ready-for-agent", { blockedBy: '["[[ship-01-a]]", "[[Ship-09-Gone]]"]', body: "\nSee [[Nowhere#Part|this]] and [[docs/none/ship-01-a]].\n" });
+  const lines = sweepLines(afterWrite(move(vault, "done")).context);
+  assert.deepStrictEqual(lines, [
+    `- \`${ticketRel("api", "ship-02-b")}\` is blocked by [[Ship-09-Gone]], but the vault has no such note.`,
+    "- [[ship - spec]]: [[ship-01-a]] has status: done, but its item in the spec is [ ] (should be [x]). [[ship-01-a]] has status: done, but the spec shows `ready-for-agent`.",
+    `- \`${ticketRel("api", "ship-02-b")}\` links to [[Nowhere]], [[docs/none/ship-01-a]], which no file in the vault matches.`,
+  ]);
+});
+
+test("the sweep accepts links to views, images, excluded files, glossaries and relative paths, and skips links in code", () => {
+  const vault = payVault();
+  write(vault, "api/assets/flow.png", "");
+  write(vault, "api/templates/Form.md", "# Form\n");
+  write(vault, "api/docs/plain.md", "# No frontmatter, so not a note: [[nothing here]]\n");
+  ticket(vault, "api", "pay-01-card", "done", { body: [
+    "", "![[Tickets.base#This project]] ![[flow.png]] [[Form]] [[README]] [[GLOSSARY]] [[../pay - spec]] [[#Here]]",
+    "", "- An example:", "", "  ```markdown", "  [[in a list]]", "  ```", "", "And ``[[in `two` ticks]]`` and `[[in one]]`.", ""].join("\n") });
+  write(vault, "api/README.md", "# api\n");
+  write(vault, "api/GLOSSARY.md", `---\nnote-type: glossary\nproject: api\ntags: [glossary]\ncreated: ${DAY}\n---\n# api\n\nBack to [[api]]\n`);
+  assert.deepStrictEqual(sweepLines(afterWrite(path.join(vault, ticketRel("api", "pay-01-card"))).context), []);
+});
+
+test("the sweep leaves out other repos, the Hub and specs without a ticket list", () => {
+  const vault = payVault();
+  edit(vault, "web/docs/web.md", (t) => `${t}\n[[web gone]]\n`);
+  edit(vault, "_Hub/Architecture.md", (t) => `${t}\n[[hub gone]]\n`);
+  spec(vault, "api", "old", {});
+  edit(vault, "api/docs/specs/old/old - spec.md", (t) => t.replace("## Tickets", "## Work"));
+  ticket(vault, "api", "old-01-a", "done");
+  assert.deepStrictEqual(sweepLines(afterWrite(move(vault, "done")).context), []);
+});
+
+test("in a single-repo vault the sweep covers the Hub too", () => {
+  const vault = payVault();
+  for (const dir of ["docs", ".git"]) fs.renameSync(path.join(vault, "api", dir), path.join(vault, dir));
+  edit(vault, "_Hub/Architecture.md", (t) => `${t}\n[[hub gone]]\n`);
+  const file = edit(vault, ticketRel("api", "pay-01-card").replace("api/", ""), (t) => t.replace("status: ready-for-agent", "status: done"));
+  assert.match(sweepLines(afterWrite(file).context).join("\n"), /`_Hub\/Architecture\.md` links to \[\[hub gone\]\]/);
+});
+
+test("the checklist problem of the ticket just written comes once, from the note check", () => {
+  const vault = payVault();
+  const { context } = afterWrite(ticket(vault, "api", "pay-01-card", "done"));
+  assert.strictEqual(context.split("should be [x]").length, 2);
+  assert.deepStrictEqual(sweepLines(context), []);
+});
+
+test("two tickets done in one Codex patch get a reminder each and one sweep, cut at 20 problems", () => {
+  const vault = payVault();
+  spec(vault, "api", "pay", { "pay-01-card": "done", "pay-02-new": "done" });
+  ticket(vault, "api", "pay-01-card", "done");
+  ticket(vault, "api", "pay-02-new", "done");
+  for (let i = 10; i < 33; i++) write(vault, `api/docs/n${i}.md`, `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# n${i}\n\nBack to [[api]]\n\n[[gone${i}]]\n`);
+  const command = ["pay-01-card", "pay-02-new"].map((n) => `*** Update File: ${ticketRel("api", n)}`).join("\n");
+  const r = run("hook.js", ["PostToolUse"], { session_id: newSession(), cwd: vault, tool_input: { command } });
+  const context = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  assert.strictEqual(context.match(/is now done/g).length, 2);
+  const lines = sweepLines(context);
+  assert.strictEqual(lines.length, 21);
+  assert.strictEqual(lines[20], "- and 3 more");
+});
+
+test("the sweep reports blockers that cross the repo's border and name a missing ticket, and nothing else of the other repo", () => {
+  const vault = payVault();
+  spec(vault, "web", "cart", { "cart-01-a": "ready-for-agent", "cart-02-b": "ready-for-agent", "cart-03-c": "ready-for-agent" });
+  // Of api: by the feature in its name, and by its path. Of web itself, of nobody known, and a feature that only starts alike.
+  ticket(vault, "web", "cart-01-a", "ready-for-agent", { blockedBy: '["[[pay-07-gone]]", "[[pay-01-card]]"]', body: "\n[[web gone]]\n" });
+  ticket(vault, "web", "cart-02-b", "ready-for-agent", { blockedBy: '["[[api/docs/specs/old/issues/old-01-x]]"]' });
+  ticket(vault, "web", "cart-03-c", "ready-for-agent", { blockedBy: '["[[cart-09-gone]]", "[[other-01-x]]", "[[pay-later-01-x]]"]' });
+  // Of api, pointing out.
+  spec(vault, "api", "ship", { "ship-01-a": "ready-for-agent" });
+  ticket(vault, "api", "ship-01-a", "ready-for-agent", { blockedBy: '["[[cart-08-gone]]", "[[cart-01-a]]"]' });
+  const lines = sweepLines(afterWrite(move(vault, "done")).context);
+  assert.strictEqual(lines.length, 3, lines.join("\n"));
+  assert.strictEqual(lines[0], `- \`${ticketRel("api", "ship-01-a")}\` is blocked by [[cart-08-gone]], but the vault has no such note.`);
+  assert.match(lines[1], /cart-01-a\.md`, in another repo, is blocked by \[\[pay-07-gone\]\] of this repo.*otherwise tell the user/);
+  assert.match(lines[2], /cart-02-b\.md`, in another repo, is blocked by \[\[api\/docs\/specs\/old\/issues\/old-01-x\]\]/);
+});
+
+test("a single-repo vault without git gets its project note, and the sweep covers its Hub", () => {
+  const vault = payVault();
+  fs.renameSync(path.join(vault, "api", "docs"), path.join(vault, "docs"));
+  for (const repo of ["api", "web"]) fs.rmSync(path.join(vault, repo), { recursive: true, maxRetries: 5 });
+  edit(vault, "_Hub/Architecture.md", (t) => `${t}\n[[hub gone]]\n`);
+  const { context } = afterWrite(edit(vault, ticketRel("api", "pay-01-card").replace("api/", ""), (t) => t.replace("status: ready-for-agent", "status: done")));
+  assert.match(context, /- \[\[api\]\]/);
+  assert.match(context, /Architecture\.md` links to .*\[\[hub gone\]\]/);
+});
+
+test("the sweep skips code in lists and callouts, comments and math, and reads accents in either form", () => {
+  const vault = payVault();
+  const noteText = (name) => `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# ${name}\n\nBack to [[api]]\n`;
+  write(vault, "api/docs/decisão.md".normalize("NFD"), noteText("d"));
+  ticket(vault, "api", "pay-01-card", "done", { body: [
+    "", "- ```sh", "  [[in a list]]", "  ```", "", "[[really gone]]", "", "> [!note]", "> ```md", "> [[in a callout]]", "> ```", "",
+    "<!-- [[in a comment]] --> %% [[in another]] %%", "$$ [[1, 2]] $$", "", `[[${"decisão".normalize("NFC")}]]`, "", "```js", "x", "```", ""].join("\n") });
+  const lines = sweepLines(afterWrite(path.join(vault, ticketRel("api", "pay-01-card"))).context);
+  assert.strictEqual(lines.length, 1, lines.join("\n"));
+  assert.match(lines[0], /links to \[\[really gone\]\], which/);
+});
+
+test("a link after a code block that starts on a list item still counts as a link to the note", () => {
+  const vault = payVault();
+  edit(vault, "api/docs/api.md", (t) => `${t}\n- \`\`\`sh\n  ls\n  \`\`\`\n\n[[lonely]]\n\n\`\`\`js\nx\n\`\`\`\n`);
+  const file = write(vault, "api/docs/lonely.md", `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# lonely\n\nBack to [[api]]\n`);
+  assert.strictEqual(afterWrite(file).context, "");
 });

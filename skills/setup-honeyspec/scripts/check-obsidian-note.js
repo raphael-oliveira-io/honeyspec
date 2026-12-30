@@ -18,10 +18,11 @@ const os = require("os");
 const path = require("path");
 const { loadProfile } = require("./profile");
 const { findVault } = require("./vault");
-const { readNote, frontmatter, statusWord, unquote } = require("./notes");
+const { readNote, frontmatter, statusWord } = require("./notes");
 const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = require("./links");
 const { driftWarning } = require("./vault-status");
-const { doneReview } = require("./done-review");
+const { ticketProgress } = require("./progress");
+const { doneReview, sweepText } = require("./done-review");
 const { historyWarning } = require("./status-history");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
@@ -113,46 +114,16 @@ function check(filePath) {
   // Profile rule: a ticket's `status:` matches its line in the spec's "## Tickets" checklist.
   const tp = rules["ticket-progress"];
   if (tp && noteType === "ticket" && props?.get("status")) {
-    for (const t of ticketProgress(filePath, props, tp)) warning(t);
+    const progress = ticketProgress(filePath, props, tp);
+    for (const t of progress?.problems || []) warning(t);
+    if (progress?.problems.length) warning(`Update the checklist in [[${progress.spec}]] in the same change (and the "**Status:** … → **next: NN**" line).`);
   }
 
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block", props, profile, notes };
 }
 
-// rule.done are the statuses whose item is ticked, and rule.closed those whose item may be ticked or not.
-function ticketProgress(filePath, props, rule) {
-  const ticketsDirName = rule.ticketsDir || "issues";
-  const ticketsDir = path.dirname(path.resolve(filePath));
-  if (path.basename(ticketsDir).toLowerCase() !== ticketsDirName.toLowerCase()) return [];
-  const featureDir = path.dirname(ticketsDir);
-  const feature = unquote(props.get("feature")) || path.basename(featureDir);
-  const specName = `${feature} - spec`;
-  let spec;
-  try { spec = readNote(path.join(featureDir, `${specName}.md`)); } catch { return []; }
-
-  const status = unquote(props.get("status"));
-  const name = path.basename(filePath).replace(/\.md$/i, "");
-  const fix = `Update the checklist in [[${specName}]] in the same change (and the "**Status:** … → **next: NN**" line).`;
-
-  const section = withoutFences(spec).match(/^## Tickets[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m);
-  if (!section) return [`The spec [[${specName}]] has no "## Tickets" section with the ticket checklist. ${fix}`];
-
-  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const line = section[1].split("\n").find((l) => new RegExp(`^\\s*(?:[-*+]|\\d+[.)]) \\[[ xX]\\].*\\[\\[${esc}(\\]\\]|[|#])`).test(l));
-  if (!line) return [`The ticket [[${name}]] is not in the "## Tickets" checklist of [[${specName}]]. ${fix}`];
-
-  const out = [];
-  const checked = /^\s*(?:[-*+]|\d+[.)]) \[[xX]\]/.test(line);
-  const done = (rule.done || []).includes(statusWord(status)), closed = (rule.closed || []).includes(statusWord(status));
-  if (done && !checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [ ] (should be [x]).`);
-  if (!done && !closed && checked) out.push(`[[${name}]] has status: ${status}, but its item in the spec is [x] (should be [ ]).`);
-  const shown = (line.match(/\]\][^`\n]*`([^`]+)`/) || [])[1];
-  if (shown !== status) out.push(`[[${name}]] has status: ${status}, but the spec shows ${shown ? `\`${shown}\`` : "no status"}.`);
-  return out.length ? [...out, fix] : [];
-}
-
-// What a note check tells the agent about one written file: { msg, title, hasError, block, drift, done }, or null
-// when there is nothing to say. Used by the Claude hook below and by hook.js for the other agents.
+// What a note check tells the agent about one written file: { file, msg, title, hasError, block, drift, done },
+// or null when there is nothing to say. done is what doneReview returns, or "". Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
   // Not part of check(), which also runs on files that were only converted.
@@ -174,13 +145,14 @@ function review(filePath, sessionId, byHand = false) {
     msg = `${head}\n${lines}${hasError ? "\nFix the note now." : ""}\n`;
     title = hasError ? `Note ${path.basename(rel)} does not follow the vault conventions` : `Note check: ${path.basename(rel)}`;
   }
-  return { msg, title, hasError, block: Boolean(result?.block), drift, done };
+  return { file: path.resolve(filePath), msg, title, hasError, block: Boolean(result?.block), drift, done };
 }
 
 const texts = (reviews) => ({
   msg: reviews.map((r) => r.msg).filter(Boolean).join("\n"),
   // What the agent should know but never blocks: the drift warning and the done review.
-  notes: reviews.flatMap((r) => [r.drift, r.done]).filter(Boolean),
+  // Reviews of the same repo share one sweep.
+  notes: [...reviews.flatMap((r) => [r.drift, r.done && r.done.text]), sweepText(reviews)].filter(Boolean),
 });
 
 // Everything the reviews of one tool call tell the agent, as one text, or "" when there is nothing to say.
