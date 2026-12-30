@@ -14,6 +14,9 @@
 //   vault-rules      the vault rules are missing, outdated or in the wrong file at the vault's root (rules lists the
 //                    files to change; see rules.js). In a vault of several repos the root is not a repo, so it has an
 //                    entry of its own, with folder "." and no project, only while this is wrong
+//   missing-validation   the vault chose the pre-commit hook and the repo does not have it (see validation.js). _Hub, when it
+//                    is a repo of its own, has an entry for this state and the next, with no project, only while one holds
+//   outdated-validation  the repo's copy of the note check is not the installed plugin's
 //   no-sdd           the SDD's own setup has not run in the repo (steps lists what to do)
 // A repo can be missing-blocks and not-registered at once. Only top-level config files are read.
 //
@@ -28,6 +31,7 @@ const { checkSdd } = require("./check-sdd");
 const { findVault, detectGlossary, entryNote, profileBlocks, blockIn } = require("./vault");
 const { hideNotice } = require("./hide");
 const { planRules } = require("./rules");
+const { choice, repoState } = require("./validation");
 
 // The project note in a repo's docs/ folder: { name, project } from its file name and `project:` field.
 function projectNote(repoDir) {
@@ -87,6 +91,8 @@ function vaultStatus(vault) {
   // In a single-repo vault the repo's own files carry the vault rules.
   const rules = isSingle(vault) ? rulesToFix(vault, profile, entry) : [];
 
+  const validated = choice(vault) === "pre-commit";
+
   return vaultRepos(vault, entry).map((folder) => {
     const repoDir = path.join(vault, folder);
     const note = projectNote(repoDir);
@@ -119,6 +125,9 @@ function vaultStatus(vault) {
     else if (outdated.length) states.push("outdated-blocks");
     if (!note || !entryText.includes(`[[${note.name}]]`)) states.push("not-registered");
     if (rules.length) states.push("vault-rules");
+    // A repo still to be registered gets the hook when it is.
+    const validation = validated && note ? repoState(vault, repoDir) : "";
+    if (validation) states.push(`${validation}-validation`);
     if (!states.length) states.push("up-to-date");
     return { folder, repo, project: note?.project, states, blocks: missing.length ? missing : outdated, rules, steps: [] };
   });
@@ -139,11 +148,21 @@ function rootStatus(vault) {
   return rules.length ? [{ folder: ".", repo: "The vault folder", states: ["vault-rules"], blocks: [], rules, steps: [], notices: [] }] : [];
 }
 
+// _Hub in a vault of several repos, as a list of one entry while it lacks the pre-commit hook the vault chose.
+function hubStatus(vault) {
+  vault = path.resolve(vault);
+  if (isSingle(vault) || choice(vault) !== "pre-commit") return [];
+  const state = repoState(vault, path.join(vault, "_Hub"));
+  return state ? [{ folder: "_Hub", repo: "_Hub", states: [`${state}-validation`], blocks: [], rules: [], steps: [], notices: [] }] : [];
+}
+
 const DESCRIBE = {
   "missing-blocks": "the vault blocks are missing",
   "outdated-blocks": "the vault blocks are outdated",
   "not-registered": "it is not registered in the Hub",
   "vault-rules": "the vault rules are missing, outdated or in the wrong file",
+  "missing-validation": "the pre-commit hook this vault chose is missing",
+  "outdated-validation": "its pre-commit hook runs an outdated copy of the note check",
 };
 
 // The files a repo's states are about, in brackets, or "".
@@ -165,7 +184,7 @@ function describe(s) {
 function driftWarning(dir) {
   const vault = findVault(dir);
   if (!vault) return "";
-  const status = vaultStatus(vault);
+  const status = [...vaultStatus(vault), ...hubStatus(vault)];
   const single = isSingle(vault);
   const action = single
     ? "Tell the user, and to run /honeyspec:update-vault here to fix it."
@@ -198,7 +217,7 @@ function main() {
   const i = process.argv.indexOf("--vault");
   if (i === -1) { console.error("Usage: vault-status.js --vault <dir> [--json]"); return 1; }
   const vault = path.resolve(process.argv[i + 1]);
-  const status = [...rootStatus(vault), ...vaultStatusWithNotices(vault)];
+  const status = [...rootStatus(vault), ...vaultStatusWithNotices(vault), ...hubStatus(vault)];
   if (process.argv.includes("--json")) { console.log(JSON.stringify(status, null, 2)); return 0; }
   for (const s of status) {
     const detail = s.states.includes("no-sdd") ? `: ${s.steps.join(" ")}` : files(s);

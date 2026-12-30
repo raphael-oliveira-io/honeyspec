@@ -129,7 +129,8 @@ function unplannable(vault, folder, status, profile) {
   if (!s) return `No project in ${folder}/. The vault's projects are in: ${status.map((p) => p.folder).join(", ")}.`;
   if (s.states.includes("no-sdd")) return `${describe(s)} Then run /honeyspec:setup-honeyspec.`;
   if (!s.project) return `${s.repo} is not set up in this vault. Run /honeyspec:setup-honeyspec first.`;
-  if (!s.states.includes("up-to-date")) return `${describe(s)} Run /honeyspec:update-vault first.`;
+  // The pre-commit hook has nothing to do with whether the files can be converted.
+  if (!s.states.every((st) => st === "up-to-date" || st.endsWith("-validation"))) return `${describe(s)} Run /honeyspec:update-vault first.`;
   if (!profile.existing) return `The profile '${profile.id}' does not say where existing files sit, so there is nothing to convert.`;
   return "";
 }

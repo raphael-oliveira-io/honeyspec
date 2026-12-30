@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: other-agents
-status: ready-for-agent
+status: done
 blocked-by: ["[[other-agents-05-pre-commit]]"]
 ---
 # 07: Validation choice in the setup, and its drift
@@ -22,11 +22,11 @@ Back to [[other-agents - spec]]
 
 See [[other-agents - spec|the spec]].
 
-- [ ] Note-Conventions records the choice
-- [ ] A repo missing the chosen hook, or with an old copy, is reported as drift; a matching repo is up to date
-- [ ] The update-vault plan lists the reinstall, and running it fixes the repo
-- [ ] The setup asks before installing anything
-- [ ] The README explains the option
+- [x] Note-Conventions records the choice
+- [x] A repo missing the chosen hook, or with an old copy, is reported as drift; a matching repo is up to date
+- [x] The update-vault plan lists the reinstall, and running it fixes the repo
+- [x] The setup asks before installing anything
+- [x] The README explains the option
 
 ## Grill (2026-12-30)
 
