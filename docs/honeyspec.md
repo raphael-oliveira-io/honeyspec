@@ -14,6 +14,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | Feature | Stage | Note |
 |---|---|---|
 | convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
+| closing-work | ready-for-agent | [[closing-work - spec]] |
 | cleaner-vault | done | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
 | done-review | ready-for-agent | [[done-review - spec]] |
