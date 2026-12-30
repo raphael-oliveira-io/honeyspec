@@ -7,7 +7,9 @@ const path = require("path");
 // Folders that hold no notes, in lower case and at any depth.
 const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scratch", ".trash", "bin", "obj", "node_modules", "templates"]);
 
-const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+// Text without the byte order mark and with \n line endings.
+const normalize = (text) => text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+const readNote = (file) => normalize(fs.readFileSync(file, "utf8"));
 
 function frontmatter(text) {
   const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
@@ -45,4 +47,4 @@ function holdsNotes(dir, profile) {
     (e.isDirectory() ? holdsNotes(path.join(dir, e.name), profile) : isNote(path.join(dir, e.name), profile)));
 }
 
-module.exports = { IGNORED_DIRS, readNote, frontmatter, isNote, holdsNotes };
+module.exports = { IGNORED_DIRS, normalize, readNote, frontmatter, isNote, holdsNotes };

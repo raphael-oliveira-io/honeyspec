@@ -63,7 +63,18 @@ Open a session in the test repo.
 - [ ] Open another new session and ask the same question.
   **Expected:** no warning.
 
-## 6. Clean up
+## 6. The check at commit
+
+- [ ] In step 2 the setup asked whether git should also check the notes of each commit. If you said no, ask Claude to turn that check on.
+  **Expected:** `_Hub/Note-Conventions.md` has `validation: [pre-commit]`, and `.git/hooks/pre-commit` exists.
+- [ ] In a terminal, or in the git client you use, create `docs/bad.md` with only `# Bad` and commit it.
+  **Expected:** the commit is made. The terminal shows what is wrong with the note.
+- [ ] Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md`, change `docs/bad.md` and commit it again.
+  **Expected:** the commit is stopped, with the reason.
+- [ ] Delete `docs/bad.md` and the `hook-mode` line, and commit.
+  **Expected:** the commit is made and nothing is printed.
+
+## 7. Clean up
 
 - [ ] Close the sessions. `--plugin-dir` installs nothing, so there is nothing to uninstall.
 - [ ] Delete the test repo.

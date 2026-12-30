@@ -17,6 +17,8 @@ test("every agent's manifest carries the same name and version", () => {
   assert.strictEqual(antigravity.name, claude.name);
   assert.strictEqual(antigravity.version, claude.version);
   assert.strictEqual(listed.version, claude.version);
+  // The setup skill carries its version too, because `npx skills` copies only the skill folders.
+  assert.strictEqual(json("skills/setup-honeyspec/package.json").version, claude.version);
 });
 
 test("every hook command of every agent runs a script that exists", () => {
