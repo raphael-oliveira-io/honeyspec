@@ -31,6 +31,8 @@ test("the module template has the agreed shape, and Note-Conventions names the t
 let sessions = 0;
 const newSession = () => `code-docs-${process.pid}-${Date.now()}-${++sessions}`;
 const DAY = "2026-12-30";
+// The templates have CRLF line endings when git checks them out that way on Windows.
+const lf = (text) => text.replace(/\r\n/g, "\n");
 
 function write(vault, rel, text) {
   const file = path.join(vault, rel);
@@ -64,7 +66,7 @@ function codeVault() {
   return vault;
 }
 
-const setProject = (vault, change) => { const f = path.join(vault, "api/docs/api.md"); fs.writeFileSync(f, change(fs.readFileSync(f, "utf8"))); };
+const setProject = (vault, change) => { const f = path.join(vault, "api/docs/api.md"); fs.writeFileSync(f, change(lf(fs.readFileSync(f, "utf8")))); };
 const moduleNote = (vault, name, code) => {
   write(vault, `api/docs/modules/api - ${name}.md`, `${props("module", `code: ${code}\n`)}# api - ${name}\n\nBack to [[api]]\n`);
   setProject(vault, (t) => t.replace("## Modules\n", `## Modules\n\n- [[api - ${name}]]\n`));
@@ -181,7 +183,7 @@ const check = (vault, rel) => node(vault, "check-obsidian-note.js", path.join(va
 const block = (vault, name) => fs.readFileSync(path.join(vault, "api", name), "utf8").split("honeyspec:begin")[1];
 // The states of api, and the files that are out of date, after a block loses the line that matches.
 function statusWithout(vault, name, line) {
-  const file = path.join(vault, "api", name), text = fs.readFileSync(file, "utf8");
+  const file = path.join(vault, "api", name), text = lf(fs.readFileSync(file, "utf8"));
   assert.match(text, line);
   fs.writeFileSync(file, text.replace(line, ""));
   const { states, blocks } = JSON.parse(node(vault, "vault-status.js", "--vault", ".", "--json").stdout)[0];
