@@ -298,7 +298,7 @@ test("the sweep skips code in lists and callouts, comments and math, and reads a
   write(vault, "api/docs/decisão.md".normalize("NFD"), noteText("d"));
   ticket(vault, "api", "pay-01-card", "done", { body: [
     "", "- ```sh", "  [[in a list]]", "  ```", "", "[[really gone]]", "", "> [!note]", "> ```md", "> [[in a callout]]", "> ```", "",
-    "<!-- [[in a comment]] --> %% [[in another]] %%", "$$ [[1, 2]] $$", "", `[[${"decisão".normalize("NFC")}]]`, "", "```js", "x", "```", ""].join("\n") });
+    "<!-- [[in a comment]] --> %% [[in another]] %%", "$$ [[1, 2]] $$ and $a[[3, 4]]$ and \\[[escaped]]", "`code that", "[[goes on]]`", "", `[[${"decisão".normalize("NFC")}]]`, "", "```js", "x", "```", ""].join("\n") });
   const lines = sweepLines(afterWrite(path.join(vault, ticketRel("api", "pay-01-card"))).context);
   assert.strictEqual(lines.length, 1, lines.join("\n"));
   assert.match(lines[0], /links to \[\[really gone\]\], which/);
@@ -309,4 +309,19 @@ test("a link after a code block that starts on a list item still counts as a lin
   edit(vault, "api/docs/api.md", (t) => `${t}\n- \`\`\`sh\n  ls\n  \`\`\`\n\n[[lonely]]\n\n\`\`\`js\nx\n\`\`\`\n`);
   const file = write(vault, "api/docs/lonely.md", `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# lonely\n\nBack to [[api]]\n`);
   assert.strictEqual(afterWrite(file).context, "");
+});
+
+test("a path in a link has to name whole folders", () => {
+  const vault = payVault();
+  const file = ticket(vault, "api", "pay-01-card", "done", { body: "\n[[pi/docs/api]] [[api/docs/api]] [[docs/api]]\n" });
+  const lines = sweepLines(afterWrite(file).context);
+  assert.strictEqual(lines.length, 1);
+  assert.match(lines[0], /links to \[\[pi\/docs\/api\]\], which/);
+});
+
+test("a file in docs that cannot be read does not turn the review off", () => {
+  const vault = payVault();
+  // Reading a folder fails on every system, and Windows needs no permission to make one.
+  fs.mkdirSync(path.join(vault, "api", "docs", "aaa.md"));
+  assert.match(afterWrite(move(vault, "done")).context, /Done review[\s\S]*- \[\[api\]\]/);
 });

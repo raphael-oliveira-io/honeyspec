@@ -39,13 +39,15 @@ function vaultNotes(vault, ignored) {
   return out;
 }
 
+// The text without code blocks, also inside a list item or a callout, and without inline code.
+const withoutCode = (text) => text.replace(/^[ \t]*(?:(?:[-*+]|\d+[.)]|>)[ \t]*)*(`{3,}(?!.*`)|~{3,})[\s\S]*?^[ \t>]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
+
 // What a note's wikilinks name, without alias, heading, .md or a leading ../: `[[a/b#c|d]]` → `a/b`. In a table the bar
 // is written `\|`.
 // A link in code is only an example, also in a code block inside a list item or a callout: Obsidian does not follow it, and
 // Note-Conventions has some.
 function wikilinks(text) {
-  const prose = text.replace(/^[ \t]*(?:(?:[-*+]|\d+[.)]|>)[ \t]*)*(`{3,}(?!.*`)|~{3,})[\s\S]*?^[ \t>]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
-  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").replace(/^(?:\.{0,2}\/)+/, ""));
+  return [...withoutCode(text).matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").replace(/^(?:\.{0,2}\/)+/, ""));
 }
 
 // The same in lower case, to compare with pointsTo.
@@ -59,7 +61,7 @@ const linkKey = (rel) => rel.replace(/\.md$/i, "").toLowerCase().normalize("NFC"
 // otherwise by its file name.
 function pointsTo(target, rel) {
   const key = linkKey(rel), wanted = linkKey(target);
-  return wanted.includes("/") ? key.endsWith(wanted) : path.posix.basename(key) === wanted;
+  return wanted.includes("/") ? `/${key}`.endsWith(`/${wanted}`) : path.posix.basename(key) === wanted;
 }
 
-module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinks, wikilinkTargets, linkKey, pointsTo };
+module.exports = { withoutFences, withoutCode, makeIgnored, vaultNotes, wikilinks, wikilinkTargets, linkKey, pointsTo };

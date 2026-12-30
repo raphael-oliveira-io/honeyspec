@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { cleanText, readNote, frontmatter, isNote, statusWord, unquote } = require("./notes");
-const { wikilinks, wikilinkTargets, linkKey, pointsTo } = require("./links");
+const { withoutCode, wikilinks, wikilinkTargets, linkKey, pointsTo } = require("./links");
 const { ticketProgress } = require("./progress");
 const { entryNote } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
@@ -78,8 +78,11 @@ function linkResolver(vault) {
     .some((rel) => (!noteOnly || /\.md$/i.test(rel)) && pointsTo(link, rel));
 }
 
-// Text that Obsidian does not show as links: comments and math.
-const withoutHidden = (text) => text.replace(/<!--[\s\S]*?-->|%%[\s\S]*?%%|\$\$[\s\S]*?\$\$/g, "");
+// The text without what Obsidian does not show as links: code, comments, math and an escaped \[[. The last two patterns
+// are inline code that goes on in the next line, and inline math.
+const withoutHidden = (text) => withoutCode(text)
+  .replace(/<!--[\s\S]*?-->|%%[\s\S]*?%%|\$\$[\s\S]*?\$\$|\\\[\[/g, "")
+  .replace(/`(?:(?!\n[ \t]*\n)[^`])+`|\$[^\s$](?:[^$\n]*[^\s$])?\$(?!\d)/g, "");
 
 const KINDS = ["blocker", "checklist", "link"];
 const MAX_PROBLEMS = 20, MAX_LINKS = 5;
