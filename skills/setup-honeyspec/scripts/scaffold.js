@@ -58,7 +58,7 @@ const { planGraph, writeGraph, graphTabOpen, GRAPH_TAB_ADVICE, GRAPH_TAB_DRY_RUN
 const { planViews, applyViews } = require("./views");
 const { disown } = require("./hide");
 const { planRules, applyRules } = require("./rules");
-const { TEMPLATE: EPIC_TEMPLATE, epicsIntro } = require("./epics");
+const { TEMPLATE: EPIC_TEMPLATE, epicsIntro, epicProgress, vaultViews } = require("./epics");
 
 const TEMPLATES = path.join(__dirname, "..", "templates");
 // The profile's section of Note-Conventions (templates/hub/_Hub/Note-Conventions.md).
@@ -261,13 +261,16 @@ if (mode === "conventions") {
   vars.SDD_CONVENTIONS = fill(read("conventions.md"), vars).trimEnd();
   vars.SDD_WORKFLOW = fill(read("workflow.md"), vars);
   vars.EPICS_INTRO = epicsIntro(singleRepo);
+  vars.EPIC_PROGRESS = epicProgress(profile);
   vars.SDD_VIEWS = fill(read("views.md"), vars).trimEnd();
   fs.mkdirSync(vault, { recursive: true });
   // A single-repo vault has no _Hub repo to ignore files in (the repo's own .gitignore does it) and no epics.
   const skip = singleRepo ? [path.join("_Hub", ".gitignore"), path.dirname(EPIC_TEMPLATE)].map((f) => path.join(TEMPLATES, "hub", f)) : [];
   copyTree(path.join(TEMPLATES, "hub"), vault, vars, report, skip);
   // The profile's Bases views. Once written they are the user's: a file that exists stays as it is.
-  copyTree(path.join(profile.dir, "views"), path.join(vault, "_Hub"), vars, report);
+  const views = path.join(profile.dir, "views");
+  const mine = vaultViews(profile, singleRepo);
+  copyTree(views, path.join(vault, "_Hub"), vars, report, walk(views).filter((f) => !mine.includes(f)).map((f) => path.join(views, f)));
   addGraph(vault, profile, { single: singleRepo, hub: true }, report);
   writeRules();
   if (singleRepo) addLines(path.join(vault, ".gitignore"), OBSIDIAN_GITIGNORE, report);

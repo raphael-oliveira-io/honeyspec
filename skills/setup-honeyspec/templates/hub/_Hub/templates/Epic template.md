@@ -14,3 +14,4 @@ Back to [[{{SYSTEM}}]]
 ## Specs
 
 - [[<feature-slug> - spec]]: <project>, <its part of the goal>
+{{EPIC_PROGRESS}}

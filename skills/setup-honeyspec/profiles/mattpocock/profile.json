@@ -75,6 +75,7 @@
     "brief": "#FACC15",
     "map": "#F472B6"
   },
+  "epic-view": { "file": "Epic.base", "view": "Progress" },
   "rules": {
     "ignore": ["docs/agents/"],
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],

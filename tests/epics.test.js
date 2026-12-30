@@ -85,3 +85,30 @@ test("an epic that the entry note does not link gets the incoming-link warning",
   const vault = makeVault("api", "web");
   assert.match(afterWrite(epic(vault, "features: [api-pay]\n", false)).text, /\(warning\) No note links to \[\[pay-abroad - epic\]\]/);
 });
+
+test("a vault of several repos has the epic view, and the epic template embeds it", () => {
+  const vault = makeVault("api", "web");
+  const base = read(vault, "_Hub", "Epic.base");
+  assert.match(base, /note\["note-type"\] == "ticket"/);
+  assert.match(base, /list\(this\.features\)\.contains\(feature\)/);
+  assert.match(base, /groupBy:\n +property: note\.project\n/);
+  assert.match(base, /sort:\n +- property: note\.status\n/);
+  const [, view] = read(vault, TEMPLATE).match(/\n## Progress\n\n!\[\[Epic\.base#(.+)\]\]\n$/);
+  assert.match(base, new RegExp(`name: ${view}\n`));
+});
+
+test("a single-repo vault gets no epic view, from the setup or later", () => {
+  const repo = makeSingleRepoVault();
+  assert.match(run(repo, "views", "--vault", "."), /No view, colour or embed is missing/);
+  assert.ok(!fs.existsSync(path.join(repo, "_Hub", "Epic.base")));
+  assert.ok(fs.existsSync(path.join(repo, "_Hub", "Tickets.base")));
+});
+
+test("an edited epic view or template stays as it is", () => {
+  const vault = makeVault("api", "web");
+  const mine = [path.join(vault, "_Hub", "Epic.base"), path.join(vault, TEMPLATE)];
+  for (const f of mine) fs.writeFileSync(f, "mine\n");
+  run(vault, "hub", "--vault", ".", "--system", "Sys");
+  run(vault, "views", "--vault", ".");
+  for (const f of mine) assert.strictEqual(fs.readFileSync(f, "utf8"), "mine\n");
+});

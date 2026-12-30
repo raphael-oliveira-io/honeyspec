@@ -6,6 +6,7 @@ const path = require("path");
 const { walk, entryNote } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
 const { planGraph, writeGraph } = require("./graph");
+const { vaultViews } = require("./epics");
 const { withoutFences } = require("./check-obsidian-note");
 
 const lf = (text) => text.replace(/\r\n/g, "\n");
@@ -51,7 +52,7 @@ function planViews(vault, profile) {
   const list = [], graphList = [], manual = [];
 
   const viewsDir = path.join(profile.dir, "views");
-  const bases = walk(viewsDir).map((f) => ({ from: path.join(viewsDir, f), to: path.join(vault, "_Hub", f) })).filter((b) => !fs.existsSync(b.to));
+  const bases = vaultViews(profile, single).map((f) => ({ from: path.join(viewsDir, f), to: path.join(vault, "_Hub", f) })).filter((b) => !fs.existsSync(b.to));
   for (const b of bases) list.push(`${rel(b.to)} (view)`);
 
   const projects = vaultRepos(vault, entry)
