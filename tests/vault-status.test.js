@@ -73,7 +73,7 @@ test("a vault without the rule for reading blockers is outdated, and update-vaul
   const fresh = fs.readFileSync(tracker, "utf8");
   assert.match(fresh, /every blocker is `done` or `resolved`, in this repo or another/);
   assert.match(fresh, /anywhere in the vault, not only in this repo/);
-  fs.writeFileSync(tracker, fresh.replace(/- \*\*Reading status and blockers:.*\n/, ""));
+  fs.writeFileSync(tracker, fresh.replace(/- \*\*Reading status and blockers:.*\r?\n/, ""));
   assert.deepStrictEqual(status(vault).api.states, ["outdated-blocks"]);
   assert.deepStrictEqual(status(vault).api.blocks, ["docs/agents/issue-tracker.md"]);
   node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "api", "--project", "api", "--folder", "api");
