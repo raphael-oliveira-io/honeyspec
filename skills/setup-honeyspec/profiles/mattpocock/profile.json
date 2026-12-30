@@ -75,12 +75,14 @@
     "brief": "#FACC15",
     "map": "#F472B6"
   },
+  "epic-view": { "file": "Epic.base", "view": "Progress" },
   "rules": {
     "ignore": ["docs/agents/"],
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],
     "ticket-progress": {
       "ticketsDir": "issues", "done": ["done", "resolved"], "closed": ["wontfix"]
     },
-    "done-review": { "status": "done" }
+    "done-review": { "status": "done" },
+    "status-history": { "types": ["ticket"] }
   }
 }

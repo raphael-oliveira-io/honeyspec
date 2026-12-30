@@ -43,8 +43,11 @@ function outsideCwd(vault) {
     `open the session in the vault folder and pass --vault . (for a vault of several repos, that is the parent folder holding them).`;
 }
 
+// text with its {{NAME}} filled in. The lines between {{#NAME}} and {{/NAME}}, each alone on its line, stay only when
+// that variable is truthy.
 function fill(text, vars) {
-  return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
+  const kept = text.replace(/^\{\{#([A-Z_]+)\}\}\r?\n([\s\S]*?)^\{\{\/\1\}\}(?:\r?\n|$)/gm, (m, k, body) => (vars[k] ? body : ""));
+  return kept.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
 
 // Every file under dir, as paths relative to it.

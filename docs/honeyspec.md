@@ -23,7 +23,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | other-sdds | needs-triage | [[other-sdds - spec]] |
 | read-side | needs-triage | [[read-side - spec]] |
 | repo-drift | done | [[repo-drift - spec]] |
-| status-history-and-epics | ready-for-agent | [[status-history-and-epics - spec]] |
+| status-history-and-epics | done | [[status-history-and-epics - spec]] |
 
 ## Decisions
 - [[honeyspec-0008-convert-existing-files-by-script]]

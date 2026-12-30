@@ -4,7 +4,7 @@ project: honeyspec
 tags: [spec, honeyspec]
 created: 2026-11-20
 feature: status-history-and-epics
-status: ready-for-agent
+status: done
 ---
 # Status history on tickets, and epics across projects
 
@@ -111,6 +111,41 @@ Following ADR 0004:
   - an edited Epic `.base` is left untouched;
   - the block text carries the history and epic instructions, and an older block is reported as outdated by vault status.
 
+## Grill decisions
+
+Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an agent answered in Raphael's place after reading the code and trying the note check on a sample vault. Raphael has not confirmed them yet. Where one differs from the text above, this section wins.
+
+> [!decision] The epic template is not an epic
+> **Where does the template live?** In `_Hub/templates/Epic template.md`, a folder the note check skips. Real epics are `_Hub/epics/<epic-slug> - epic.md`. Ticket 02 gave the template the epic's own name, but `<` is not allowed in Windows file names, and a template among the epics would be checked and listed as one.
+
+> [!decision] `features` missing or empty
+> **What does the hook say?** A missing `features` is reported like any other missing required field, so it blocks with `hook-mode: block`. The user stories call it a warning, but the spec calls it required. An empty list is a warning, because its view would be silently empty too.
+
+> [!decision] Only vaults of several repos are offered epics
+> **What does an existing single-repo vault get?** Nothing. A new one gets the `## Epics` line, but `update-vault` does not add it to an old one: nothing it can use is missing. No single-repo vault gets the template or `Epic.base`.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 1 | How is the view grouped? | By project, with the status as the sort order inside each group | A Bases view takes only one `groupBy` |
+| 2 | Where does `update-vault` offer the additions? | In its separate question, with the views and colours, through `scaffold.js views` | ADR 0003: something missing may have been deleted on purpose |
+| 3 | How are statuses compared? | By the status word, as in the done review: `done (PR 12)` is `done`. History items hold only the word and the date | A note added to the status is not a change |
+| 4 | What about a converted or renamed ticket? | The conversion does not warn and invents no history. An edit before the next commit does warn, but without claiming that the status changed: it says to leave the history if the ticket already had that status | To git it is a new file, and new files count. The same goes for a folder without git |
+| 5 | Does a check run by hand look at the history? | No, as with the done review | The history is about a write, and by hand there is none |
+| 6 | What does the warning say? | The exact item to add, with today's date on this machine | The agent fixes it in one edit. UTC would give tomorrow's date in the evening in Brazil |
+| 7 | Which changes count? | Every status, whichever skill writes it, and a new ticket's first one | The rule is about tickets, not about done |
+| 8 | How does a single-repo vault's block leave epics out? | The profile's text has a section that is only kept with several repos | The scaffold and the vault status render the same text, so they always agree |
+| 9 | Does Note-Conventions mention both? | Yes, briefly, in the profile's section | It is the only part that `update-vault` refreshes |
+| 10 | What if the user refused the template? | The block and Note-Conventions say enough to write an epic without it | A refusal must not leave a broken instruction |
+| 11 | In which order does the agent write? | Entry note, epic, spec | Each new note is already linked when the hook checks it |
+| 12 | Who adds the first spec when a second project joins the goal later? | Whoever creates the epic lists every spec the goal already has | No other session will do it |
+| 13 | Does an epic have a status? | No | It is finished when its tickets are, and the view shows that |
+| 14 | How does the core know the epic's view? | `epic-view` in `profile.json` names it | The view belongs to the profile and the template to the core |
+| 15 | What happens when a single-repo vault grows to several? | The hub command writes the template and the view. The split steps say to replace the `## Epics` line and to run `update-vault` | The hub command never changes an entry note that exists |
+| 16 | Does this need an ADR? | No | ADR 0004 holds the decisions, and all of this is easy to reverse |
+
+> [!question] Epics inside one project
+> Research on ticket types suggested that an epic could also group several specs of one project. ADR 0004 asks for two or more projects, and this spec keeps that. A large goal inside one repo still has no note of its own.
+
 ## Out of Scope
 
 - Observe mode, and any design for it.
@@ -128,10 +163,10 @@ Following ADR 0004:
 
 ## Tickets
 
-**Status:** none done → **next: 02**
+**Status:** all done
 
-- [ ] [[status-history-and-epics-01-status-history|01-status-history]] · `ready-for-agent` · blocked by done-review 01
-- [ ] [[status-history-and-epics-02-epic-note-new-vaults|02-epic-note-new-vaults]] · `ready-for-agent`
-- [ ] [[status-history-and-epics-03-epic-progress-view|03-epic-progress-view]] · `ready-for-agent` · blocked by 02, cleaner-vault 01
-- [ ] [[status-history-and-epics-04-epic-instructions-in-block|04-epic-instructions-in-block]] · `ready-for-agent` · blocked by 02
-- [ ] [[status-history-and-epics-05-epics-existing-vaults|05-epics-existing-vaults]] · `ready-for-agent` · blocked by 02, 03
+- [x] [[status-history-and-epics-01-status-history|01-status-history]] · `done` · blocked by done-review 01
+- [x] [[status-history-and-epics-02-epic-note-new-vaults|02-epic-note-new-vaults]] · `done`
+- [x] [[status-history-and-epics-03-epic-progress-view|03-epic-progress-view]] · `done` · blocked by 02, cleaner-vault 01
+- [x] [[status-history-and-epics-04-epic-instructions-in-block|04-epic-instructions-in-block]] · `done` · blocked by 02
+- [x] [[status-history-and-epics-05-epics-existing-vaults|05-epics-existing-vaults]] · `done` · blocked by 02, 03

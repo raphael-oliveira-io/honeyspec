@@ -3,7 +3,7 @@ Files written by Matt Pocock's skills (`mattpocock/skills`). The skills' configu
 
 Extra frontmatter fields:
 - spec, brief, map, ticket: `feature: <slug>` and `status:` (the triage strings in the repo's `docs/agents/triage-labels.md`, or the state the skill writes)
-- ticket: `blocked-by: ["[[<ticket name>]]"]`, or `[]` when nothing blocks it
+- ticket: `blocked-by: ["[[<ticket name>]]"]`, or `[]` when nothing blocks it, and `status-history: ["<status> <YYYY-MM-DD>"]`, with one item added at the end whenever `status:` changes
 - adr: `status: proposed | accepted | deprecated | superseded`, and `superseded-by: "[[...]]"` when it applies
 
 File names:
@@ -14,6 +14,10 @@ File names:
 
 Features that cross projects: each repo has its own spec and issues, with its own feature slug (for example `store-currency-pair` in one repo and `show-currency-pair` in the other), because spec names must be unique in the vault. An issue that waits on another repo's issue lists it by wikilink in `blocked-by`.
 
+{{#SEVERAL_REPOS}}
+Epics: a goal that spans two or more projects has a note in the Hub, `_Hub/epics/<epic-slug> - epic.md`, listed under `## Epics` in [[{{SYSTEM}}]]. Its frontmatter is `note-type: epic`, `project: system` and `features: [<feature-slug>, ...]`, with the feature of each spec that serves the goal. It goes back to [[{{SYSTEM}}]], links each spec under `## Specs`, and embeds `![[Epic.base#Progress]]` when the vault has that view. An epic has no status.
+
+{{/SEVERAL_REPOS}}
 Parents for the `Back to` line: specs and briefs go back to the project note, tickets to the spec, ADRs to the project note (system ADRs to [[{{SYSTEM}}]]).
 
 Ticket progress: every spec has a `## Tickets` section with a status line and one checklist item per ticket, in order:

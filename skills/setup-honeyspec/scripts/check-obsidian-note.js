@@ -6,7 +6,7 @@
 //
 // Core rules hold for every SDD. The SDD's profile (named by `sdd:` in Note-Conventions' frontmatter)
 // adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
-// the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
+// the ticket-progress and status-history checks. A missing or unknown `sdd:` means core rules only, with one notice.
 //
 // Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
 // the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
@@ -23,11 +23,14 @@ const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = re
 const { driftWarning } = require("./vault-status");
 const { ticketProgress } = require("./progress");
 const { doneReview, sweepText } = require("./done-review");
+const { historyWarning } = require("./status-history");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
+// The core note types that need more.
+const TYPE_FIELDS = { epic: ["features"] };
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
-const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+const requiredFields = (profile, noteType) => [...REQUIRED, ...(TYPE_FIELDS[noteType] || []), ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
 
@@ -74,6 +77,7 @@ function check(filePath) {
     tags = props.get("tags") || "";
     const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
+    if (noteType === "epic" && /^(\[\s*\])?$/.test(props.get("features") ?? "-")) warning("'features' is empty, so the epic shows no tickets. List the feature slug of each spec that serves it.");
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
   }
@@ -122,6 +126,9 @@ function check(filePath) {
 // or null when there is nothing to say. done is what doneReview returns, or "". Used by the Claude hook below and by hook.js for the other agents.
 function review(filePath, sessionId, byHand = false) {
   const result = check(filePath);
+  // Not part of check(), which also runs on files that were only converted.
+  const history = byHand || !result ? "" : historyWarning(filePath, result);
+  if (history) result.problems.push({ level: "warning", text: history });
   const drift = byHand ? "" : driftOnce(filePath, sessionId);
   const done = byHand || !result ? "" : doneOnce(filePath, result, sessionId);
   if (!result?.problems.length && !drift && !done) return null;
