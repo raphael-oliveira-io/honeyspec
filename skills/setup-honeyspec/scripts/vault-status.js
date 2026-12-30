@@ -35,7 +35,9 @@ function projectNote(repoDir) {
   if (!fs.existsSync(docs)) return undefined;
   for (const f of fs.readdirSync(docs)) {
     if (!/\.md$/.test(f)) continue;
-    const text = fs.readFileSync(path.join(docs, f), "utf8");
+    let text;
+    // A file nobody can read, such as a broken symlink, is not the project note.
+    try { text = fs.readFileSync(path.join(docs, f), "utf8"); } catch { continue; }
     if (!/^note-type:\s*project\s*$/m.test(text)) continue;
     return { name: f.replace(/\.md$/, ""), project: text.match(/^project:\s*(.+?)\s*$/m)?.[1] };
   }
