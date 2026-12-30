@@ -143,6 +143,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 - **Notes link to each other.** Frontmatter, a `Back to [[parent]]` line and wikilinks connect each note to the rest of the system, including tickets that wait on tickets in another repo.
 - **Progress shows in one place.** Each spec keeps a checklist of its tickets and their status.
 - **Views of the work.** The Hub has three [Bases](https://obsidian.md/help/bases) views: Tickets, Specs and ADRs. The entry note shows the open tickets and every spec and decision; each project note shows its own. They update as notes change, and once written they are yours to edit.
+- **Knowledge about the code stays with the work.** `/code-review` reports are saved beside the spec they reviewed, research goes to a known place, and a spec or ticket links the pull request that closes it. Notes that explain a part of the code are only written when you agree: see [Module notes](#module-notes).
 - **A readable graph.** A new vault's graph opens with arrows, larger nodes and no lone notes. With several repos, the Hub and each repo have their own color; with a single repo, each type of note has one. If the vault already has graph settings, the setup keeps them and only adds the missing colors after yours.
 - **The skills are left alone.** The plugin never edits, copies or wraps them. It only adds marked blocks to the configuration files the skills already read (`docs/agents/`, and whichever of `CLAUDE.md` or `AGENTS.md` holds the SDD's block), so they write in the vault format by themselves. A repo that has only an `AGENTS.md` also gets a short `CLAUDE.md` that imports it, because Claude Code skips `AGENTS.md` when there is a `CLAUDE.md` in that folder or above it.
 
@@ -169,7 +170,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 Repeat steps 1–3 for each new repo, in that order. The SDD's config always lives in the repo, never in the parent folder. A repo added later is not set up by itself: until `/setup-honeyspec` runs for it, the SDD's skills write their specs to the hidden `.scratch/` folder and the repo is missing from the Hub. Running the SDD's own setup again in a repo can rewrite its `docs/agents/` files; run `/setup-honeyspec` again afterwards to put the blocks back.
 
-You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views and graph colors existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
+You do not have to remember any of this: when a session opens in a repo that is out of the vault format (or the agent writes there), the plugin says so. To fix every repo at once, after adding repos or updating the plugin, open Claude Code in the vault folder and run `/honeyspec:update-vault`. It shows a plan per repo, asks once, puts back or updates the blocks, refreshes Note-Conventions and registers new repos. If the vault was set up before the views, the graph colors or the project note's `Modules` and `Research` sections existed, it lists the missing ones and asks about them apart, so you can refuse them and still get the repairs. It never runs the SDD's own setup.
 
 `/setup-honeyspec` works in three steps and stops when one does not pass:
 
@@ -209,6 +210,14 @@ Running it again is safe: it skips what is done and picks up only what is new or
 When Claude writes or edits a note in the vault with its Write or Edit tool, the hook checks it: frontmatter, the `Back to` line, wikilinks instead of relative links, unique file names, that some note links to it, and that a ticket's status matches the spec's checklist. It tells the agent what to fix and does not block. Add `hook-mode: block` to the frontmatter of `_Hub/Note-Conventions.md` to make problems blocking.
 
 When a ticket's status changes to `done`, the same hook also asks the agent, once per session, to check whether the project note, the Hub notes it links to and the spec still describe the system. It also lists problems across the repo's notes: links that point nowhere, missing blockers and checklists that disagree with their tickets. This review never blocks, also with `hook-mode: block`.
+
+### Module notes
+
+A module note explains one part of the code: what it does, its main pieces and how it connects to the rest. It lives in the repo's `docs/modules/` and names the folders it covers in `code`.
+
+When a ticket is done, the hook tells the agent which of the folders it touched have no module note, and the agent asks you which ones deserve one. Nothing is written without a yes. A folder you decline goes in `no-module-note` in the project note and is not proposed again, until you take it off that list. `tests/**` declines everything under `tests`. Once a module note exists, the agent is asked to check it whenever a ticket touches its folders.
+
+When a whole feature is committed before its tickets are closed, the hook sees only the last commit and proposes only its folders.
 
 A second hook runs when a session starts and tells the agent which repos are out of the vault format. Both hooks are Node scripts that run on your machine, read the vault's files and send nothing over the network.
 

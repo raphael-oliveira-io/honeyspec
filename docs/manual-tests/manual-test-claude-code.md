@@ -56,6 +56,19 @@ Open a session in the test repo.
 
 - [ ] Commit everything. Add a link to a note that does not exist, `[[nowhere]]`, to the project note by hand. Then ask: "Set the first ticket to `done`, spec first, and quote what the hook told you."
   **Expected:** the agent quotes a done review that names the project note, the Hub notes it links to and the spec, and reports `[[nowhere]]`. It creates no new note. Remove the link afterwards.
+- [ ] Commit, then ask: "Add `src/greeting/index.js` with a function that says hello, and set the second ticket to `done`."
+  **Expected:** at the end, the agent asks whether `src/greeting` deserves a module note, and has not written one.
+- [ ] Say no.
+  **Expected:** `src/greeting` is in `no-module-note` in the project note. In a new session, a change in that folder and another ticket moved to `done` bring no proposal for it.
+- [ ] Take the folder off that list, repeat the change in a new session and say yes.
+  **Expected:** a note in `docs/modules/`, filled in from the code and linked under `## Modules` in the project note. The hook has nothing to fix.
+
+## 4b. Reviews and research
+
+- [ ] Commit, then run `/code-review` on the last commit, with the spec.
+  **Expected:** the report is saved as `<feature> - review <date>` beside the spec, word for word, and the spec links it under `## Reviews`.
+- [ ] Run `/research` on a small question about the project.
+  **Expected:** the note is in `docs/research/`, linked under `## Research` in the project note.
 
 ## 5. The session-start warning and the update
 

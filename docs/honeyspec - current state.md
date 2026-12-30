@@ -23,6 +23,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `graph.js`, `views.js` | What the graph and the views of a vault are missing |
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `check-obsidian-note.js` | Validates one note |
+| `modules.js` | Which module notes describe the code a ticket touched, and which touched folders have none |
 | `done-review.js`, `progress.js`, `links.js` | The done review, the comparison of a ticket with its spec's checklist, and what wikilinks point to |
 | `hook.js` | The note check for agents other than Claude Code: finds the files the agent wrote and runs the same check on each |
 | `vault-status.js` | Reports the state of each repo in the vault, and notices about its hidden files |
@@ -40,7 +41,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
 - A ticket does not record when its status changed, and a goal that spans projects has no note of its own (`status-history-and-epics`).
-- Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).
+- When every ticket of a feature is closed after the work is committed, the done review proposes module notes only for the last commit's folders ([[code-docs - spec]]).
 - Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
 - Only Matt Pocock's skills are supported (`other-sdds`, `observe-mode`).
 - Two gaps in how the skills read the vault format back: blockers in another repo and literal `Status:` lines (`read-side`).

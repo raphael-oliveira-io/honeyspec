@@ -26,5 +26,5 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 <!-- honeyspec:begin -->
 ### Obsidian vault
 
-This repo is part of the Honeyspec Hub Obsidian vault (`_Hub/Honeyspec Hub.md`). Specs and issues live in `docs/specs/`, not `.scratch/`, and every note follows `_Hub/Note-Conventions.md`. The "Obsidian format" sections in `docs/agents/` override the paths above.
+This repo is part of the Honeyspec Hub Obsidian vault (`_Hub/Honeyspec Hub.md`). Specs and issues live in `docs/specs/`, not `.scratch/`, and every note follows `_Hub/Note-Conventions.md`: read it before you create or edit a note. Research goes in `docs/research/`, as `docs/agents/domain.md` says. The "Obsidian format" sections in `docs/agents/` override the paths above.
 <!-- honeyspec:end -->
