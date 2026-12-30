@@ -87,6 +87,8 @@ With `npx skills`, take all the skills when it asks which ones. Then install Hon
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault).
 
+Outside Claude Code, the skills may ask their questions as plain text, with no buttons to pick from. The skill has not finished: it is waiting for you. Type your answer in the chat, and keep going until it says it is done. This applies to `setup-matt-pocock-skills` and to `setup-honeyspec`.
+
 The check runs when the agent writes a note with its editing tool. A note written by a shell command is not checked.
 
 - **Codex** skips a plugin's hooks until you trust them, and asks again when they change. In the desktop app, choose "Review hooks" in the composer or open Settings > Hooks. In the CLI, run `/hooks`.
@@ -178,7 +180,7 @@ Set up each repo with the SDD first, then run the vault setup from the vault fol
 
 **One repo** (the repo itself is the vault):
 
-1. In the repo, run `/setup-matt-pocock-skills`.
+1. In the repo, run `/setup-matt-pocock-skills` and answer its questions to the end. If the folder is not a git repo yet, run `git init -b main` in it first.
 2. In the same folder, run `/setup-honeyspec`.
 
 **Several repos** (a parent folder holds them and is the vault):

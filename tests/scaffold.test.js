@@ -65,6 +65,36 @@ test("a single-repo vault keeps _Hub as a plain folder and writes the vault rule
   assert.deepStrictEqual([read(repo, "CLAUDE.md"), read(repo, ".gitignore"), read(repo, "AGENTS.md"), read(repo, "_Hub", "Sys.md")], before);
 });
 
+test("a project folder that is not a git repo is refused, instead of becoming a vault of several repos", () => {
+  const repo = tmp();
+  makeRepo(repo);
+  const files = () => fs.readdirSync(repo, { recursive: true }).sort();
+  const before = files();
+  const hub = run("scaffold.js", ...hubArgs(repo));
+  assert.strictEqual(hub.status, 1);
+  assert.match(hub.stderr, /git init -b main/);
+  assert.deepStrictEqual(files(), before);
+
+  // In a subfolder of another repo, git init would nest a repo, so the advice is to go to that repo's root.
+  const outer = tmp();
+  fs.mkdirSync(path.join(outer, ".git"));
+  makeRepo(path.join(outer, "app"));
+  const nested = run("scaffold.js", ...hubArgs(path.join(outer, "app")));
+  assert.strictEqual(nested.status, 1);
+  assert.match(nested.stderr, /subfolder of the git repo/);
+  assert.doesNotMatch(nested.stderr, /git init/);
+
+  // A Hub made before the SDD's config was there does not let the project through either.
+  const vault = tmp();
+  assert.strictEqual(run("scaffold.js", ...hubArgs(vault)).status, 0);
+  for (const folder of [".", "./"]) {
+    const r = run("scaffold.js", "project", "--vault", vault, "--repo", "App", "--project", "app", "--feature", "f", "--folder", folder);
+    assert.strictEqual(r.status, 1);
+    assert.match(r.stderr, /git init -b main/);
+  }
+  assert.ok(!fs.existsSync(path.join(vault, "docs")));
+});
+
 test("a repo that has only AGENTS.md gets a CLAUDE.md that imports it, because the vault's CLAUDE.md would hide it", () => {
   const vault = tmp();
   makeRepo(path.join(vault, "api"));
