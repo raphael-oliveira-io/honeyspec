@@ -58,16 +58,22 @@ The hook only reads and warns. The agent makes the change, and the user decides 
   - every ticket file in the feature's tickets folder is closed, listed in the spec or not;
   - every ticket linked in `## Tickets` exists and is closed, ticked or not;
   - `## Tickets` has no unticked item without a link.
-- **When:** a ticket goes from open to any closed status, `wontfix` included, and its spec is ready to close but still open. Once per spec in one tool call.
-- **Ask instead:** when every ticket is `wontfix`, or when the spec is `needs-triage` or `needs-info`, the agent asks the user and changes nothing.
-- **Reopening:** when a ticket becomes open against `HEAD`, new files included, and its spec is `done`, the agent sets the spec to `ready-for-agent`. For a `wontfix` spec it asks the user.
+- **Everything dropped** is a separate case: the same conditions, except that every ticket is `wontfix`. The spec is then not ready to close, and the agent asks the user.
+- **When:** a ticket goes from open to any closed status, `resolved` and `wontfix` included, and its spec is still open and either ready to close or with everything dropped. Once per spec in one tool call.
+- **Only the closing message** comes when the ticket became `resolved` or `wontfix`: no unfinished points, no notes to check, no sweep. ADR 0002 keeps the done review out of `wontfix`, and this does not change it: the closing message is about the spec, not about whether notes still describe the code.
+- **Ask instead:** when everything was dropped, or when the spec is `needs-triage` or `needs-info`, the agent asks the user and changes nothing.
+- **Reopening:** when a ticket becomes open and its spec is `done`, the agent sets the spec to `ready-for-agent`. For a `wontfix` spec it asks the user. A ticket becomes open in two cases:
+  - it is closed at `HEAD` and open now;
+  - `HEAD` does not have it, and this is the first write of it that the hook sees in the session. The hook marks every ticket write for this. Without the mark, each edit to a ticket not committed yet would look like a new ticket, and an agent that sets the spec to `done` and then ticks the last criteria would be told to reopen it.
+
+  The message comes at most once per ticket per session, for the same reason.
 - **Only ticket writes are checked.** The block edits the spec first and the ticket after, so checking the spec's own write would warn about correct work.
 - **Other specs of the repo** come in the sweep, in both directions, grouped in one line per case (close, ask, reopen), after the checklists and before the links. Grouping keeps a vault with many old specs from using up the sweep's limit. The written ticket's own spec is left out of it.
 - **The Stage column** of the project note is mentioned in the message and in the block, but never checked: each vault writes it in its own way.
 
 ### The message
 
-Everything goes in the done review, in this order: what is unfinished, closing the spec, notes to check, sweep. `<done>` and `<open>` come from the profile. `[[X]]` is the ticket, `[[S]]` the spec and `[[P]]` the project note. The part about the row is left out when there is no project note.
+When a ticket becomes `done`, everything goes in the done review, in this order: what is unfinished, closing the spec, notes to check, sweep. For `resolved` and `wontfix` the closing message comes alone, and so does the reopening message. `<done>` and `<open>` come from the profile. `[[X]]` is the ticket, `[[S]]` the spec and `[[P]]` the project note. The `wontfix` in the texts is the ticket's status as written, not a fixed word. The part about the row is left out when there is no project note.
 
 | Case | Text |
 |---|---|
@@ -86,8 +92,8 @@ When several closing cases apply, the order is: all `wontfix`, spec in triage, u
 - **`done-review` gains `unfinished: true`**, which switches on the criteria and blocker checks.
 - **A new rule, `spec-status`**, switches on closing and reopening: `{ "done": "done", "open": "ready-for-agent", "ask": ["needs-triage", "needs-info"] }`.
 - Both use the `done` and `closed` lists that `ticket-progress` already has. Without them the hook does nothing new.
-- **The block gains** three instructions: tick an issue's acceptance criteria as each one is verified, before setting it to `done`, and never tick one that is not met; set the spec to `done` when its last ticket closes; set it back to `ready-for-agent` when a ticket is added or reopened. Existing repos then show an outdated block until `update-vault` runs.
-- **The glossary gains "Closed":** a ticket that needs no more work, finished (`done`, `resolved`) or dropped (`wontfix`).
+- **The block gains** three instructions: tick an issue's acceptance criteria as each one is verified, before setting it to `done`, and never tick one that is not met; set the spec to `done` when its last ticket closes, but ask the user first when every ticket is `wontfix` or the spec is `needs-triage` or `needs-info`; set it back to `ready-for-agent` when a ticket is added or reopened. Existing repos then show an outdated block until `update-vault` runs.
+- **The glossary gains "Closed":** a ticket that needs no more work, finished (`done`, `resolved`) or dropped (`wontfix`). In the profile that is the `done` and `closed` lists together, and `closed` alone holds the dropped ones.
 
 ## Testing Decisions
 
@@ -102,7 +108,7 @@ When several closing cases apply, the order is: all `wontfix`, spec in triage, u
 Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an agent answered in Raphael's place, in two rounds, after reading the code and trying cases on a copy of the example vault. Raphael has not confirmed them yet.
 
 > [!decision] The two that matter most
-> **Who closes the spec?** The agent, without asking, when at least one ticket is done and none is open. ADR 0002 allows it: the status only sums up what was already decided on the tickets.
+> **Who closes the spec?** The agent, without asking, when at least one ticket is done and none is open, unless the spec is still in triage. ADR 0002 allows it: the status only sums up what was already decided on the tickets.
 >
 > **What if a criterion is not met?** The ticket may stay `done`. The hook warns once and the agent tells the user. It never refuses the status.
 
@@ -129,6 +135,7 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 ## Further Notes
 
 - **Limits:** the hook does not see files written by a shell command, or notes in a worktree outside the vault. The sweep finds those specs at the next done ticket.
+- An open ticket that was written in an earlier session and never committed counts as new at its first write in the next one, so it can give one reopening message too many.
 - A repo that renamed its triage labels gets the direct text instead of the question.
 - ADR 0004 gives `status-history` to tickets only, partly because specs rarely change status. This spec makes them change a little more. `git log` still has the dates.
 - **Order:** build it after the `done-review` and `read-side` branches are merged. They change the same hook and block. Releasing the three together makes users update their blocks once.
@@ -139,6 +146,6 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 **Status:** none done → **next: 01**
 
-- [ ] [[closing-work-01-unfinished-ticket-warning|01-unfinished-ticket-warning]] · `ready-for-agent` · blocked by done-review 01, read-side 01
+- [ ] [[closing-work-01-unfinished-ticket-warning|01-unfinished-ticket-warning]] · `ready-for-agent` · blocked by done-review 01 and 02, read-side 01
 - [ ] [[closing-work-02-close-finished-spec|02-close-finished-spec]] · `ready-for-agent` · blocked by 01
 - [ ] [[closing-work-03-reopen-and-sweep-specs|03-reopen-and-sweep-specs]] · `ready-for-agent` · blocked by 02, done-review 02

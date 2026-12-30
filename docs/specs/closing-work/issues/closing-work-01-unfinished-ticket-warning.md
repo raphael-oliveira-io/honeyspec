@@ -5,7 +5,7 @@ tags: [ticket, honeyspec]
 created: 2026-12-30
 feature: closing-work
 status: ready-for-agent
-blocked-by: ["[[done-review-01-done-reminder]]", "[[read-side-01-read-rules-in-block]]"]
+blocked-by: ["[[done-review-01-done-reminder]]", "[[done-review-02-repo-sweep]]", "[[read-side-01-read-rules-in-block]]"]
 ---
 # 01: Warn when a done ticket looks unfinished
 
