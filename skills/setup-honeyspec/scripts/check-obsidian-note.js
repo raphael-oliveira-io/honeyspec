@@ -29,6 +29,7 @@ const { ticketProgress } = require("./progress");
 const { doneReview, sweepText } = require("./done-review");
 const { historyWarning } = require("./status-history");
 const { proposalText } = require("./modules");
+const { linesOf, fenced, labelLine } = require("./lines");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
 // What the core note types need besides that. An epic lists the features that serve it, and a module note the folders it covers.
@@ -154,7 +155,40 @@ function check(filePath) {
     if (progress?.problems.length) warning(`Update the checklist in [[${progress.spec}]] in the same change (and the "**Status:** … → **next: NN**" line).`);
   }
 
+  // Profile rule: fields the SDD's skills know as body lines (`Status: claimed`) are kept in the frontmatter only.
+  if (props && (rules["frontmatter-only"] || []).includes(noteType)) {
+    for (const t of bodyFields(text, props, noteType, profile)) warning(t);
+  }
+
   return { vault, rel, problems, block: conventions.get("hook-mode") === "block", props, profile, notes };
+}
+
+// Whether a body line holds nothing but a value the frontmatter can hold. A line with a remark stays: the conversion of
+// existing files leaves those on purpose.
+const PLAIN_VALUE = {
+  status: (value) => /^[\w-]+$/.test(statusWord(value)),
+  "blocked-by": (value) => /^none\b(\s*[-–—(].*)?\.?$/i.test(value) ||
+    value.replace(/\.$/, "").split(/\s*,\s*|\s+and\s+/).every((v) => /^(\[\[[^\]]+\]\]|`?#?\d+`?|`?[\w-]*\d+-[\w-]+(\.md)?`?)$/.test(v)),
+};
+
+// The body lines, above the first section, that repeat a field this note type has in its frontmatter. The profile's
+// `existing.lines` says how the SDD writes each one. Lower down, such a line may be about anything.
+function bodyFields(text, props, noteType, profile) {
+  const lines = linesOf(text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, ""));
+  const code = fenced(lines);
+  const section = lines.findIndex((l, i) => !code[i] && /^#{2,6}\s/.test(l));
+  const out = [];
+  for (const [field, { label }] of Object.entries(profile.existing?.lines || {})) {
+    if (!(profile.fields?.[noteType] || []).includes(field)) continue;
+    const line = labelLine(lines, code, section === -1 ? lines.length : section, label);
+    // "**Status: claimed**" leaves the closing stars in the value.
+    const value = line?.value.replace(/^\*\*|\*\*$/g, "");
+    if (!value || !PLAIN_VALUE[field]?.(value)) continue;
+    const now = props.has(field) ? `${field}: ${props.get(field)}` : `it has no ${field}: yet`;
+    out.push(`The body has "${label}: ${value}", but only the frontmatter counts (${now}). If you just set that line, put its value in the frontmatter first; then remove the line.` +
+      (field === "status" && noteType === "ticket" ? " If the status changes, update the spec's checklist too." : ""));
+  }
+  return out;
 }
 
 // What a note check tells the agent about one written file: { file, msg, title, hasError, block, drift, done },

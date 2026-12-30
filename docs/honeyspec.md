@@ -22,7 +22,7 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | observe-mode | done | [[observe-mode - spec]] |
 | other-agents | ready-for-agent | [[other-agents - spec]] |
 | other-sdds | needs-triage | [[other-sdds - spec]] |
-| read-side | needs-triage | [[read-side - spec]] |
+| read-side | done | [[read-side - spec]] |
 | repo-drift | done | [[repo-drift - spec]] |
 | status-history-and-epics | done | [[status-history-and-epics - spec]] |
 

@@ -34,6 +34,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `hide.js`, `notes.js` | What hiding covers and records, and what counts as a note |
 | `migrate.js` | Renames what the plugin wrote under its old name, sdd-vault |
 | `rules.js` | Where the vault rules go, `CLAUDE.md` or `AGENTS.md`, and what is wrong with them |
+| `lines.js` | Reading a note line by line, for the note check and the conversion |
 | `profile.js`, `vault.js`, `session-start.js` | Profile loading, shared vault logic, session-start warning |
 
 - **Profiles**, in `skills/setup-honeyspec/profiles/`. `mattpocock` steers the SDD and `speckit` observes it ([[honeyspec-0007-steer-and-observe-modes|0007]]). `custom` is for any other SDD, with the vault's own `_Hub/profile.json`. Each has: what "configured" means, extra frontmatter fields, hook rules, blocks and templates.
@@ -45,7 +46,6 @@ Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
 - When every ticket of a feature is closed after the work is committed, the done review proposes module notes only for the last commit's folders ([[code-docs - spec]]).
 - Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
-- Two gaps in how the skills read the vault format back: blockers in another repo and literal `Status:` lines (`read-side`).
 
 ## Notes not in the vault format yet
 
