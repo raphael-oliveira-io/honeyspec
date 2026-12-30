@@ -6,7 +6,7 @@
       "required": ["setup-matt-pocock-skills", "grill-with-docs", "domain-modeling", "to-spec", "to-tickets", "implement"],
       "dir": ".claude/skills",
       "installDir": ".agents/skills",
-      "anyAgentDirs": [".agents/skills", ".claude/skills", ".gemini/skills", ".opencode/skills"],
+      "anyAgentDirs": [".agents/skills", ".claude/skills", ".gemini/skills", ".opencode/skills", ".github/skills"],
       "plugin": "mattpocock-skills"
     },
     "files": ["docs/agents/issue-tracker.md", "docs/agents/domain.md"],
@@ -16,7 +16,7 @@
     },
     "steps": {
       "install": "Install Matt Pocock's skills: `npx skills add mattpocock/skills` in this repo, then copy .agents/skills/ to .claude/skills/ (or install the mattpocock-skills plugin).",
-      "installAnyAgent": "Install Matt Pocock's skills: `npx skills add mattpocock/skills` in this repo.",
+      "installAnyAgent": "Install Matt Pocock's skills. In Codex: `codex plugin marketplace add mattpocock/skills`, then `codex plugin add mattpocock-skills@mattpocock`, and open a new session. In any other agent: `npx skills add mattpocock/skills` in this repo.",
       "copy": "Copy .agents/skills/ to .claude/skills/ in this repo (Claude Code does not read .agents/).",
       "configure": "Open a session of your agent inside this repo and run the `setup-matt-pocock-skills` skill (`/setup-matt-pocock-skills` in Claude Code)"
     },

@@ -257,3 +257,41 @@ test("Antigravity: a good note, a file that is no note, a file outside a vault a
   assert.deepStrictEqual(antigravity("write_file", write(outside, "x.md", "no frontmatter")), {});
   assert.deepStrictEqual(antigravity("edit_file", bad, { error: "Target not found" }), {});
 });
+
+// Copilot's inputs: the CLI's as captured from a session of 1.0.129, VS Code's from its SDK's types.
+function copilot(input) {
+  const r = spawnSync(process.execPath, [AGENT_HOOK, "copilot"], { input: JSON.stringify(input), encoding: "utf8" });
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stderr, "");
+  return JSON.parse(r.stdout);
+}
+
+test("Copilot: a bad note gets the problems Claude Code gets, in every shape its tools send", () => {
+  for (const extra of ["sdd: mattpocock\n", "sdd: mattpocock\nhook-mode: block\n"]) {
+    const vault = makeVault(extra);
+    const rel = "repo-a/docs/bad.md";
+    const file = write(vault, rel, "# Bad\n");
+    const expected = { additionalContext: spawnSync(process.execPath, [HOOK, file], { encoding: "utf8" }).stdout };
+    const patch = `*** Begin Patch\n*** Add File: ${rel}\n+# Bad\n*** End Patch\n`;
+    const cli = { hook_event_name: "PostToolUse", session_id: "s", cwd: vault };
+    assert.deepStrictEqual(copilot({ ...cli, tool_name: "Write", tool_input: { path: rel, file_text: "# Bad\n" } }), expected);
+    assert.deepStrictEqual(copilot({ ...cli, tool_name: "Edit", tool_input: { path: file, old_str: "a", new_str: "b" } }), expected);
+    assert.deepStrictEqual(copilot({ ...cli, tool_name: "Edit", tool_input: patch }), expected);
+    const vscode = { sessionId: "s", workingDirectory: vault };
+    assert.deepStrictEqual(copilot({ ...vscode, toolName: "create", toolArgs: { path: rel } }), expected);
+    assert.deepStrictEqual(copilot({ ...vscode, toolName: "edit", toolArgs: JSON.stringify({ path: file }) }), expected);
+    assert.deepStrictEqual(copilot({ ...vscode, toolName: "apply_patch", toolArgs: patch }), expected);
+  }
+});
+
+test("Copilot: a good note, a file that is no note, a file outside a vault and a file only read get {}", () => {
+  const vault = makeVault();
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-out-"));
+  const bad = write(vault, "repo-a/docs/bad.md", "# Bad\n");
+  const send = (tool, file) => copilot({ session_id: "s", cwd: vault, tool_name: tool, tool_input: { path: file } });
+  assert.deepStrictEqual(send("Edit", "repo-a/GLOSSARY.md"), {});
+  assert.deepStrictEqual(send("Write", write(vault, "repo-a/src/a.js", "1\n")), {});
+  assert.deepStrictEqual(send("Write", write(outside, "x.md", "no frontmatter")), {});
+  assert.deepStrictEqual(copilot({ sessionId: "s", workingDirectory: vault, toolName: "view", toolArgs: { path: bad } }), {});
+  assert.deepStrictEqual(copilot({}), {});
+});

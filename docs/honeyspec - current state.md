@@ -14,7 +14,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 - **Two skills.** `setup-honeyspec` sets up a vault, one repo at a time. `update-vault` finds every repo that drifted from the vault format and fixes them in one pass.
 - **Two hooks**, declared in `hooks/hooks.json`. After a `Write` or `Edit`, `check-obsidian-note.js` checks the note. At session start, `session-start.js` lists the repos that are out of the vault format. Outside a vault both do nothing.
-- **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`, and **Antigravity CLI** through `.antigravity-plugin/plugin.json` and the root `hooks.json`.
+- **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`, and **Antigravity CLI** through `.antigravity-plugin/plugin.json` and the root `hooks.json`. **GitHub Copilot** runs them through `.plugin/plugin.json`, which holds its hooks.
 - **Scripts**, in `skills/setup-honeyspec/scripts/`, plain Node 22 with no dependencies:
 
 | Script | Job |

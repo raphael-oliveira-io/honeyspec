@@ -103,7 +103,7 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
     - prints problems and exits 0, or 1 when `hook-mode: block` and there is an error.
 - **Recording the choice** (next version). Note-Conventions gains `validation: [pre-commit]`, or an empty list. The setup asks once per vault, then runs `install` for each repo.
 - **Validation drift** (next version). `vault-status` reports a repo where the chosen hook is missing or its copy of the scripts is old. `update-vault` fixes it by running `install`.
-- **README.** It lists Claude Code, the Codex app and Antigravity CLI as tested, and the other agents, Gemini CLI included, as expected through `npx skills` with no automatic check.
+- **README.** It lists Claude Code, the Codex app and Antigravity CLI as tested, GitHub Copilot as packaged but not yet tested with a real account, and the other agents, Gemini CLI included, as expected through `npx skills` with no automatic check.
 
 ## Testing Decisions
 
@@ -131,7 +131,8 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 
 ## Out of Scope
 
-- Hooks for agents other than Claude Code, Codex and Antigravity CLI.
+- Hooks for agents other than Claude Code, Codex, Antigravity CLI and GitHub Copilot ([[other-agents-12-copilot-package|ticket 12]]).
+- The note check in VS Code's deprecated Local harness.
 - A Gemini CLI extension.
 - Writing `GEMINI.md` or any agent's context settings.
 - Relying on a file above a repo's git root for sessions inside the repo.
@@ -159,3 +160,4 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
 - [x] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `done`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human`
+- [ ] [[other-agents-12-copilot-package|12-copilot-package]] · `ready-for-human` · waits for a test with a real account

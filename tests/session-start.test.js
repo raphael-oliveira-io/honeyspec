@@ -47,6 +47,21 @@ test("Antigravity gets the warning in injectSteps, also when only workspacePaths
   assert.deepStrictEqual(JSON.parse(start({ workspacePaths: [path.join(vault, "web")] })), {});
 });
 
+test("Copilot gets the warning in a top-level additionalContext, from the CLI and from VS Code", () => {
+  const vault = makeVault("api", "web");
+  dropBlock(path.join(vault, "api", "docs", "agents", "domain.md"));
+  const start = (input) => {
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, "session-start.js"), "copilot"], { input: JSON.stringify(input), encoding: "utf8" });
+    assert.strictEqual(r.status, 0);
+    return r.stdout;
+  };
+  const api = path.join(vault, "api");
+  const expected = { additionalContext: sessionStart(api).context };
+  assert.deepStrictEqual(JSON.parse(start({ hook_event_name: "SessionStart", cwd: api })), expected);
+  assert.deepStrictEqual(JSON.parse(start({ sessionId: "s", workingDirectory: api })), expected);
+  assert.strictEqual(start({ cwd: path.join(vault, "web") }), "");
+});
+
 test("a session inside a repo without the SDD gets the SDD's missing steps", () => {
   const vault = makeVault("api");
   fs.mkdirSync(path.join(vault, "bare", ".git"), { recursive: true });
