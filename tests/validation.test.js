@@ -248,7 +248,7 @@ test("a hook with Windows line endings keeps every byte of its content", () => {
     assert.match(install(vault), /^api: installed$/m);
     const hook = read(hookOf(repo));
     assert.ok(hook.startsWith(own.split("\n")[0]), JSON.stringify(hook));
-    assert.strictEqual(hook.replace(/\n?# honeyspec:begin\n.*\n# honeyspec:end\n/, "").trimEnd(), own.trimEnd());
+    assert.strictEqual(hook.replace(/# honeyspec:begin\n.*\n# honeyspec:end\n/, "").trimEnd(), own.trimEnd());
     assert.match(install(vault), /^api: already installed$/m);
   }
 });
