@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: code-docs
-status: ready-for-agent
+status: done
 blocked-by: []
 ---
 # 01: Module note and project-note sections
@@ -19,9 +19,9 @@ Back to [[code-docs - spec]]
 
 See [[code-docs - spec|the spec]] and its grill decisions.
 
-- [ ] A new project note has `## Modules`, `## Research` and `no-module-note`
-- [ ] The module template exists with the agreed shape
-- [ ] A module note without `code`, or with `code: []`, is reported
-- [ ] A module note that no note links to gets the incoming-link warning
-- [ ] Note-Conventions names the new note types and where module notes go
-- [ ] A complete, linked module note passes in silence
+- [x] A new project note has `## Modules`, `## Research` and `no-module-note`
+- [x] The module template exists with the agreed shape
+- [x] A module note without `code`, or with `code: []`, is reported
+- [x] A module note that no note links to gets the incoming-link warning
+- [x] Note-Conventions names the new note types and where module notes go
+- [x] A complete, linked module note passes in silence

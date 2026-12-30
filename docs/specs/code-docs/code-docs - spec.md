@@ -171,9 +171,9 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 
 ## Tickets
 
-**Status:** none done → **next: 01**
+**Status:** 01 done → **next: 02**
 
-- [ ] [[code-docs-01-module-note-and-project-sections|01-module-note-and-project-sections]] · `ready-for-agent`
+- [x] [[code-docs-01-module-note-and-project-sections|01-module-note-and-project-sections]] · `done`
 - [ ] [[code-docs-02-module-proposal-in-done-review|02-module-proposal-in-done-review]] · `ready-for-agent` · blocked by 01, done-review 01
 - [ ] [[code-docs-03-research-notes|03-research-notes]] · `ready-for-agent` · blocked by 01
 - [ ] [[code-docs-04-review-notes-and-pr-links|04-review-notes-and-pr-links]] · `ready-for-agent`

@@ -3,6 +3,7 @@ note-type: project
 project: {{PROJECT}}
 created: {{DATE}}
 tags: [project, {{PROJECT}}]
+no-module-note: []
 ---
 # {{REPO}}
 
@@ -21,6 +22,10 @@ Back to [[{{SYSTEM}}]] · [[Architecture]]
 - Project glossary: `{{GLOSSARY}}.md`, written during the grilling
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]
+
+## Modules
+
+## Research
 
 ## Views
 

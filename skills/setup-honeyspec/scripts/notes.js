@@ -32,6 +32,9 @@ const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[
 
 const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 
+// The items of a list in the frontmatter, written as [a, "b"], as one item per line or as a single value.
+const listOf = (value) => (value || "").replace(/^\[|\]$/g, "").split(",").map((v) => unquote(v.trim())).filter(Boolean);
+
 // The names, in lower case and without .md, that the profile's SDD gives a glossary.
 function glossaryNames(profile) {
   const names = [...(profile?.validation?.glossary?.names || []), ...(profile?.rules?.["unique-name-exceptions"] || [])];
@@ -52,4 +55,4 @@ function holdsNotes(dir, profile) {
     (e.isDirectory() ? holdsNotes(path.join(dir, e.name), profile) : isNote(path.join(dir, e.name), profile)));
 }
 
-module.exports = { IGNORED_DIRS, cleanText, readNote, statusWord, unquote, frontmatter, isNote, holdsNotes };
+module.exports = { IGNORED_DIRS, cleanText, readNote, statusWord, unquote, listOf, frontmatter, isNote, holdsNotes };

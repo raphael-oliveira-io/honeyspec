@@ -18,16 +18,18 @@ const os = require("os");
 const path = require("path");
 const { loadProfile } = require("./profile");
 const { findVault } = require("./vault");
-const { readNote, frontmatter, statusWord } = require("./notes");
+const { readNote, frontmatter, listOf, statusWord } = require("./notes");
 const { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo } = require("./links");
 const { driftWarning } = require("./vault-status");
 const { ticketProgress } = require("./progress");
 const { doneReview, sweepText } = require("./done-review");
 
 const REQUIRED = ["note-type", "project", "tags", "created"];
+// What the core note types need besides that. A module note names the folders it covers.
+const REQUIRED_BY_TYPE = { module: ["code"] };
 
 // The frontmatter fields a note of this type needs: the core ones and the profile's.
-const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
+const requiredFields = (profile, noteType) => [...REQUIRED, ...(REQUIRED_BY_TYPE[noteType] || []), ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
 
@@ -72,7 +74,7 @@ function check(filePath) {
   } else {
     noteType = (props.get("note-type") || "").split(/\s/)[0];
     tags = props.get("tags") || "";
-    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k));
+    const missing = requiredFields(profile, noteType).filter((k) => !props.has(k) || (k === "code" && !listOf(props.get(k)).length));
     if (missing.length) error(`Frontmatter is missing: ${missing.join(", ")}${noteType ? ` (note-type: ${noteType})` : ""}.`);
     const created = props.get("created");
     if (created && !/^\d{4}-\d{2}-\d{2}$/.test(created)) error(`'created' must be YYYY-MM-DD (it is '${created}').`);
