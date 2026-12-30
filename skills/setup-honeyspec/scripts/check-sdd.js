@@ -11,8 +11,8 @@
 
 const fs = require("fs");
 const path = require("path");
-const { loadProfile } = require("./profile");
-const { detectGlossary, enclosingRepo, realPath } = require("./vault");
+const { loadProfile, CUSTOM } = require("./profile");
+const { detectGlossary, enclosingRepo, findVault, realPath } = require("./vault");
 
 function arg(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -22,7 +22,7 @@ function arg(name) {
 // The SDD check for one repo: { ok, steps, found, glossary }, or with steps to do, hasSkills: whether only the SDD's own setup is missing. Reads files only. The skills may also come from a plugin
 // or, outside Claude Code, be installed for the user, which the repo does not show: skillsLoaded says so ("yes" or
 // "no"), and without it `ask` is set.
-// agent is "claude" (the default) or "other".
+// agent is "claude" (the default) or "other". A profile without `skills`, as in observe mode, is checked by its files only.
 function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   const v = profile.validation;
   const skills = v.skills;
@@ -33,9 +33,10 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   let ask = false;
 
   const claude = agent !== "other";
-  const dirs = claude ? [skills.dir] : (skills.anyAgentDirs || [skills.dir]);
+  const dirs = !skills ? [] : claude ? [skills.dir] : (skills.anyAgentDirs || [skills.dir]);
   const dir = dirs.find((d) => hasAll(path.join(repo, d)));
-  if (dir) found.push(`skills in ${dir}/`);
+  if (!skills) { /* nothing to look for */ }
+  else if (dir) found.push(`skills in ${dir}/`);
   else if (!claude && skillsLoaded === "yes") found.push("skills available in the session");
   else if (skills.plugin && skillsLoaded === "yes") found.push(`skills from the ${skills.plugin} plugin`);
   else if (claude && skills.installDir && hasAll(path.join(repo, skills.installDir))) {
@@ -56,7 +57,7 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
   if (missingFiles.length || !hasBlock) {
     const what = [...missingFiles, ...(hasBlock ? [] : [`the '${block.heading}' block in ${block.files.join(" or ")}`])];
     steps.push(`${v.steps.configure} (missing: ${what.join(", ")}).`);
-  } else found.push(`${v.files.join(", ")} and the config block`);
+  } else found.push(v.files.join(", ") + (block ? " and the config block" : ""));
 
   if (steps.length) return { ok: false, ask, hasSkills, steps, found };
   return { ok: true, steps, found, glossary: detectGlossary(repo, v.glossary) };
@@ -77,7 +78,10 @@ function gitAdvice(repo, configured) {
 
 function main() {
   if (!arg("sdd") || !arg("repo")) { console.error("Usage: check-sdd.js --sdd <profile id> --repo <dir> [--agent claude|other] [--skills-loaded yes|no]"); return 1; }
-  const profile = loadProfile(arg("sdd"));
+  // The custom profile is the vault's.
+  const vault = arg("sdd") === CUSTOM ? findVault(arg("repo")) : null;
+  const profile = loadProfile(arg("sdd"), vault || path.resolve(arg("repo")));
+  if (!profile && arg("sdd") === CUSTOM) { console.error("No usable _Hub/profile.json in this vault. On the first setup of a vault the hub scaffold writes it, and checks the repo itself."); return 1; }
   if (!profile) { console.error(`No profile '${arg("sdd")}'. Run profile.js to list them.`); return 1; }
   const repo = path.resolve(arg("repo"));
   if (!fs.existsSync(repo)) { console.error(`${repo} does not exist. Check the --repo path.`); return 1; }
@@ -99,7 +103,10 @@ function main() {
     return 2;
   }
   if (!r.ok) {
-    console.log(r.hasSkills
+    // An SDD without `skills` in its profile is only looked for by its files, so nothing says that it is installed.
+    console.log(!profile.validation.skills
+      ? `${profile.name} is not set up in ${repo}. Do this, then run the setup-honeyspec skill again:`
+      : r.hasSkills
       ? `The ${profile.name} skills are installed: do not install them again. What is missing is their own setup, which has not been finished in ${repo}. Do this, then run the setup-honeyspec skill again:`
       : `The ${profile.name} skills are not installed where this agent reads them in ${repo}. Do these steps, then run the setup-honeyspec skill again:`);
     r.steps.forEach((s, n) => console.log(`  ${n + 1}. ${s}`));
@@ -107,7 +114,7 @@ function main() {
     return 1;
   }
   console.log(`${profile.name} is configured in ${repo} (${r.found.join("; ")}).`);
-  console.log(`glossary: ${r.glossary}`);
+  if (r.glossary) console.log(`glossary: ${r.glossary}`);
   if (!isRepo) console.log(gitAdvice(repo, true));
   return 0;
 }

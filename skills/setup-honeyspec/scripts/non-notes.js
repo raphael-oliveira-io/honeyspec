@@ -71,7 +71,7 @@ const single = rel === ".";
 const where = single ? "this repo" : rel;
 const keep = (a.keep || "").split(",").map((f) => f.trim()).filter(Boolean);
 const sdd = vaultSdd(vault);
-const plan = () => planHide(repoDir, single, keep, sdd && loadProfile(sdd));
+const plan = () => planHide(repoDir, single, keep, sdd && loadProfile(sdd, vault));
 
 // "list" changes nothing, so a vault still under the plugin's old name is renamed only by the commands that write.
 if (cmd !== "list") migrateVault(vault);

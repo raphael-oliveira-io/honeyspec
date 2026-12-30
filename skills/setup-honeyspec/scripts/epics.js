@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const { fill, walk } = require("./vault");
 const { withoutFences } = require("./links");
+const { observes } = require("./profile");
 
 const HUB_TEMPLATES = path.join(__dirname, "..", "templates", "hub");
 const TEMPLATE = path.join("_Hub", "templates", "Epic template.md");
@@ -14,10 +15,16 @@ const epicsIntro = (single) => (single
   ? "An epic is a goal that spans two or more projects, so a vault with one repo has none."
   : "Goals that span two or more projects. Each epic links the specs that serve it.");
 
-// The part of the epic template that shows the profile's epic view, or "" when the profile has none.
-function epicProgress(profile) {
-  const v = profile["epic-view"];
-  return v ? `\n## Progress\n\n![[${v.file}#${v.view}]]` : "";
+// What the epic template says for this profile: how to name a feature in `features`, what to link under "## Specs", and the
+// part that shows the profile's epic view, "" when it has none. In observe mode a feature goes by its index note, which
+// has the project in its name, because two repos can both have a feature 001-login.
+function epicVars(profile) {
+  const v = profile["epic-view"], observed = observes(profile);
+  return {
+    EPIC_FEATURE: observed ? "<project> - <feature>" : "<feature-slug>",
+    EPIC_SPEC: observed ? "<project> - <feature>" : "<feature-slug> - spec",
+    EPIC_PROGRESS: v ? `\n## Progress\n\n![[${v.file}#${v.view}]]` : "",
+  };
 }
 
 // The profile's views that this vault gets, as paths under the profile's views/. The epic view is only for several repos.
@@ -30,7 +37,7 @@ function planEpics(vault, profile, entry) {
   const out = {};
   const file = path.join(vault, TEMPLATE);
   if (!fs.existsSync(file)) {
-    const vars = { SYSTEM: entry.replace(/\.md$/, ""), EPIC_PROGRESS: epicProgress(profile) };
+    const vars = { SYSTEM: entry.replace(/\.md$/, ""), ...epicVars(profile) };
     out.template = { file, text: fill(fs.readFileSync(path.join(HUB_TEMPLATES, TEMPLATE), "utf8"), vars) };
   }
   const note = path.join(vault, "_Hub", entry);
@@ -50,4 +57,4 @@ function applyEpics({ template, section }) {
   fs.writeFileSync(section.file, [text.trimEnd(), "## Epics", epicsIntro(false)].join(eol + eol) + eol);
 }
 
-module.exports = { planEpics, applyEpics, TEMPLATE, epicsIntro, epicProgress, vaultViews };
+module.exports = { planEpics, applyEpics, TEMPLATE, epicsIntro, epicVars, vaultViews };

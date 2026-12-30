@@ -12,7 +12,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 ## What it does today
 
-- **Two skills.** `setup-honeyspec` sets up a vault, one repo at a time. `update-vault` finds every repo that drifted from the vault format and fixes them in one pass.
+- **Skills.** `setup-honeyspec` sets up a vault, one repo at a time. `update-vault` finds every repo that drifted from the vault format and fixes them in one pass. `convert-existing` brings files written before the setup into the format. `update-index` writes the index notes of an SDD in observe mode.
 - **Two hooks**, declared in `hooks/hooks.json`. After a `Write` or `Edit`, `check-obsidian-note.js` checks the note. When the write moves a ticket to `done`, it also gives a done review: the notes that may now be wrong, and the problems across the repo's notes. When a ticket's status changed and its `status-history` does not end with it, it gives the item to add. At session start, `session-start.js` lists the repos that are out of the vault format. Outside a vault both do nothing.
 - **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`, and **Antigravity CLI** through `.antigravity-plugin/plugin.json` and the root `hooks.json`. **GitHub Copilot** runs them through `.plugin/plugin.json`, which holds its hooks.
 - **Scripts**, in `skills/setup-honeyspec/scripts/`, plain Node 22 with no dependencies:
@@ -22,6 +22,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `scaffold.js` | Creates the Hub and project notes, the Bases views and the graph's look and colours, writes the marked blocks, registers the repo. Its `views` mode adds missing views, colours and epic parts to an existing vault. While Obsidian has the graph tab open it holds the graph's changes, because the tab would write its old settings back |
 | `graph.js`, `views.js` | What the graph and the views of a vault are missing |
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
+| `indexes.js`, `index-notes.js` | What the index notes of an observe-mode repo should hold, and the command that writes them |
 | `check-obsidian-note.js` | Validates one note |
 | `done-review.js`, `progress.js`, `links.js` | The done review, the comparison of a ticket with its spec's checklist, and what wikilinks point to |
 | `status-history.js` | The check that a changed status was added to the ticket's history |
@@ -34,7 +35,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `rules.js` | Where the vault rules go, `CLAUDE.md` or `AGENTS.md`, and what is wrong with them |
 | `profile.js`, `vault.js`, `session-start.js` | Profile loading, shared vault logic, session-start warning |
 
-- **One profile**, `skills/setup-honeyspec/profiles/mattpocock/`: what "configured" means, extra frontmatter fields, hook rules, blocks and templates.
+- **Profiles**, in `skills/setup-honeyspec/profiles/`. `mattpocock` steers the SDD and `speckit` observes it ([[honeyspec-0007-steer-and-observe-modes|0007]]). `custom` is for any other SDD, with the vault's own `_Hub/profile.json`. Each has: what "configured" means, extra frontmatter fields, hook rules, blocks and templates.
 - **Tests** in `tests/`, run with `npm test`. Their sample SDD repo is in `tests/fixtures/sdd-repo/`, apart from this repo's own config.
 
 ## Known problems
@@ -43,7 +44,6 @@ Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
 - Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).
 - Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
-- Only Matt Pocock's skills are supported (`other-sdds`, `observe-mode`).
 - Two gaps in how the skills read the vault format back: blockers in another repo and literal `Status:` lines (`read-side`).
 
 ## Notes not in the vault format yet

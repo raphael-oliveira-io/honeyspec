@@ -9,7 +9,7 @@ tags: [hub, conventions]
 
 Back to [[{{SYSTEM}}]]
 
-How **every markdown note** in {{SYSTEM}} is written, by a person or by an agent or skill: specs, tickets, briefs, ADRs, glossaries, project notes and Hub notes. It does not apply to `README.md`, `CLAUDE.md`, `AGENTS.md`, the files in `docs/agents/` or anything inside `.claude/` or `.agents/`.
+How **every markdown note** in {{SYSTEM}} is written, by a person or by an agent or skill: specs, tickets, briefs, ADRs, glossaries, project notes and Hub notes. It does not apply to `README.md`, `CLAUDE.md`, `AGENTS.md`, the files in `docs/agents/` or anything inside `.claude/` or `.agents/`.{{SDD_EXEMPT}}
 
 These rules only change **how a file is written**, so Obsidian can link and show it. They never change what a skill does.
 

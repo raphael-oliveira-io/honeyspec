@@ -27,6 +27,9 @@ function frontmatter(text) {
   return props;
 }
 
+// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
+const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
+
 // What a status means, in lower case: "done" for "**done**", "Done." and "done (PR 12)". With more words it is the whole text.
 const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[.!]?[*_`]*$|\s*\()/)?.[1] || status).toLowerCase();
 
@@ -52,4 +55,4 @@ function holdsNotes(dir, profile) {
     (e.isDirectory() ? holdsNotes(path.join(dir, e.name), profile) : isNote(path.join(dir, e.name), profile)));
 }
 
-module.exports = { IGNORED_DIRS, cleanText, readNote, statusWord, unquote, frontmatter, isNote, holdsNotes };
+module.exports = { IGNORED_DIRS, cleanText, readNote, statusWord, unquote, frontmatter, withoutFences, isNote, holdsNotes };

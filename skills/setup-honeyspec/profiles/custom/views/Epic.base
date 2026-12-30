@@ -1,0 +1,16 @@
+filters:
+  and:
+    - note["note-type"] == "index"
+    - list(this.features).contains(file.basename)
+views:
+  - type: table
+    name: Progress
+    groupBy:
+      property: note.project
+      direction: ASC
+    order:
+      - file.name
+      - note.status
+    sort:
+      - property: file.name
+        direction: ASC

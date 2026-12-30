@@ -21,7 +21,7 @@
 
 Honeyspec is a plugin for [Claude Code](https://claude.com/claude-code), and for [Codex, Antigravity CLI and GitHub Copilot](#other-agents), that turns a system of one or more repos into one **[Obsidian](https://obsidian.md) vault**, on top of the spec-driven development (SDD) skills you already use. Every brief, spec, ticket, glossary and decision from every repo becomes a linked note in a single graph, and a hook checks the notes as the agent writes them.
 
-It currently supports [Matt Pocock's skills](https://github.com/mattpocock/skills).
+It supports [Matt Pocock's skills](https://github.com/mattpocock/skills), used in the examples below, and [GitHub Spec Kit](#github-spec-kit). For [another SDD](#another-sdd) it can link the files, untested.
 
 > [!NOTE]
 > Independent project, not affiliated with or endorsed by Obsidian. It only writes plain Markdown.
@@ -172,7 +172,7 @@ Both repos, their specs, their tickets and the decision they share, in Obsidian'
 ## Requirements
 
 - Claude Code (or one of the [other agents](#other-agents)) and [Node.js](https://nodejs.org) 22 or later, on the PATH (`node --version` prints it). The plugin's scripts and its note-checking hook run on Node and need no `npm install`. Without Node the hook does nothing, and `/setup-honeyspec` and `/update-vault` check for it first and stop with instructions.
-- [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
+- [GitHub Spec Kit](#github-spec-kit), or [Matt Pocock's skills](https://github.com/mattpocock/skills), installed as the `mattpocock-skills` plugin (or as files in each repo's `.claude/skills/`) and set up in each repo with `/setup-matt-pocock-skills`.
 - [Obsidian](https://obsidian.md) 1.9 or later, to look at the result. The views need Bases, which arrived in 1.9, and their grouping needs 1.10. Before 1.9 the views do not show and the rest works as usual.
 
 ## Set up a vault
@@ -210,6 +210,40 @@ Run it once per repo. Running it again gives the same result, and it never overw
 
 Then follow your usual cycle from inside the repo: `/grill-with-docs` on the brief, `/to-spec`, `/to-tickets`, `/implement`.
 
+## GitHub Spec Kit
+
+Spec Kit finds its files by name, so Honeyspec never renames, moves or edits them. It writes **index notes** beside them instead:
+
+```
+specs/
+├── api - specs.md                 ← every feature of the project, with its status and progress
+└── 001-add-item/
+    ├── api - 001-add-item.md      ← links to the files below, and progress per phase
+    ├── spec.md, plan.md, tasks.md ← Spec Kit's own, untouched
+    └── checklists/, contracts/…
+```
+
+1. In each repo, run `specify init --here --integration <your agent>`, for example `--integration claude`.
+2. Run `/setup-honeyspec` in the vault folder, as in [Set up a vault](#set-up-a-vault), and choose GitHub Spec Kit.
+3. Work with `/speckit-specify`, `/speckit-plan`, `/speckit-tasks` and `/speckit-implement` inside the repo, as always. After each one the agent runs `/honeyspec:update-index`, because a block in the repo's `AGENTS.md` tells it to. You can also run it yourself. If an index falls behind, the hooks say so and `/honeyspec:update-vault` fixes it.
+
+A feature is `specifying` until `tasks.md` has tasks, then `in-progress`, and `done` when all of them are ticked. You can write your own notes in an index, outside its two markers: they are kept.
+
+- With several repos, ask the agent for an epic when a goal spans two or more of them. It is a note in `_Hub/epics/` that lists the features by the name of their index, and shows the status and progress of each.
+- One vault has one SDD: a vault uses Matt Pocock's skills or Spec Kit, not both.
+- Only folders directly inside `specs/` get an index.
+- When two branches each add a feature, the project's index can conflict. Run `/honeyspec:update-index` to solve it.
+- Tested with Spec Kit 1.5.1. Spec Kit set up for any agent counts, but the full cycle has not been run by hand in each one.
+
+## Another SDD
+
+In the setup, choose "Another SDD" and say which folder holds one folder per feature, which files are the specs and which one has the tasks. Honeyspec links that SDD's files with index notes, as it does for Spec Kit, and never changes them.
+
+- It is untested with your SDD, and shows only whether a feature has a task file, with no progress numbers.
+- The SDD needs one folder per feature, in a folder Obsidian can show. One that keeps its files in a folder starting with a dot, such as `.kiro/`, cannot be used.
+- A feature that the SDD archives in a deeper folder leaves the index, and its index note is deleted unless you changed it.
+- Your answers are saved in `_Hub/profile.json`. Edit them there and run `/honeyspec:update-vault`. If you change the folder, it also deletes the index notes left in the old one, except those you changed, which it lists.
+
 ## Convert existing files
 
 Specs, tickets, maps, ADRs and a glossary written before the setup are not in the vault format, so Obsidian does not show or link them well. To bring in one project's, open Claude Code in the vault folder and run:
@@ -241,7 +275,7 @@ Notes that were in the vault before the setup stay as they are until you [conver
 
 ## Profiles
 
-Everything specific to one SDD lives in `skills/setup-honeyspec/profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships the `mattpocock` profile only, tested with `mattpocock-skills` 1.3.1 and 1.3.2. The plugin does not follow later changes to the skills automatically.
+Everything specific to one SDD lives in `skills/setup-honeyspec/profiles/<id>/`: what "configured" means, the extra frontmatter fields, the hook rules, the blocks to append and the project templates. The plugin ships two: `mattpocock`, tested with `mattpocock-skills` 1.3.1 and 1.3.2, and `speckit`, tested with Spec Kit 1.5.1. `custom` has the texts for [another SDD](#another-sdd), whose profile is in the vault. The plugin does not follow later changes to the skills automatically.
 
 ## Development
 
