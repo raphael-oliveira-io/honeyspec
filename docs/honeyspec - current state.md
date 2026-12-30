@@ -13,7 +13,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 ## What it does today
 
 - **Two skills.** `setup-honeyspec` sets up a vault, one repo at a time. `update-vault` finds every repo that drifted from the vault format and fixes them in one pass.
-- **Two hooks**, declared in `hooks/hooks.json`. After a `Write` or `Edit`, `check-obsidian-note.js` checks the note. At session start, `session-start.js` lists the repos that are out of the vault format. Outside a vault both do nothing.
+- **Two hooks**, declared in `hooks/hooks.json`. After a `Write` or `Edit`, `check-obsidian-note.js` checks the note. When the write moves a ticket to `done`, it also gives a done review: the notes that may now be wrong, and the problems across the repo's notes. At session start, `session-start.js` lists the repos that are out of the vault format. Outside a vault both do nothing.
 - **Codex runs the same two checks** through `.codex-plugin/plugin.json` and `hooks/codex-hooks.json`, and **Antigravity CLI** through `.antigravity-plugin/plugin.json` and the root `hooks.json`.
 - **Scripts**, in `skills/setup-honeyspec/scripts/`, plain Node 22 with no dependencies:
 
@@ -23,6 +23,7 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 | `graph.js`, `views.js` | What the graph and the views of a vault are missing |
 | `check-sdd.js` | Checks that the SDD is configured in a repo |
 | `check-obsidian-note.js` | Validates one note |
+| `done-review.js`, `progress.js`, `links.js` | The done review, the comparison of a ticket with its spec's checklist, and what wikilinks point to |
 | `hook.js` | The note check for agents other than Claude Code: finds the files the agent wrote and runs the same check on each |
 | `vault-status.js` | Reports the state of each repo in the vault, and notices about its hidden files |
 | `non-notes.js` | Shows or hides a repo's non-note files in Obsidian's explorer, search and graph |
@@ -38,7 +39,6 @@ What the code does. Written at version 0.2.1, when this repo became its own vaul
 
 Taken from the existing specs in `.scratch/`, whose names are in parentheses:
 
-- When a ticket is done, nothing tells the agent to update the notes that describe the system, and problems that span several notes go unnoticed (`done-review`).
 - A ticket does not record when its status changed, and a goal that spans projects has no note of its own (`status-history-and-epics`).
 - Review reports and research do not reach the vault in an agreed place, and no note explains a module (`code-docs`).
 - Outside Claude Code, no full cycle has been tested by hand yet (`other-agents`).
