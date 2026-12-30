@@ -42,13 +42,17 @@ function vaultNotes(vault, ignored) {
   return out;
 }
 
-// Wikilink targets in a note, without alias, heading or .md: `[[a/b#c|d]]` → `a/b`. In a table the bar is written `\|`.
+// What a note's wikilinks name, without alias, heading, .md or a leading ../: `[[a/b#c|d]]` → `a/b`. In a table the bar
+// is written `\|`.
 // A link in code is only an example, also in a code block indented under a list item: Obsidian does not follow it, and
 // Note-Conventions has some.
-function wikilinkTargets(text) {
+function wikilinks(text) {
   const prose = text.replace(/^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm, "").replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "");
-  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").toLowerCase());
+  return [...prose.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)].map((m) => m[1].replace(/\\$/, "").trim().replace(/\.md$/i, "").replace(/^(?:\.{0,2}\/)+/, ""));
 }
+
+// The same in lower case, to compare with pointsTo.
+const wikilinkTargets = (text) => wikilinks(text).map((t) => t.toLowerCase());
 
 // Whether a target from wikilinkTargets names the note at rel, a vault-relative path: by its path when the target has
 // one, otherwise by its file name.
@@ -57,4 +61,4 @@ function pointsTo(target, rel) {
   return target.includes("/") ? noExt.endsWith(target) : path.posix.basename(noExt) === target;
 }
 
-module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinkTargets, pointsTo };
+module.exports = { withoutFences, makeIgnored, vaultNotes, wikilinks, wikilinkTargets, pointsTo };

@@ -5,12 +5,14 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
-const { cleanText, readNote, frontmatter, statusWord, unquote } = require("./notes");
-const { wikilinkTargets, pointsTo } = require("./links");
+const { cleanText, readNote, frontmatter, isNote, statusWord, unquote } = require("./notes");
+const { wikilinks, wikilinkTargets, pointsTo } = require("./links");
+const { ticketProgress } = require("./progress");
 const { entryNote } = require("./vault");
 const { vaultRepos, projectNote } = require("./vault-status");
 
 const statusOf = (props) => statusWord(unquote(props?.get("status")));
+const typeOf = (props) => (props?.get("note-type") || "").split(/\s/)[0];
 const nameOf = (rel) => path.posix.basename(rel).replace(/\.md$/i, "");
 
 // The status a note has in its repo's last commit, as statusWord gives it: "" when that version has none, and null when
@@ -51,20 +53,90 @@ function candidates(file, { vault, props, notes }, repo) {
   return lines;
 }
 
-// The done review for the note just written, or "" when the write did not move a ticket to done or there is nothing to
-// name. checked is what check() in check-obsidian-note.js returned for the note.
-function doneReview(file, checked) {
-  const { vault, rel, props, profile } = checked;
-  const rule = profile?.rules?.["done-review"];
-  if (!rule || (props?.get("note-type") || "").split(/\s/)[0] !== "ticket") return "";
-  const done = statusWord(rule.status);
-  if (statusOf(props) !== done || statusAtHead(file) === done) return "";
-
-  const notes = candidates(file, checked, repoOf(vault, rel));
-  if (!notes.length) return "";
-  return `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
-    `${notes.map((n) => `- ${n}`).join("\n")}\n` +
-    "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this. Nothing to change is a normal outcome.";
+// Whether a wikilink's target is a file Obsidian can see, as a function. Obsidian resolves a link to any file, such as a
+// .base view or an image, also in its excluded folders, but not in dot folders. With noteOnly, only a markdown file counts.
+function linkResolver(vault) {
+  const files = [];
+  (function walk(rel) {
+    let entries = [];
+    try { entries = fs.readdirSync(path.join(vault, rel), { withFileTypes: true }); } catch {}
+    for (const e of entries) {
+      if (e.name.startsWith(".") || e.name === "node_modules") continue;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) walk(r); else files.push(r);
+    }
+  })("");
+  const index = (rels) => ({ rels, names: new Set(rels.map((r) => nameOf(r).toLowerCase())) });
+  const all = index(files), notes = index(files.filter((f) => /\.md$/i.test(f)));
+  return (link, noteOnly) => {
+    const target = link.toLowerCase(), { rels, names } = noteOnly ? notes : all;
+    // The names settle a plain link, and most links with a path.
+    return names.has(path.posix.basename(target)) && (!target.includes("/") || rels.some((r) => pointsTo(target, r)));
+  };
 }
 
-module.exports = { doneReview, statusAtHead };
+const KINDS = ["blocker", "checklist", "link"];
+const MAX_PROBLEMS = 20, MAX_LINKS = 5;
+
+const listLinks = (links) => links.slice(0, MAX_LINKS).map((l) => `[[${l}]]`).join(", ") + (links.length > MAX_LINKS ? ` and ${links.length - MAX_LINKS} more` : "");
+
+// The problems in the repo's notes that no check of a single note sees: [{ kind, file, text }].
+function sweep(vault, repo, profile, notes) {
+  const resolves = linkResolver(vault);
+  const inRepo = (rel) => repo === "." || rel.startsWith(`${repo}/`);
+  const problems = [];
+  for (const rel of notes.filter(inRepo)) {
+    const file = path.join(vault, rel);
+    if (!isNote(file, profile)) continue;
+    const text = readNote(file), props = frontmatter(text) || new Map();
+    const add = (kind, t) => problems.push({ kind, file: path.resolve(file), text: t });
+
+    const missing = [...new Set(wikilinks(props.get("blocked-by") || ""))].filter((l) => !resolves(l, true));
+    if (missing.length) add("blocker", `\`${rel}\` is blocked by ${listLinks(missing)}, but the vault has no such note.`);
+
+    const rule = profile.rules["ticket-progress"];
+    const progress = rule && typeOf(props) === "ticket" && props.get("status") ? ticketProgress(file, props, rule) : null;
+    if (progress?.problems.length && !progress.noSection) add("checklist", `[[${progress.spec}]]: ${progress.problems.join(" ")}`);
+
+    const others = [...props].filter(([k]) => k !== "blocked-by").map(([, v]) => v).join("\n");
+    const body = text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "");
+    const broken = [...new Set(wikilinks(`${others}\n\n${body}`))].filter((l) => !resolves(l));
+    if (broken.length) add("link", `\`${rel}\` links to ${listLinks(broken)}, which no file in the vault matches.`);
+  }
+  return problems;
+}
+
+// The sweeps of the files one tool call wrote, as one text without repeats, or "". The note check already reports the
+// checklist problems of those files.
+function sweepText(reviews) {
+  const written = new Set(reviews.map((r) => r.file));
+  const all = reviews.flatMap((r) => (r.done && r.done.sweep) || []).filter((p) => p.kind !== "checklist" || !written.has(p.file));
+  const lines = [...new Set(all.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind)).map((p) => p.text))];
+  if (!lines.length) return "";
+  const shown = lines.slice(0, MAX_PROBLEMS).map((l) => `- ${l}`);
+  if (lines.length > MAX_PROBLEMS) shown.push(`- and ${lines.length - MAX_PROBLEMS} more`);
+  return "Done review: these problems are in the repo's notes, and some may be older than this ticket. Fix what is clearly wrong, " +
+    `leave links to notes planned for later, and tell the user about any you are unsure of.\n${shown.join("\n")}`;
+}
+
+// The done review for the note just written: { text, sweep }, where text names the notes to check and sweep is what
+// sweep() found, or null when the write did not move a ticket to done or there is nothing to say. checked is what check()
+// in check-obsidian-note.js returned for the note.
+function doneReview(file, checked) {
+  const { vault, rel, props, profile, notes } = checked;
+  const rule = profile?.rules?.["done-review"];
+  if (!rule || typeOf(props) !== "ticket") return null;
+  const done = statusWord(rule.status);
+  if (statusOf(props) !== done || statusAtHead(file) === done) return null;
+
+  const repo = repoOf(vault, rel);
+  const names = candidates(file, checked, repo);
+  const problems = sweep(vault, repo, profile, notes);
+  if (!names.length && !problems.length) return null;
+  const text = names.length && `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
+    `${names.map((n) => `- ${n}`).join("\n")}\n` +
+    "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this. Nothing to change is a normal outcome.";
+  return { text: text || "", sweep: problems };
+}
+
+module.exports = { doneReview, sweepText, statusAtHead };
