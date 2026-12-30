@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { cleanText, readNote, frontmatter, isNote, statusWord, unquote } = require("./notes");
-const { wikilinks, wikilinkTargets, pointsTo } = require("./links");
+const { wikilinks, wikilinkTargets, linkKey, pointsTo } = require("./links");
 const { ticketProgress } = require("./progress");
 const { touchedModules } = require("./modules");
 const { entryNote } = require("./vault");
@@ -25,10 +25,12 @@ function statusAtHead(file) {
 }
 
 // The vault-relative folder of the repo that holds the note at rel, "." in a single-repo vault. A folder that is neither
-// a git repo nor in the entry note's Projects table counts by being the first one on the path.
+// a git repo nor in the entry note's Projects table counts by being the first one on the path, unless the project note is
+// at the vault's root, which is then the repo.
 function repoOf(vault, rel) {
   const repos = vaultRepos(vault, entryNote(vault));
-  return repos.filter((r) => r === "." || rel.startsWith(`${r}/`)).sort((a, b) => b.length - a.length)[0] || rel.split("/")[0];
+  return repos.filter((r) => r === "." || rel.startsWith(`${r}/`)).sort((a, b) => b.length - a.length)[0] ||
+    (projectNote(vault) ? "." : rel.split("/")[0]);
 }
 
 // The Hub notes the project note links to that describe the system. The entry note is an index, Note-Conventions holds
@@ -67,14 +69,18 @@ function linkResolver(vault) {
       if (e.isDirectory()) walk(r); else files.push(r);
     }
   })("");
-  const index = (rels) => ({ rels, names: new Set(rels.map((r) => nameOf(r).toLowerCase())) });
-  const all = index(files), notes = index(files.filter((f) => /\.md$/i.test(f)));
-  return (link, noteOnly) => {
-    const target = link.toLowerCase(), { rels, names } = noteOnly ? notes : all;
-    // The names settle a plain link, and most links with a path.
-    return names.has(path.posix.basename(target)) && (!target.includes("/") || rels.some((r) => pointsTo(target, r)));
-  };
+  // The files by name, so that a link is compared only with the files it can mean.
+  const byName = new Map();
+  for (const rel of files) {
+    const name = path.posix.basename(linkKey(rel));
+    byName.set(name, [...(byName.get(name) || []), rel]);
+  }
+  return (link, noteOnly) => (byName.get(path.posix.basename(linkKey(link))) || [])
+    .some((rel) => (!noteOnly || /\.md$/i.test(rel)) && pointsTo(link, rel));
 }
+
+// Text that Obsidian does not show as links: comments and math.
+const withoutHidden = (text) => text.replace(/<!--[\s\S]*?-->|%%[\s\S]*?%%|\$\$[\s\S]*?\$\$/g, "");
 
 const KINDS = ["blocker", "checklist", "link"];
 const MAX_PROBLEMS = 20, MAX_LINKS = 5;
@@ -115,7 +121,7 @@ function sweep(vault, repo, profile, notes) {
 
     const others = [...props].filter(([k]) => k !== "blocked-by").map(([, v]) => v).join("\n");
     const body = text.replace(/^---\n[\s\S]*?\n---(?:\n|$)/, "");
-    const broken = [...new Set(wikilinks(`${others}\n\n${body}`))].filter((l) => !resolves(l));
+    const broken = [...new Set(wikilinks(`${others}\n\n${withoutHidden(body)}`))].filter((l) => !resolves(l));
     if (broken.length) add("link", `\`${rel}\` links to ${listLinks(broken)}, which no file in the vault matches.`);
   }
 
@@ -128,6 +134,14 @@ function sweep(vault, repo, profile, notes) {
       "of this repo, but the vault has no such note. Fix it there if this session can edit that repo, otherwise tell the user." });
   }
   return problems;
+}
+
+// One tool call can move several tickets of a repo to done (a Codex patch), so each repo is swept once per run.
+const swept = new Map();
+function sweepOnce(vault, repo, profile, notes) {
+  const key = path.join(vault, repo);
+  if (!swept.has(key)) swept.set(key, sweep(vault, repo, profile, notes));
+  return swept.get(key);
 }
 
 // The sweeps of the files one tool call wrote, as one text without repeats, or "". The note check already reports the
@@ -160,7 +174,7 @@ function doneReview(file, checked) {
     ? touchedModules(vault, repo, profile, notes.filter((n) => repo === "." || n.startsWith(`${repo}/`)), path.join(vault, repo, "docs", `${project.name}.md`))
     : { notes: [], uncovered: [] };
   const names = candidates(file, checked, repo, project, covering);
-  const problems = sweep(vault, repo, profile, notes);
+  const problems = sweepOnce(vault, repo, profile, notes);
   if (!names.length && !problems.length) return null;
   const text = names.length && `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
     `${names.map((n) => `- ${n}`).join("\n")}\n` +

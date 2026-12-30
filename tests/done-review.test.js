@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { SCRIPTS, makeVault, commitAll } = require("./vault-helpers");
@@ -154,10 +155,24 @@ test("a format error and the review come together in one message", () => {
   assert.match(afterWrite(file).context, /Frontmatter is missing: created[\s\S]*Done review/);
 });
 
-test("a vault whose profile has no done-review rule gets no review", () => {
+test("the profile switches the review on and names the status that means done", () => {
+  // A copy of the plugin's scripts and profiles, to change the profile's rule.
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), "honeyspec-profile-"));
+  for (const dir of ["scripts", "profiles", "templates"]) fs.cpSync(path.join(SCRIPTS, "..", dir), path.join(copy, dir), { recursive: true });
+  const profileFile = path.join(copy, "profiles", "mattpocock", "profile.json");
+  const profile = JSON.parse(fs.readFileSync(profileFile, "utf8"));
+  const after = (rule, status) => {
+    profile.rules["done-review"] = rule;
+    fs.writeFileSync(profileFile, JSON.stringify(profile));
+    const r = spawnSync(process.execPath, [path.join(copy, "scripts", "check-obsidian-note.js")],
+      { input: JSON.stringify({ session_id: newSession(), tool_input: { file_path: move(vault, status) } }), encoding: "utf8" });
+    return r.stdout;
+  };
   const vault = payVault();
-  edit(vault, "_Hub/Note-Conventions.md", (t) => t.replace(/^sdd:.*$/m, "sdd: none-such"));
-  assert.doesNotMatch(afterWrite(move(vault, "done")).context, /Done review/);
+  assert.match(after({ status: "done" }, "done"), /is now done/);
+  assert.doesNotMatch(after(undefined, "done"), /Done review/);
+  assert.doesNotMatch(after({ status: "shipped" }, "done"), /Done review/);
+  assert.match(after({ status: "shipped" }, "shipped"), /is now shipped/);
 });
 
 test("by hand there is no review", () => {
@@ -265,4 +280,33 @@ test("the sweep reports blockers that cross the repo's border and name a missing
   assert.strictEqual(lines[0], `- \`${ticketRel("api", "ship-01-a")}\` is blocked by [[cart-08-gone]], but the vault has no such note.`);
   assert.match(lines[1], /cart-01-a\.md`, in another repo, is blocked by \[\[pay-07-gone\]\] of this repo.*otherwise tell the user/);
   assert.match(lines[2], /cart-02-b\.md`, in another repo, is blocked by \[\[api\/docs\/specs\/old\/issues\/old-01-x\]\]/);
+});
+
+test("a single-repo vault without git gets its project note, and the sweep covers its Hub", () => {
+  const vault = payVault();
+  fs.renameSync(path.join(vault, "api", "docs"), path.join(vault, "docs"));
+  for (const repo of ["api", "web"]) fs.rmSync(path.join(vault, repo), { recursive: true, maxRetries: 5 });
+  edit(vault, "_Hub/Architecture.md", (t) => `${t}\n[[hub gone]]\n`);
+  const { context } = afterWrite(edit(vault, ticketRel("api", "pay-01-card").replace("api/", ""), (t) => t.replace("status: ready-for-agent", "status: done")));
+  assert.match(context, /- \[\[api\]\]/);
+  assert.match(context, /Architecture\.md` links to .*\[\[hub gone\]\]/);
+});
+
+test("the sweep skips code in lists and callouts, comments and math, and reads accents in either form", () => {
+  const vault = payVault();
+  const noteText = (name) => `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# ${name}\n\nBack to [[api]]\n`;
+  write(vault, "api/docs/decisão.md".normalize("NFD"), noteText("d"));
+  ticket(vault, "api", "pay-01-card", "done", { body: [
+    "", "- ```sh", "  [[in a list]]", "  ```", "", "[[really gone]]", "", "> [!note]", "> ```md", "> [[in a callout]]", "> ```", "",
+    "<!-- [[in a comment]] --> %% [[in another]] %%", "$$ [[1, 2]] $$", "", `[[${"decisão".normalize("NFC")}]]`, "", "```js", "x", "```", ""].join("\n") });
+  const lines = sweepLines(afterWrite(path.join(vault, ticketRel("api", "pay-01-card"))).context);
+  assert.strictEqual(lines.length, 1, lines.join("\n"));
+  assert.match(lines[0], /links to \[\[really gone\]\], which/);
+});
+
+test("a link after a code block that starts on a list item still counts as a link to the note", () => {
+  const vault = payVault();
+  edit(vault, "api/docs/api.md", (t) => `${t}\n- \`\`\`sh\n  ls\n  \`\`\`\n\n[[lonely]]\n\n\`\`\`js\nx\n\`\`\`\n`);
+  const file = write(vault, "api/docs/lonely.md", `---\nnote-type: note\nproject: api\ntags: [note]\ncreated: ${DAY}\n---\n# lonely\n\nBack to [[api]]\n`);
+  assert.strictEqual(afterWrite(file).context, "");
 });
