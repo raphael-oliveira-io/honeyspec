@@ -78,4 +78,9 @@ This repo lives in an Obsidian vault. Follow `_Hub/Note-Conventions.md`. The ski
   Right below the title: `Back to [[honeyspec]]`. Every new ADR goes into the "Decisions" list of `docs/honeyspec.md`.
   When a new ADR replaces an old one, do not delete the old one (the ADR format says to): set its `status: superseded` and add `superseded-by: "[[<new ADR>]]"`, so the links to it keep working.
 - **`GLOSSARY.md`:** keeps its name and structure, with frontmatter `note-type: glossary`, `project: honeyspec`, `tags: [glossary, honeyspec]`, `created: YYYY-MM-DD`. Right below the title: `Back to [[honeyspec]] · [[System Glossary]]`.
+- **Research notes:** what `/research` writes goes in the vault, with the skill's own content and sources. The agent that does the research needs this rule, so pass it on.
+  - Research about this project: `docs/research/honeyspec - research <topic>.md`, with `Back to [[honeyspec]]` right below the title and a line under `## Research` in `docs/honeyspec.md`.
+  - Research that serves several projects: `_Hub/research/system - research <topic>.md`, with `project: system`, `Back to [[Honeyspec Hub]]` and a line under `## Research` in `_Hub/Honeyspec Hub.md`.
+  - Frontmatter: `note-type: research`, `project: honeyspec`, `tags: [research, honeyspec]`, `created: YYYY-MM-DD`. Add the `## Research` section to the parent note if it is missing.
+  - The brief or spec that prompted the research links the note. A spec written later links the research it used.
 <!-- honeyspec:end -->

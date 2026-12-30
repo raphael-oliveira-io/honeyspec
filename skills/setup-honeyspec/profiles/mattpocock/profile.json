@@ -67,6 +67,7 @@
     "brief": ["feature", "status"],
     "map": ["feature", "status"],
     "ticket": ["feature", "status", "blocked-by"],
+    "review": ["feature"],
     "adr": ["status"]
   },
   "graph-colors": {
@@ -80,6 +81,7 @@
     "unique-name-exceptions": ["GLOSSARY", "GLOSSARY-MAP", "CONTEXT", "CONTEXT-MAP"],
     "ticket-progress": {
       "ticketsDir": "issues", "done": ["done", "resolved"], "closed": ["wontfix"]
-    }
+    },
+    "done-review": { "status": "done" }
   }
 }
