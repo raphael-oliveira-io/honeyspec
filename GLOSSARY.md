@@ -50,6 +50,10 @@ _Avoid_: knowledge base, wiki, docs (too broad)
 The note in the Hub that states how every note in the vault must be written, and whose presence opts the vault into validation.
 _Avoid_: Padrao-Obsidian, style guide, standard
 
+**Validation**:
+The check of a note against the Note Conventions. The agents' packages run it when a note is written. The pre-commit hook, which a vault opts into with the `validation` field, runs it when notes are committed.
+_Avoid_: linting, tests
+
 **Existing files**:
 The specs, tickets, maps, ADRs and project glossary of a project that are not in the vault format, most often because they were written before the setup.
 _Avoid_: legacy notes, old notes, unadopted notes
