@@ -35,7 +35,7 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 
 ## 2. Set up a vault
 
-Open a session in the test repo.
+Open a session in the test repo. The skills may ask their questions as plain text, with no buttons: the skill is then waiting, not finished. Type each answer in the chat until it says it is done.
 
 - [ ] Pick the `setup-matt-pocock-skills` skill in the composer and accept local markdown files as the issue tracker. If it asks which file to create, choose `AGENTS.md`.
   **Expected:** `docs/agents/` exists, and `AGENTS.md` has a `## Agent skills` section.

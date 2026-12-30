@@ -18,7 +18,7 @@
       "install": "Install Matt Pocock's skills: `npx skills add mattpocock/skills` in this repo, then copy .agents/skills/ to .claude/skills/ (or install the mattpocock-skills plugin).",
       "installAnyAgent": "Install Matt Pocock's skills. In Codex: `codex plugin marketplace add mattpocock/skills`, then `codex plugin add mattpocock-skills@mattpocock`, and open a new session. In any other agent: `npx skills add mattpocock/skills` in this repo.",
       "copy": "Copy .agents/skills/ to .claude/skills/ in this repo (Claude Code does not read .agents/).",
-      "configure": "Open a session of your agent inside this repo and run the `setup-matt-pocock-skills` skill (`/setup-matt-pocock-skills` in Claude Code)"
+      "configure": "In a session opened inside this repo, run the `setup-matt-pocock-skills` skill and answer its questions to the end. They may come as plain text, with no buttons: type the answers in the chat"
     },
     "glossary": {
       "readFrom": "docs/agents/domain.md",

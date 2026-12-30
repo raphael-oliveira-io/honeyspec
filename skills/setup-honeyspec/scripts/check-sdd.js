@@ -19,7 +19,7 @@ function arg(name) {
   return i === -1 ? undefined : process.argv[i + 1];
 }
 
-// The SDD check for one repo: { ok, steps, found, glossary }. Reads files only. The skills may also come from a plugin
+// The SDD check for one repo: { ok, steps, found, glossary }, or with steps to do, hasSkills: whether only the SDD's own setup is missing. Reads files only. The skills may also come from a plugin
 // or, outside Claude Code, be installed for the user, which the repo does not show: skillsLoaded says so ("yes" or
 // "no"), and without it `ask` is set.
 // agent is "claude" (the default) or "other".
@@ -47,6 +47,7 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
     steps.push(claude ? v.steps.install : (v.steps.installAnyAgent || v.steps.install));
   }
 
+  const hasSkills = !steps.length;
   const missingFiles = v.files.filter((f) => !fs.existsSync(path.join(repo, f)));
   const block = v.configBlock;
   const hasBlock = !block || block.files.some((f) => {
@@ -57,7 +58,7 @@ function checkSdd(profile, repo, skillsLoaded, agent = "claude") {
     steps.push(`${v.steps.configure} (missing: ${what.join(", ")}).`);
   } else found.push(`${v.files.join(", ")} and the config block`);
 
-  if (steps.length) return { ok: false, ask, steps, found };
+  if (steps.length) return { ok: false, ask, hasSkills, steps, found };
   return { ok: true, steps, found, glossary: detectGlossary(repo, v.glossary) };
 }
 
@@ -66,6 +67,7 @@ function main() {
   const profile = loadProfile(arg("sdd"));
   if (!profile) { console.error(`No profile '${arg("sdd")}'. Run profile.js to list them.`); return 1; }
   const repo = path.resolve(arg("repo"));
+  const isRepo = fs.existsSync(path.join(repo, ".git"));
   const r = checkSdd(profile, repo, arg("skills-loaded"), arg("agent"));
   if (r.ask) {
     const { plugin, required } = profile.validation.skills;
@@ -83,12 +85,17 @@ function main() {
     return 2;
   }
   if (!r.ok) {
-    console.log(`${profile.name} is not configured in ${repo}. Do these steps, then run /setup-honeyspec again:`);
+    console.log(r.hasSkills
+      ? `The ${profile.name} skills are installed: do not install them again. What is missing is their own setup, which has not been finished in ${repo}. Do this, then run the setup-honeyspec skill again:`
+      : `The ${profile.name} skills are not installed where this agent reads them in ${repo}. Do these steps, then run the setup-honeyspec skill again:`);
     r.steps.forEach((s, n) => console.log(`  ${n + 1}. ${s}`));
+    if (!isRepo) console.log(`${repo} is also not the root of a git repo. If this folder is one project, run \`git init -b main\` in it before you run ` +
+      `setup-honeyspec again. If it only holds the repos of several projects, leave it as it is and do the steps above inside each repo.`);
     return 1;
   }
   console.log(`${profile.name} is configured in ${repo} (${r.found.join("; ")}).`);
   console.log(`glossary: ${r.glossary}`);
+  if (!isRepo) console.log(`${repo} is not the root of a git repo. Run \`git init -b main\` in it before going on: a vault made of one repo is only recognized in a git repo.`);
   return 0;
 }
 

@@ -32,4 +32,9 @@ Found and fixed:
 - `update-vault` rewrote up-to-date blocks in files with CRLF line endings, and left the endings mixed.
 - The Antigravity checklist had the wrong command names: they are `/honeyspec:setup-honeyspec` and `/honeyspec:update-vault`.
 
+Found by hand in Antigravity (2026-12-30) and fixed:
+- With Matt's skills installed but their setup not finished, the check said the SDD "is not configured", which reads as "not installed". It now says which of the two is missing.
+- The questions came as plain text, and the skill looked finished. The setup skill now ends each one by saying it waits for a typed answer, and the README and the checklists say so too.
+- In a folder that is not a git repo, the scaffold wrote a one-repo vault as a vault of several repos, without a warning. It now refuses, and the check says to run `git init -b main`.
+
 Known limit: Codex sometimes writes a file with a shell command, and the hook does not see it. It used `apply_patch` for the spec, the tickets and the glossary.
