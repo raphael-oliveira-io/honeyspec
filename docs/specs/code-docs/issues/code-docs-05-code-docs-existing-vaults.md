@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: code-docs
-status: ready-for-agent
+status: done
 blocked-by: ["[[code-docs-01-module-note-and-project-sections]]"]
 ---
 # 05: Code docs in existing vaults
@@ -15,6 +15,6 @@ Back to [[code-docs - spec]]
 
 See [[code-docs - spec|the spec]] and its grill decisions.
 
-- [ ] An older project note gains the sections and the field
-- [ ] A second run adds nothing
-- [ ] The update-vault plan lists these additions
+- [x] An older project note gains the sections and the field
+- [x] A second run adds nothing
+- [x] The update-vault plan lists these additions

@@ -237,3 +237,45 @@ test("a pr field on a spec passes the note check", () => {
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("feature: pay\n", "feature: pay\npr: https://github.com/o/r/pull/1\n"));
   assert.strictEqual(check(vault, rel), "");
 });
+
+// ---- Vaults set up before module and research notes ----
+
+const views = (vault, ...more) => node(vault, "scaffold.js", "views", "--vault", ".", ...more).stdout;
+const projectFile = (vault) => path.join(vault, "api/docs/api.md");
+const headings = (text) => text.match(/^## [^\r\n]*/gm);
+
+// Takes out of the project note what an older version did not write, and returns the text left.
+function olderProject(vault, change = (t) => t) {
+  setProject(vault, (t) => change(t.replace(/\r\n/g, "\n").replace("no-module-note: []\n", "").replace("## Modules\n\n## Research\n\n", "")));
+  return fs.readFileSync(projectFile(vault), "utf8");
+}
+
+test("an older project note gains the sections and the field once, and the plan lists them without writing", () => {
+  const vault = makeVault("api"), file = projectFile(vault), fresh = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  const old = olderProject(vault);
+  const plan = views(vault, "--dry-run");
+  for (const line of ['api/docs/api.md: section "## Modules"', 'api/docs/api.md: section "## Research"', "api/docs/api.md: field no-module-note"]) assert.ok(plan.includes(line), plan);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), old);
+  assert.match(views(vault), /Added \(3\)/);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), fresh);
+  assert.match(views(vault), /No view, colour, embed or section is missing/);
+  assert.strictEqual(fs.readFileSync(file, "utf8"), fresh);
+  assert.strictEqual(check(vault, "api/docs/api.md"), "");
+});
+
+test("what the user already has stays: a section with text, a filled field, CRLF line endings and a heading in code", () => {
+  const vault = makeVault("api"), file = projectFile(vault);
+  olderProject(vault, (t) => t.replace("---\n# api", "no-module-note:\n  - src/x\n---\n# api").replace("## Views", "## Modules\n\nMine.\n\n```md\n## Research\n```\n\n## Views").replace(/\n/g, "\r\n"));
+  views(vault);
+  const text = fs.readFileSync(file, "utf8");
+  assert.strictEqual(text.match(/no-module-note/g).length, 1);
+  assert.match(text, /## Modules\r\n\r\nMine\.\r\n\r\n```md\r\n## Research\r\n```\r\n\r\n## Research\r\n\r\n## Views\r\n/);
+  assert.doesNotMatch(text, /[^\r]\n/);
+});
+
+test("a note that lacks the views too gets everything in the order of a new one", () => {
+  const vault = makeVault("api");
+  olderProject(vault, (t) => t.slice(0, t.indexOf("## Views")));
+  views(vault);
+  assert.deepStrictEqual(headings(fs.readFileSync(projectFile(vault), "utf8")), ["## Specs", "## Decisions", "## Domain", "## Modules", "## Research", "## Views"]);
+});
