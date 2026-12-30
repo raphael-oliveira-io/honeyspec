@@ -7,7 +7,9 @@ const path = require("path");
 // Folders that hold no notes, in lower case and at any depth.
 const IGNORED_DIRS = new Set([".claude", ".agents", ".obsidian", ".git", ".scratch", ".trash", "bin", "obj", "node_modules", "templates"]);
 
-const readNote = (file) => fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+// A note's text without a byte order mark and with LF line endings.
+const cleanText = (text) => text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+const readNote = (file) => cleanText(fs.readFileSync(file, "utf8"));
 
 function frontmatter(text) {
   const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
@@ -24,6 +26,14 @@ function frontmatter(text) {
   }
   return props;
 }
+
+// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
+const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
+
+// What a status means, in lower case: "done" for "**done**", "Done." and "done (PR 12)". With more words it is the whole text.
+const statusWord = (status) => (status.match(/^[*_`]*([A-Za-z][\w-]*?)[*_`]*(?=[.!]?[*_`]*$|\s*\()/)?.[1] || status).toLowerCase();
+
+const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 
 // The names, in lower case and without .md, that the profile's SDD gives a glossary.
 function glossaryNames(profile) {
@@ -45,4 +55,4 @@ function holdsNotes(dir, profile) {
     (e.isDirectory() ? holdsNotes(path.join(dir, e.name), profile) : isNote(path.join(dir, e.name), profile)));
 }
 
-module.exports = { IGNORED_DIRS, readNote, frontmatter, isNote, holdsNotes };
+module.exports = { IGNORED_DIRS, cleanText, readNote, statusWord, unquote, frontmatter, withoutFences, isNote, holdsNotes };

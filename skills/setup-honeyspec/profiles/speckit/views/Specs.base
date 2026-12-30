@@ -1,0 +1,23 @@
+filters:
+  and:
+    - note["note-type"] == "index"
+    - '!note["feature"].isEmpty()'
+views:
+  - type: table
+    name: All
+    groupBy:
+      property: note.project
+      direction: ASC
+    order:
+      - file.name
+      - note.status
+      - note.progress
+  - type: table
+    name: This project
+    filters:
+      and:
+        - project == this.project
+    order:
+      - file.name
+      - note.status
+      - note.progress

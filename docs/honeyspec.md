@@ -16,13 +16,13 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 | convert-existing-specs | done | [[convert-existing-specs - spec]] · [[convert-existing-specs - brief]] |
 | cleaner-vault | done | [[cleaner-vault - spec]] |
 | code-docs | ready-for-agent | [[code-docs - spec]] |
-| done-review | ready-for-agent | [[done-review - spec]] |
-| observe-mode | ready-for-agent | [[observe-mode - spec]] |
+| done-review | done | [[done-review - spec]] |
+| observe-mode | done | [[observe-mode - spec]] |
 | other-agents | ready-for-agent | [[other-agents - spec]] |
 | other-sdds | needs-triage | [[other-sdds - spec]] |
 | read-side | needs-triage | [[read-side - spec]] |
 | repo-drift | done | [[repo-drift - spec]] |
-| status-history-and-epics | ready-for-agent | [[status-history-and-epics - spec]] |
+| status-history-and-epics | done | [[status-history-and-epics - spec]] |
 
 ## Decisions
 - [[honeyspec-0008-convert-existing-files-by-script]]
@@ -34,10 +34,11 @@ Plugin for coding agents (Claude Code first) that lays an Obsidian vault over a 
 - [[honeyspec-0006-agents-beyond-claude-code]]
 - [[honeyspec-0007-steer-and-observe-modes]]
 - [[honeyspec-0009-each-agent-package-carries-its-hooks]]
+- [[honeyspec-0010-observe-mode-details]]
 
 ## Domain
 - What the code does today: [[honeyspec - current state]]
-- Manual tests before a release: [[manual-test-claude-code]], [[manual-test-codex-app]] and [[manual-test-antigravity-cli]]
+- Manual tests before a release: [[manual-test-claude-code]], [[manual-test-codex-app]], [[manual-test-antigravity-cli]] and [[manual-test-spec-kit]]
 - Project glossary: [[GLOSSARY|honeyspec glossary]]
 - Project decisions: `docs/adr/`
 - System glossary: [[System Glossary]]

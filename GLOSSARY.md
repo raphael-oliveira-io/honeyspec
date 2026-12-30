@@ -77,7 +77,7 @@ How the plugin adapts an SDD it cannot steer: it never touches the SDD's files, 
 _Avoid_: observar, read-only mode, passive mode
 
 **Index note**:
-A note the plugin generates in observe mode to bring an SDD's own files into the graph: one per feature, beside that feature's files, and one per project. It links the SDD's files by path and carries the frontmatter (status, progress) those files lack.
+A note the plugin generates in observe mode to bring an SDD's own files into the graph: one per feature, beside that feature's files, and one per project. It links the SDD's files and carries the frontmatter (status, progress) those files lack.
 _Avoid_: feature-index, summary note, wrapper
 
 **SDD configured**:

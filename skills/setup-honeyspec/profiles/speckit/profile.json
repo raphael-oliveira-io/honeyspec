@@ -1,0 +1,31 @@
+{
+  "id": "speckit",
+  "name": "GitHub Spec Kit",
+  "mode": "observe",
+  "validation": {
+    "files": [
+      ".specify/init-options.json",
+      ".specify/memory/constitution.md",
+      ".specify/templates/spec-template.md",
+      ".specify/templates/plan-template.md",
+      ".specify/templates/tasks-template.md",
+      ".specify/scripts"
+    ],
+    "steps": {
+      "configure": "Run `specify init --here --integration <your agent>` in this repo, for example `--integration claude`"
+    }
+  },
+  "features": {
+    "folder": "specs",
+    "files": ["spec.md", "plan.md", "tasks.md", "research.md", "data-model.md", "quickstart.md"],
+    "tasks": "tasks.md",
+    "progress": true
+  },
+  "epic-view": { "file": "Epic.base", "view": "Progress" },
+  "graph-colors": {
+    "index": "#FF9A3C"
+  },
+  "rules": {
+    "ignore": [".specify/"]
+  }
+}

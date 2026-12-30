@@ -39,7 +39,7 @@ Matt Pocock's skills run in many agents (Codex, Cursor, Gemini CLI, Copilot) thr
 
 ### Where the vault rules live
 
-- **The vault rules go in the file that holds the SDD's "Agent skills" block,** `CLAUDE.md` or `AGENTS.md`. It is the file the user's agent already reads. This amends 0001, which wrote them to `CLAUDE.md` only.
+- **The vault rules go in the file that holds the SDD's "Agent skills" block,** `CLAUDE.md` or `AGENTS.md`. It is the file the user's agent already reads. This amends 0001, which wrote them to `CLAUDE.md` only. *Amended by [[honeyspec-0010-observe-mode-details|0010]]: in observe mode they go in `AGENTS.md`.*
 - **A plain instruction, not only an import.** The pointer to `_Hub/Note-Conventions.md` is a plain-language instruction that any agent follows. The `@` import stays as an extra only where the file is `CLAUDE.md`.
 - **The vault root gets `AGENTS.md` too.** In a vault of several repos, the setup writes `AGENTS.md` beside `CLAUDE.md`, as a managed block with the same content, because the setup and `update-vault` run there. Codex reads `AGENTS.md` only from the git root down, so a session inside a repo depends on the repo's own file and its `docs/agents/` blocks, never on the parent folder.
 - **No `GEMINI.md`.** Gemini CLI reads `GEMINI.md` unless `context.fileName` points elsewhere. The plugin does not write a `GEMINI.md`. When the repo has a `.gemini/` folder, the README and the setup say to set `context.fileName` to `AGENTS.md`. Someone already running the SDD in Gemini has solved this for the SDD's own config.
