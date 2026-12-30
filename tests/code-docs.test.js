@@ -124,7 +124,7 @@ test("after a merge, the folders of both sides are listed", () => {
   write(vault, "api/src/one/a.js", "");
   commit(vault);
   git("merge", "-q", "--no-edit", "ticket");
-  assert.deepStrictEqual(proposed(done(vault)), ["src/one", "src/two"]);
+  assert.deepStrictEqual(proposed(done(vault)).sort(), ["src/one", "src/two"]);
 });
 
 test("docs, dot folders, build output, notes and the repo's root are never listed", () => {
@@ -334,4 +334,45 @@ test("a Views heading in a comment is not where the sections go", () => {
   olderProject(vault, (t) => t.replace("## Specs", "<!--\n## Views\n-->\n\n## Specs"));
   views(vault);
   assert.deepStrictEqual(headings(fs.readFileSync(projectFile(vault), "utf8")).slice(-3), ["## Modules", "## Research", "## Views"]);
+});
+
+test("folders that a merge brought in do not hide the ticket's own, nor use up their proposal", () => {
+  for (const ticketFirst of [true, false]) {
+    const vault = codeVault(), session = newSession();
+    const git = (...argv) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...argv], { cwd: path.join(vault, "api"), encoding: "utf8" }); assert.strictEqual(r.status, 0, r.stderr); };
+    git("checkout", "-qb", "ticket");
+    write(vault, "api/src/mine/a.js", "");
+    commit(vault);
+    git("checkout", "-q", "-");
+    for (let i = 10; i < 36; i++) write(vault, `api/other/m${i}/a.js`, "");
+    commit(vault);
+    if (ticketFirst) git("checkout", "-q", "ticket");
+    git("merge", "-q", "--no-edit", ticketFirst ? "-" : "ticket");
+    const first = proposed(done(vault, session));
+    assert.ok(first.includes("src/mine"), first.join());
+    assert.strictEqual(first.length, 21);
+    assert.ok(!proposed(done(vault, session, "02")).includes("src/mine"), "the same merge does not propose it again");
+    write(vault, "api/other/m10/a.js", "2\n");
+    fs.rmSync(path.join(vault, "api/docs/specs/pay/issues/pay-03.md"), { force: true });
+    assert.deepStrictEqual(proposed(done(vault, session, "03")), ["other/m10"]);
+  }
+});
+
+test("a git submodule does not propose its parent folder", () => {
+  const vault = codeVault(), api = path.join(vault, "api");
+  write(vault, "api/vendor/lib/a.js", "");
+  commitAll(path.join(api, "vendor/lib"), COMMIT);
+  const r = spawnSync("git", ["-c", "advice.addEmbeddedRepo=false", "add", "vendor/lib"], { cwd: api, encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stderr);
+  write(vault, "api/src/core/a.js", "2\n");
+  assert.deepStrictEqual(proposed(done(vault)), ["src/core"]);
+});
+
+test("a project note that lacks only the field gains it, and a section in other letter case counts", () => {
+  const vault = makeVault("api"), file = projectFile(vault);
+  setProject(vault, (t) => t.replace("no-module-note: []\n", "").replace("## Modules", "## modules"));
+  assert.match(views(vault), /Added \(1\):\n  api\/docs\/api\.md: field no-module-note/);
+  const text = lf(fs.readFileSync(file, "utf8"));
+  assert.match(text, /^no-module-note: \[\]\n---$/m);
+  assert.doesNotMatch(text, /## Modules/);
 });

@@ -170,7 +170,7 @@ function doneReview(file, checked) {
   const repo = repoOf(vault, rel);
   const project = projectNote(path.join(vault, repo));
   // Without a project note a module note has no parent, and there is nowhere to record a no.
-  const { notes: covering, uncovered } = project
+  const { notes: covering, uncovered, merge } = project
     ? touchedModules(vault, repo, profile, notes.filter((n) => repo === "." || n.startsWith(`${repo}/`)), path.join(vault, repo, "docs", `${project.name}.md`))
     : { notes: [], uncovered: [] };
   const names = candidates(file, checked, repo, project, covering);
@@ -179,7 +179,7 @@ function doneReview(file, checked) {
   const text = names.length && `Done review: [[${nameOf(rel)}]] is now ${done}. Check whether these notes still describe the system as it is:\n` +
     `${names.map((n) => `- ${n}`).join("\n")}\n` +
     "Update only what no longer matches the code, and only in notes that already exist: do not write new ones for this, except a module note the user agrees to. Nothing to change is a normal outcome.";
-  return { text: text || "", sweep: problems, modules: uncovered.length ? { name: project.name, project: unquote(project.project) || project.name, repo, uncovered } : null };
+  return { text: text || "", sweep: problems, modules: uncovered.length ? { name: project.name, project: unquote(project.project) || project.name, repo, uncovered, merge } : null };
 }
 
 module.exports = { doneReview, sweepText, statusAtHead };

@@ -1,5 +1,6 @@
 // The module notes of a repo against the code a ticket touched, for the done review: which module notes describe that
-// code, and which folders no module note covers (ADR 0005). It only reads. The agent proposes, and the user decides.
+// code, and which folders no module note covers (ADR 0005). It writes no file of its own;
+// git may refresh its index, as `git status` does. The agent proposes, and the user decides.
 
 const fs = require("fs");
 const path = require("path");
@@ -21,21 +22,33 @@ function gitPaths(dir, ...argv) {
 function isCode(repoDir, profile, file) {
   const dirs = file.toLowerCase().split("/").slice(0, -1);
   return dirs.length > 0 && !dirs.some((d) => d.startsWith(".") || d === "docs" || d === "_hub" || IGNORED_DIRS.has(d)) &&
-    !isNote(path.join(repoDir, file), profile);
+    !isNote(path.join(repoDir, file), profile) && !isFolder(path.join(repoDir, file));
 }
 
-// Whether the last commit is where a shallow clone ends. Git then shows the whole repo as that commit's work.
-const isCutHere = (dir) => gitPaths(dir, "rev-parse", "--is-shallow-repository")?.[0] === "true" && !gitPaths(dir, "rev-parse", "--verify", "-q", "HEAD^");
+// A changed path that is a folder is a git submodule, whose code is not this repo's.
+const isFolder = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isDirectory() || false;
+
+// Whether git knows only the end of the repo's history. The oldest commit it has then looks like the work of the whole repo.
+const isShallow = (dir) => gitPaths(dir, "rev-parse", "--is-shallow-repository")?.[0] === "true";
 
 // The folders with the code the work touched, relative to the repo: the uncommitted changes, or the last commit's when no
-// code is pending. A merge gives the files that differ from either parent, because the ticket can be on either side.
+// code is pending: { folders, merge }. After a merge the ticket can be on either side, so the folders that differ from
+// each parent come in turns, and neither side hides the other when the list is cut. merge is then that commit, or "".
 function touchedFolders(repoDir, profile) {
   const changed = gitPaths(repoDir, "diff", "--name-only", "--no-renames", "--relative", "-z", "HEAD");
-  if (!changed) return [];
-  const isOurs = (f) => isCode(repoDir, profile, f);
-  let files = [...changed, ...(gitPaths(repoDir, "ls-files", "--others", "--exclude-standard", "-z") || [])].filter(isOurs);
-  if (!files.length && !isCutHere(repoDir)) files = (gitPaths(repoDir, "show", "-m", "--name-only", "--no-renames", "--relative", "--format=", "-z", "HEAD") || []).filter(isOurs);
-  return [...new Set(files.map((f) => path.posix.dirname(f)))].sort();
+  if (!changed) return { folders: [], merge: "" };
+  const foldersOf = (files) => [...new Set((files || []).filter((f) => isCode(repoDir, profile, f)).map((f) => path.posix.dirname(f)))].sort();
+  const pending = foldersOf([...changed, ...(gitPaths(repoDir, "ls-files", "--others", "--exclude-standard", "-z") || [])]);
+  if (pending.length) return { folders: pending, merge: "" };
+
+  const [head, ...parents] = (gitPaths(repoDir, "rev-list", "--parents", "-n", "1", "HEAD")?.[0] || "").split(" ");
+  if (parents.length < 2) {
+    if (!parents.length && isShallow(repoDir)) return { folders: [], merge: "" };
+    return { folders: foldersOf(gitPaths(repoDir, "show", "--name-only", "--no-renames", "--relative", "--format=", "-z", "HEAD")), merge: "" };
+  }
+  const sides = parents.map((p) => foldersOf(gitPaths(repoDir, "diff", "--name-only", "--no-renames", "--relative", "-z", p, "HEAD")));
+  const folders = Array.from({ length: Math.max(...sides.map((s) => s.length)) }, (_, i) => sides.map((s) => s[i])).flat().filter(Boolean);
+  return { folders: [...new Set(folders)], merge: head };
 }
 
 // A folder as written in a note, made comparable: "./src\\Api/" is "src/api", and the repo itself is "".
@@ -49,11 +62,11 @@ const covers = (entry, folder) => isUnder(clean(folder), clean(entry.replace(/\/
 const declines = (entry, folder) => (entry.endsWith("**") ? covers(entry, folder) : clean(entry) === clean(folder));
 
 // { notes: the module notes that cover code the work touched, uncovered: the touched folders with no module note that the
-// user has not declined }. rels are the repo's notes and projectFile its project note.
+// user has not declined, merge: the merge commit they come from, or "" }. rels are the repo's notes and projectFile its project note.
 function touchedModules(vault, repo, profile, rels, projectFile) {
   const repoDir = path.join(vault, repo);
-  const touched = touchedFolders(repoDir, profile);
-  if (!touched.length) return { notes: [], uncovered: [] };
+  const { folders: touched, merge } = touchedFolders(repoDir, profile);
+  if (!touched.length) return { notes: [], uncovered: [], merge };
   // A file that cannot be read, such as a broken link, is no module note.
   const read = (rel) => { try { return frontmatter(readNote(path.join(vault, rel))); } catch { return null; } };
   const modules = rels.map((rel) => ({ rel, props: read(rel) }))
@@ -64,6 +77,7 @@ function touchedModules(vault, repo, profile, rels, projectFile) {
     notes: modules.filter((m) => m.code.some((c) => touched.some((f) => covers(c, f)))).map((m) => m.rel),
     uncovered: touched.filter((f) => fs.existsSync(path.join(repoDir, f)) &&
       !modules.some((m) => m.code.some((c) => covers(c, f))) && !declined.some((d) => declines(d, f))),
+    merge,
   };
 }
 

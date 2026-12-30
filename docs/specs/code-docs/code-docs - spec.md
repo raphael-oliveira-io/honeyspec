@@ -123,7 +123,7 @@ Taken on 2026-12-30, before implementation. Raphael delegated the grill, so an a
 | 2 | Which folder is listed? | The one that holds the file, at most 20 and "and N more". Never the repo's root, nor a folder that no longer exists | The agent does the grouping. `code: ["."]` still covers everything |
 | 3 | Does declining `src` also decline `src/api`? | No, only that folder. `src/**` declines everything under it too | A no for one folder must not silence the rest, and a whole area such as `tests/**` needs one entry |
 | 4 | How are the entries compared? | Relative to the project's folder, without regard to case, `./`, a trailing slash or backslashes, by whole folder names | `src/api` must not cover `src/api-v2` |
-| 5 | Several tickets done in one session? | Each folder is proposed once per session | The same proposal five times is noise |
+| 5 | Several tickets done in one session? | Each folder is proposed once per session. One listed because of a merge counts only for that merge, since it can be another ticket's work | The same proposal five times is noise |
 | 6 | When does the agent ask? | At the end of its work. If it cannot ask, the proposal goes in its report. No answer is not a no | The agent may be a subagent |
 | 7 | A new folder that belongs to a module with a note? | The agent adds it to that note's `code` | That is upkeep of an existing note, so it needs no yes |
 | 8 | Which existing module notes does the review name? | Those whose `code` covers a touched folder, deleted folders included | Naming all of them teaches the agent to skip the list |

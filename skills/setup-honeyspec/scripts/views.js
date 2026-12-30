@@ -30,7 +30,7 @@ function embeddedBases(text) {
 
 // The note's lines with code blocks and comments blanked, so a heading in an example is not taken for the note's own.
 const plainLines = (text) => lf(text).replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$|<!--[\s\S]*?-->/gm, (block) => block.replace(/[^\n]+/g, "")).split("\n");
-const hasSection = (text, heading) => plainLines(text).some((l) => l.trimEnd() === `## ${heading}`);
+const hasSection = (text, heading) => plainLines(text).some((l) => l.trimEnd().toLowerCase() === `## ${heading.toLowerCase()}`);
 
 // The note with the field at the end of its frontmatter and the empty sections before "## Views", or at its end. The
 // text already there keeps its bytes, line endings included.

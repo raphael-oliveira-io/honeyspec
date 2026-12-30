@@ -220,8 +220,10 @@ function driftOnce(file, session) {
 // each folder only once per session.
 const doneOnce = (file, result, session) => once("done", session, path.resolve(file), () => {
   const done = doneReview(file, result);
-  const marker = (folder) => markerFile("module", session, path.join(result.vault, done.modules.repo, folder));
-  return done && { ...done, proposal: done.modules ? proposalText(done.modules, (f) => fs.existsSync(marker(f)), (f) => fs.writeFileSync(marker(f), "")) : "" };
+  // A folder from a merge can be another ticket's work, so it counts as proposed for that merge only.
+  const marker = (folder, merge) => markerFile("module", session, path.join(result.vault, done.modules.repo, folder) + (merge && `\n${merge}`));
+  const proposed = (f) => ["", done.modules.merge].some((m) => fs.existsSync(marker(f, m)));
+  return done && { ...done, proposal: done.modules ? proposalText(done.modules, proposed, (f) => fs.writeFileSync(marker(f, done.modules.merge), "")) : "" };
 });
 
 if (require.main === module) process.exit(main());
