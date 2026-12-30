@@ -5,6 +5,7 @@ tags: [spec, honeyspec]
 created: 2026-11-20
 feature: code-docs
 status: done
+pr: https://github.com/raphael-oliveira-io/honeyspec/pull/17
 ---
 # Code documentation in the vault
 
