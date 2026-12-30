@@ -67,6 +67,20 @@ test("a vault with the ADR numbering rule of 0.2.2 is outdated, and update-vault
   }
 });
 
+test("a vault without the rule for reading blockers is outdated, and update-vault's command brings it in", () => {
+  const vault = makeVault("api");
+  const tracker = path.join(vault, "api", "docs", "agents", "issue-tracker.md");
+  const fresh = fs.readFileSync(tracker, "utf8");
+  assert.match(fresh, /every blocker is `done` or `resolved`, in this repo or another/);
+  assert.match(fresh, /anywhere in the vault, not only in this repo/);
+  fs.writeFileSync(tracker, fresh.replace(/- \*\*Reading status and blockers:.*\n/, ""));
+  assert.deepStrictEqual(status(vault).api.states, ["outdated-blocks"]);
+  assert.deepStrictEqual(status(vault).api.blocks, ["docs/agents/issue-tracker.md"]);
+  node(vault, "scaffold.js", "project", "--vault", ".", "--repo", "api", "--project", "api", "--folder", "api");
+  assert.strictEqual(fs.readFileSync(tracker, "utf8"), fresh);
+  assert.deepStrictEqual(status(vault).api.states, ["up-to-date"]);
+});
+
 test("a new repo with the SDD set up but not the vault format is missing blocks and not registered", () => {
   const vault = makeVault("api");
   makeRepo(path.join(vault, "web"));

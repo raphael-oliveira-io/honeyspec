@@ -54,7 +54,7 @@ From a grill on 2026-12-30. Raphael delegated the answers, and a subagent gave t
 
 ## Tickets
 
-**Status:** none done → **next: 01**
+**Status:** 01 done → **next: 02**
 
-- [ ] [[read-side-01-read-rules-in-block|01-read-rules-in-block]] · `ready-for-agent`
+- [x] [[read-side-01-read-rules-in-block|01-read-rules-in-block]] · `done`
 - [ ] [[read-side-02-hook-warns-on-body-status|02-hook-warns-on-body-status]] · `ready-for-agent`
