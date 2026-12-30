@@ -26,10 +26,10 @@ Run it before each release. It takes one throwaway repo and covers what the auto
 - [ ] If honeyspec is already installed in Codex, remove it first with the commands in section 6.
 - [ ] In a terminal, run `codex plugin marketplace add "<clone>"`, then `codex plugin add honeyspec@honeyspec`.
   **Expected:** both succeed, and `codex plugin list --marketplace honeyspec` shows honeyspec as `installed, enabled`. Without `--marketplace`, the command lists every available plugin, installed or not.
-- [ ] Run `codex plugin marketplace add mattpocock/skills`, then `codex plugin add mattpocock-skills@mattpocock`. Skip it if they are already installed.
-  **Expected:** `codex plugin list --marketplace mattpocock` shows mattpocock-skills as `installed, enabled`. Nothing is added to the test repo.
+- [ ] Install [Matt Pocock's skills](https://github.com/mattpocock/skills#installation-30-second-setup) for Codex, if you do not have them yet. Follow the steps in that link; if they install per repo, use the test repo.
+  **Expected:** the `setup-matt-pocock-skills` skill is available in Codex.
 - [ ] Restart the Codex app and open the test repo in it.
-  **Expected:** honeyspec and mattpocock-skills are among the installed plugins, and their skills can be picked in the composer.
+  **Expected:** honeyspec is among the installed plugins, and its skills can be picked in the composer.
 - [ ] Choose "Review hooks" in the composer, or open Settings > Hooks, read the two honeyspec hooks and trust them.
   **Expected:** a note check (`PostToolUse`) and a session-start hook, both trusted.
 
@@ -71,5 +71,4 @@ Open a session in the test repo.
 ## 6. Clean up
 
 - [ ] Run `codex plugin remove honeyspec@honeyspec`, then `codex plugin marketplace remove honeyspec`.
-- [ ] If you installed Matt's skills only for this test, run `codex plugin remove mattpocock-skills@mattpocock`, then `codex plugin marketplace remove mattpocock`.
 - [ ] Delete the test repo.
