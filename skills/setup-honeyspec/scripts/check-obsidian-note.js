@@ -21,7 +21,7 @@ const os = require("os");
 const path = require("path");
 const { loadProfile, observes } = require("./profile");
 const { findVault, entryNote } = require("./vault");
-const { IGNORED_DIRS, readNote, frontmatter } = require("./notes");
+const { IGNORED_DIRS, readNote, frontmatter, withoutFences } = require("./notes");
 const { driftWarning, vaultRepos } = require("./vault-status");
 const { readHides } = require("./hide");
 
@@ -37,9 +37,6 @@ const unquote = (v) => (v || "").replace(/^["']|["']$/g, "").trim();
 const requiredFields = (profile, noteType) => [...REQUIRED, ...((profile?.fields || {})[noteType] || [])];
 // An example in a code block is not the note's own line.
 const hasBackLine = (text) => /^Back to \[\[.+?\]\]/m.test(withoutFences(text));
-
-// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
-const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
 
 // Vault-relative, lower-case, forward-slash paths that the checks skip.
 function makeIgnored(vault, profileIgnore) {
@@ -162,7 +159,7 @@ function check(filePath) {
       if (n === rel) return false;
       let other;
       try { other = readNote(path.join(vault, n)); } catch { return false; }
-      return wikilinkTargets(other).some((t) => (t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
+      return wikilinkTargets(other).some((t) => (/^\.\.?\//.test(t) ? path.posix.join(path.posix.dirname(n.toLowerCase()), t) === relNoExt : t.includes("/") ? relNoExt.endsWith(t) : plainNameCounts && t === nameLower));
     });
     if (!linked) warning(`No note links to [[${name}]]. Link it from its parent note (for example its row or list item there) in this same change.`);
   }

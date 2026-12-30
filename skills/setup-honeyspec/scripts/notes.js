@@ -25,6 +25,9 @@ function frontmatter(text) {
   return props;
 }
 
+// The text without its fenced code blocks. A block ends at a line with only its own fence, at least as long.
+const withoutFences = (text) => text.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[`~]*[ \t]*$/gm, "");
+
 // The names, in lower case and without .md, that the profile's SDD gives a glossary.
 function glossaryNames(profile) {
   const names = [...(profile?.validation?.glossary?.names || []), ...(profile?.rules?.["unique-name-exceptions"] || [])];
@@ -45,4 +48,4 @@ function holdsNotes(dir, profile) {
     (e.isDirectory() ? holdsNotes(path.join(dir, e.name), profile) : isNote(path.join(dir, e.name), profile)));
 }
 
-module.exports = { IGNORED_DIRS, readNote, frontmatter, isNote, holdsNotes };
+module.exports = { IGNORED_DIRS, readNote, frontmatter, withoutFences, isNote, holdsNotes };

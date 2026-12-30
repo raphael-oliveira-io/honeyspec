@@ -123,4 +123,4 @@ function renameMarkers(text) {
   return text.replace(/<!-- sdd-vault:((?:vault-|profile:)?(?:begin|end)) -->/g, "<!-- honeyspec:$1 -->");
 }
 
-module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };
+module.exports = { readSettings, renameMarkers, BEGIN, END, findVault, realPath, outsideCwd, fill, insertUnder, walk, detectGlossary, entryNote, profileBlocks, blockIn };

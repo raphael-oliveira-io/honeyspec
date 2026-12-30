@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-01-speckit-profile-and-detection]]"]
 ---
 # 03: Index script: feature index
@@ -20,11 +20,11 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] A feature with tasks gets the right links, status, progress and per-phase progress
-- [ ] No `tasks.md` gives "specifying", and all tasks checked gives "done"
-- [ ] Text written outside the markers survives regeneration
-- [ ] A second run changes nothing, and derive-only writes nothing
-- [ ] The index note passes the note hook
-- [ ] Two repos with the same feature folder get indexes with different names
-- [ ] An index with a damaged marker is left as it is and reported
-- [ ] A renamed feature folder keeps its index, renamed, with the user's text
+- [x] A feature with tasks gets the right links, status, progress and per-phase progress
+- [x] No `tasks.md` gives "specifying", and all tasks checked gives "done"
+- [x] Text written outside the markers survives regeneration
+- [x] A second run changes nothing, and derive-only writes nothing
+- [x] The index note passes the note hook
+- [x] Two repos with the same feature folder get indexes with different names
+- [x] An index with a damaged marker is left as it is and reported
+- [x] A renamed feature folder keeps its index, renamed, with the user's text
