@@ -8,6 +8,9 @@
 // adds required fields per note type, folders to ignore, glossary names exempt from unique names, and
 // the ticket-progress check. A missing or unknown `sdd:` means core rules only, with one notice.
 //
+// In observe mode the SDD's own files are not notes, so nothing is asked of them: markdown in the profile's features
+// folder without `note-type`. What has a `note-type` there is a note like any other.
+//
 // Mode: `hook-mode: block` in Note-Conventions' frontmatter turns problems into exit 2 (stderr goes back to
 // the agent as a blocking error). Otherwise, the default, problems go back as context and the exit is 0.
 // By hand: `node check-obsidian-note.js <note.md>` prints the same and exits 1 when there is a problem.
@@ -16,10 +19,10 @@ const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { loadProfile } = require("./profile");
-const { findVault } = require("./vault");
+const { loadProfile, observes } = require("./profile");
+const { findVault, entryNote } = require("./vault");
 const { IGNORED_DIRS, readNote, frontmatter } = require("./notes");
-const { driftWarning } = require("./vault-status");
+const { driftWarning, vaultRepos } = require("./vault-status");
 const { readHides } = require("./hide");
 
 const IGNORED_NAMES = new Set(["readme.md", "claude.md", "agents.md", "changelog.md", "license.md", "skill.md"]);
@@ -55,6 +58,13 @@ function makeIgnored(vault, profileIgnore) {
     if (subpaths.some((p) => relLower.includes(p))) return true;
     return filters.some((f) => (f.endsWith("/") ? relLower.startsWith(f) || (!fromRoot.has(f) && relLower.includes("/" + f)) : relLower === f));
   };
+}
+
+// Whether a vault-relative path is in the features folder of one of the vault's repos, in observe mode.
+function inFeatures(vault, profile) {
+  if (!observes(profile)) return () => false;
+  const roots = vaultRepos(vault, entryNote(vault)).map((r) => `${r === "." ? "" : `${r}/`}${profile.features.folder}/`.toLowerCase());
+  return (rel) => roots.some((r) => rel.toLowerCase().startsWith(r));
 }
 
 // Every checked note in the vault, as vault-relative paths.
@@ -94,6 +104,7 @@ function check(filePath) {
   let text;
   try { text = readNote(filePath); } catch { return null; }
 
+  const featureFile = inFeatures(vault, profile);
   const problems = [];
   const error = (t) => problems.push({ level: "error", text: t });
   const warning = (t) => problems.push({ level: "warning", text: t });
@@ -109,6 +120,8 @@ function check(filePath) {
 
   // 1. Frontmatter
   const props = frontmatter(text);
+  const isSddFile = (r, p) => featureFile(r) && !p?.has("note-type");
+  if (isSddFile(rel, props)) return null;
   let noteType = "";
   let tags = "";
   if (!props) {
@@ -136,7 +149,9 @@ function check(filePath) {
   const notes = vaultNotes(vault, ignored);
   if (!exempt.has(nameLower)) {
     const twins = notes.filter((n) => n !== rel && path.posix.basename(n).replace(/\.md$/i, "").toLowerCase() === nameLower);
-    if (twins.length) error(`Another note has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.`);
+    const sddTwin = twins.some((n) => featureFile(n) && isSddFile(n, frontmatter(readNote(path.join(vault, n)))));
+    if (twins.length) error(`Another ${sddTwin ? "file" : "note"} has the same file name, so [[${name}]] is ambiguous: ${twins.slice(0, 3).join(", ")}. Rename this note.` +
+      (sddTwin ? ` Never rename the files of ${profile.name}: it finds them by name.` : ""));
   }
   if (!isRootMoc) {
     const relNoExt = rel.replace(/\.md$/i, "").toLowerCase();

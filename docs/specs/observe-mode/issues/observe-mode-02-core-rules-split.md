@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-01-speckit-profile-and-detection]]"]
 ---
 # 02: Core rules split in the note hook
@@ -18,6 +18,6 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] Spec Kit's `spec.md`, `plan.md` and `tasks.md` in two features draw no warning, also with the relative link of Spec Kit's plan template
-- [ ] A user note without frontmatter in the same vault is still flagged
-- [ ] A steer-mode vault reports exactly what it did before
+- [x] Spec Kit's `spec.md`, `plan.md` and `tasks.md` in two features draw no warning, also with the relative link of Spec Kit's plan template
+- [x] A user note without frontmatter in the same vault is still flagged
+- [x] A steer-mode vault reports exactly what it did before
