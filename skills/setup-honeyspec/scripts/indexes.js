@@ -93,6 +93,15 @@ function featureRegion(f) {
   return lines.join("\n");
 }
 
+// The table of a project's features, with only the columns the profile can fill.
+function projectRegion(project, list, features) {
+  if (!list.length) return "No features yet.";
+  const columns = [["Feature", (f) => `[[${featureIndexName(project, f.feature)}\\|${f.feature}]]`],
+    ...(features.tasks ? [["Status", (f) => f.status]] : []), ...(features.progress ? [["Progress", (f) => f.progress || ""]] : [])];
+  const row = (cells) => `| ${cells.join(" | ")} |`;
+  return [row(columns.map((c) => c[0])), `|${"---|".repeat(columns.length)}`, ...list.map((f) => row(columns.map((c) => c[1](f))))].join("\n");
+}
+
 // The frontmatter lines with the script's own keys set, or taken out when undefined. The user's keys stay as they are.
 // What git leaves after a merge conflict goes: its marker lines, and a key given twice.
 function mergeFrontmatter(lines, own) {
@@ -157,6 +166,9 @@ function deriveIndexes(repoDir, profile, { project, note }) {
       title: f.feature, parent: projectIndexName(project), region: featureRegion(f),
       own: { "note-type": "index", project, feature: f.feature, status: f.status, progress: f.progress },
     }) })),
+    planIndex(root, projectIndexName(project), {
+      title: projectIndexName(project), parent: note, region: projectRegion(project, list, features), own: { "note-type": "index", project },
+    }),
   ];
 }
 

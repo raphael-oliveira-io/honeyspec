@@ -4,7 +4,7 @@ project: honeyspec
 tags: [ticket, honeyspec]
 created: 2026-11-20
 feature: observe-mode
-status: ready-for-agent
+status: done
 blocked-by: ["[[observe-mode-03-index-script-feature-index]]"]
 ---
 # 04: Project index
@@ -15,7 +15,7 @@ Back to [[observe-mode - spec]]
 
 See [[observe-mode - spec|the spec]].
 
-- [ ] The project index lists every feature with status and progress
-- [ ] Two repos in one vault get project indexes with different names
-- [ ] Feature indexes link back to it
-- [ ] A repo with no feature yet gets a project index that says so
+- [x] The project index lists every feature with status and progress
+- [x] Two repos in one vault get project indexes with different names
+- [x] Feature indexes link back to it
+- [x] A repo with no feature yet gets a project index that says so
