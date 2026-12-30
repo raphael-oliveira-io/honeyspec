@@ -12,7 +12,7 @@ blocked-by: ["[[status-history-and-epics-02-epic-note-new-vaults]]"]
 Back to [[status-history-and-epics - spec]]
 
 **What to build:** in steer mode, the agent keeps epics as it writes specs. The Matt profile's `issue-tracker.md` block tells it what to do when a spec serves a goal that spans projects:
-- create the epic note from the Hub template if it is missing, or add to the existing one;
+- create the epic note from the Hub template if it is missing, with every spec the goal already has, or add to the existing one;
 - add the spec's feature to `features` and a link to the spec, in the same change as the spec;
 - add a new epic to the entry note's `## Epics`;
 - leave the spec's own frontmatter unchanged.

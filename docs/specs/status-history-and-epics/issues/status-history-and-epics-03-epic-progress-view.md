@@ -11,7 +11,7 @@ blocked-by: ["[[status-history-and-epics-02-epic-note-new-vaults]]", "[[cleaner-
 
 Back to [[status-history-and-epics - spec]]
 
-**What to build:** an epic note shows its goal's progress. The Matt profile ships an Epic `.base` whose view lists the tickets whose `feature` is in the embedding epic's `features`, grouped by project and then by status. The epic template embeds it. The scaffold writes it once, and afterwards it belongs to the user.
+**What to build:** an epic note shows its goal's progress. The Matt profile ships an Epic `.base` whose view lists the tickets whose `feature` is in the embedding epic's `features`, grouped by project and sorted by status (a Bases view has one `groupBy`). The epic template embeds it. A single-repo vault gets neither. The scaffold writes it once, and afterwards it belongs to the user.
 
 See [[status-history-and-epics - spec|the spec]].
 
@@ -19,4 +19,4 @@ See [[status-history-and-epics - spec|the spec]].
 
 - [ ] A new multi-repo vault has the Epic `.base`, and the epic template embeds it
 - [ ] An edited Epic `.base` is left untouched by a second run
-- [ ] The view filters on the embedding epic's features and groups by project and status
+- [ ] The view filters on the embedding epic's features and groups by project, sorted by status
