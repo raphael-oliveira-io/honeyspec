@@ -67,6 +67,13 @@ First install Matt Pocock's skills, from your terminal:
   ```
 
 - **Antigravity CLI:** `npx skills add mattpocock/skills -a antigravity-cli` in each repo.
+- **GitHub Copilot:** as a plugin, once for all your repos:
+
+  ```
+  copilot plugin marketplace add mattpocock/skills
+  copilot plugin install mattpocock-skills@mattpocock
+  ```
+
 - **Any other agent:** `npx skills add mattpocock/skills` in each repo, and choose your agent. If it is not in the list, it may be one of those that read `.agents/skills/`, which is always included.
 
 With `npx skills`, take all the skills when it asks which ones. Then install Honeyspec:
@@ -75,7 +82,8 @@ With `npx skills`, take all the skills when it asks which ones. Then install Hon
 | --- | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex) | Tested in the CLI, not yet in the desktop app | `codex plugin marketplace add raphael-oliveira-io/honeyspec`<br>`codex plugin add honeyspec@honeyspec` | Yes, after you trust the plugin's hooks (see below) |
 | [Antigravity CLI](https://antigravity.google) 1.5.22 or later | Tested | `agy plugin install https://github.com/raphael-oliveira-io/honeyspec` | Yes. It only warns, also with `hook-mode: block` |
-| Any agent that reads `SKILL.md` (Gemini CLI, OpenCode, Cursor, Copilot and others) | Expected to work | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
+| [GitHub Copilot](https://docs.github.com/copilot/concepts/agents/copilot-cli/about-cli-plugins) (CLI, and VS Code through the CLI's plugins) | Not tested with a real account yet | `copilot plugin marketplace add raphael-oliveira-io/honeyspec`<br>`copilot plugin install honeyspec@honeyspec` | Yes. It only warns, also with `hook-mode: block` |
+| Any agent that reads `SKILL.md` (Gemini CLI, OpenCode, Cursor and others) | Expected to work | `npx skills add raphael-oliveira-io/honeyspec` | No: check a note by hand with `node <skills folder>/setup-honeyspec/scripts/check-obsidian-note.js <note.md>` |
 
 Then run the `setup-honeyspec` skill as in [Set up a vault](#set-up-a-vault).
 

@@ -159,3 +159,4 @@ Following [[honeyspec-0006-agents-beyond-claude-code]], as amended by [[honeyspe
 - [x] [[other-agents-09-codex-package|09-codex-package]] · `done`
 - [x] [[other-agents-10-remove-gemini-extension|10-remove-gemini-extension]] · `done`
 - [ ] [[other-agents-11-manual-tests|11-manual-tests]] · `ready-for-human`
+- [ ] [[other-agents-12-copilot-package|12-copilot-package]] · `ready-for-human` · waits for a test with a real account
